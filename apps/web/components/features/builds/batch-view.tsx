@@ -21,6 +21,7 @@ import {
   PersonAvatar,
   RelativeTime,
   ScoreChip,
+  TestingBadge,
 } from "@/components/app/row-meta";
 import { toast } from "@/components/app/toaster";
 import { StatusGlyph } from "@/components/app/status-glyph";
@@ -32,6 +33,7 @@ import { BuildSpinnerIcon } from "@/components/ui/lp-icons";
 import { Spinner } from "@/components/ui/spinner";
 import { MorphText } from "@/components/ui/text-morph";
 import { apiFetch } from "@/lib/api/client";
+import { usePageTest } from "@/lib/queries/split-tests";
 import { RESIDUE_MIN_SCORE } from "@/lib/pages/list";
 import { cn } from "@/lib/utils";
 import {
@@ -423,6 +425,8 @@ function BatchRow({
   const [retrying, setRetrying] = useState(false);
   const isReady = READY.has(page.status);
   const building = page.status === "building";
+  // Only published pages can be in a split test (B8.1b).
+  const inTest = usePageTest(page.id, page.status === "published");
   const { steps, done } = useBuildSteps(
     building ? page.job_id : null,
     isReady,
@@ -492,6 +496,7 @@ function BatchRow({
             <ScoreChip score={page.residue_score} min={RESIDUE_MIN_SCORE} />
           ) : null}
           {page.offer_name ? <OfferBadge name={page.offer_name} /> : null}
+          {inTest ? <TestingBadge testKey={inTest.key} /> : null}
           <OriginBadge origin={page.origin} />
           <span className="text-type-caption-1 text-sub-text tabular-nums">
             {building ? (
@@ -534,6 +539,7 @@ function BatchRow({
             brandId={brandId}
             offerId={page.offer_id}
             published={page.status === "published"}
+            test={inTest ? { id: inTest.test_id, key: inTest.key } : null}
           />
         </span>
       }

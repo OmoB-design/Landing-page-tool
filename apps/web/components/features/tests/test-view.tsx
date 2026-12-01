@@ -30,6 +30,7 @@ import {
 import { apiFetch } from "@/lib/api/client";
 import type { StepDefinition } from "@/lib/jobs/steps";
 import { useFollowedJob } from "@/lib/queries/jobs";
+import { verdictLine, versionLetter } from "@/lib/tests/verdict";
 import { cn } from "@/lib/utils";
 import {
   type SplitLetter,
@@ -46,6 +47,8 @@ import {
   OfferModal,
   tile,
 } from "../offers/offer-modal";
+
+import { DailyChart, type Metric } from "./daily-chart";
 
 /** The deploy job's steps (`split_test_deploy`). */
 const DEPLOY_STEPS: StepDefinition[] = [
@@ -72,19 +75,26 @@ function pollEvery(status: SplitStatus | undefined): number | false {
   return false;
 }
 
-const letter = (l: SplitLetter) => l.toUpperCase();
+const letter = versionLetter;
+const TESTS = { label: "Tests", href: "/tests" };
 
 function rate(version: SplitVersion): string {
   if (version.visitors === 0) return "—";
   return `${((version.clickers / version.visitors) * 100).toFixed(1)}%`;
 }
 
+const chance = (version: SplitVersion) =>
+  version.chance_best === null
+    ? "—"
+    : `${Math.round(version.chance_best * 100)}%`;
+
 /**
- * A split test (B8.1a, D151): its link (to copy into ads), its versions with the visitors who
- * came through the link, their views, how many clicked through to the store and the click rate,
- * and End test (everyone sees the chosen version from then on). While the brand's site is being
- * deployed (starting, ending) the deploy's steps show; a test that didn't start says why, with
- * Try again and Delete. Who's ahead and the daily lines come in B8.1b.
+ * A split test (B8.1a, D151; B8.1b, D152): who's ahead (one line), its link (to copy into
+ * ads), its versions (visitors who came through the link, views, store clicks, click rate and
+ * chance to be best), their days, and End test (everyone sees the chosen version from then on).
+ * While the brand's site is being deployed (starting, ending) the deploy's steps show; a test
+ * that didn't start says why, with Try again and Delete. Copy kept short: the design comes later
+ * (owner, 2026-12-01).
  */
 export function TestView({ testId }: { testId: string }) {
   const queryClient = useQueryClient();
@@ -132,16 +142,13 @@ export function TestView({ testId }: { testId: string }) {
         method: "DELETE",
       });
       toast.success("Test deleted");
-      router.push("/pages");
+      router.push("/tests");
     });
 
   if (query.isError) {
     return (
       <>
-        <PageHeader
-          title="Split test"
-          crumb={{ label: "Pages", href: "/pages" }}
-        />
+        <PageHeader title="Split test" crumb={TESTS} />
         <PageBody width="lg">
           <p className="text-type-body-small text-heading-05">
             {query.error.message}
@@ -156,7 +163,7 @@ export function TestView({ testId }: { testId: string }) {
     <>
       <PageHeader
         title={`${test.key} · ${test.name}`}
-        crumb={{ label: "Pages", href: "/pages" }}
+        crumb={TESTS}
         status={<StatusPill status={test.status} />}
         actions={
           test.status === "running" ? (
@@ -193,12 +200,15 @@ export function TestView({ testId }: { testId: string }) {
         }
       />
       <PageBody width="lg">
+        <ResultSection test={test} />
         <LinkSection test={test} job={followed.job ?? null} />
         <VersionsSection test={test} />
+        {test.status !== "failed" && test.status !== "starting" ? (
+          <DaysSection test={test} />
+        ) : null}
         <p className="text-type-caption-1 text-heading-05">
-          Counts only visitors who came through the test’s link, each kept on
-          one version; a click counts once per visitor, on any link to the
-          brand’s store. Updated every 30 seconds while the test runs.
+          Only visitors who came through the link count. A click to the store
+          counts once per visitor.
         </p>
       </PageBody>
       <EndTestDialog
@@ -237,6 +247,66 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Who's ahead (D152), or how it ended. */
+function ResultSection({ test }: { test: SplitTestState }) {
+  const winner = test.versions.find((v) => v.letter === test.winner_letter);
+  const line =
+    test.status === "running"
+      ? verdictLine(test.verdict)
+      : test.status === "ended" && winner
+        ? `Ended ${test.ended_at ? format(new Date(test.ended_at), "d MMM yyyy") : ""}. Everyone who opens the link now sees ${winner.key} (${letter(winner.letter)}).`
+        : null;
+  if (!line) return null;
+  return (
+    <Section title="Result">
+      <p className="text-type-body-small font-medium text-heading-01">{line}</p>
+      {test.status === "running" ? (
+        <p className="text-type-caption-1 text-heading-05">
+          Chance to win: how likely each page is to get the most clicks to the
+          store, given the visitors so far.
+        </p>
+      ) : null}
+    </Section>
+  );
+}
+
+function DaysSection({ test }: { test: SplitTestState }) {
+  const [metric, setMetric] = useState<Metric>("rate");
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-type-body-small font-medium text-heading-01">
+          By day
+        </h2>
+        <div role="group" aria-label="Show" className="flex items-center gap-1">
+          {(
+            [
+              ["rate", "Click rate"],
+              ["visitors", "Visitors"],
+            ] as [Metric, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={metric === id}
+              onClick={() => setMetric(id)}
+              className={cn(
+                "flex h-7 items-center rounded-sm px-2.5 text-type-caption-1 outline-none hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring",
+                metric === id
+                  ? "bg-foreground-02 font-medium text-heading-01"
+                  : "text-sub-text",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <DailyChart days={test.days} versions={test.versions} metric={metric} />
+    </section>
+  );
+}
+
 function LinkSection({
   test,
   job,
@@ -271,7 +341,7 @@ function LinkSection({
           {test.error ?? "The test didn’t start."}
         </p>
         <p className="text-type-caption-1 text-heading-05">
-          Nothing changed on the brand’s site. Try again, or delete the test.
+          Nothing changed on the site.
         </p>
       </Section>
     );
@@ -310,11 +380,16 @@ function LinkSection({
           </Button>
         ) : null}
       </div>
-      <p className="text-type-caption-1 text-heading-05">
-        {test.status === "ended" && winner
-          ? `Ended ${test.ended_at ? format(new Date(test.ended_at), "d MMM yyyy") : ""}: everyone who opens this link sees ${winner.key} (${letter(winner.letter)}), so ads using it keep working.`
-          : `Running since ${test.started_at ? format(new Date(test.started_at), "d MMM yyyy, HH:mm") : "now"}. Put this link in your ads: each visitor sees one version, chosen at random, and keeps seeing it.`}
-      </p>
+      {test.status === "running" ? (
+        <p className="text-type-caption-1 text-heading-05">
+          Use it in your ads. Each visitor sees one version and keeps it.
+          Running since{" "}
+          {test.started_at
+            ? format(new Date(test.started_at), "d MMM, HH:mm")
+            : "now"}
+          .
+        </p>
+      ) : null}
       {test.status === "running" && test.error ? (
         <p
           role="alert"
@@ -334,11 +409,24 @@ function VersionsSection({ test }: { test: SplitTestState }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-2/5">Page</TableHead>
-            <TableHead className="text-right">Visitors</TableHead>
-            <TableHead className="text-right">Views</TableHead>
-            <TableHead className="text-right">Store clicks</TableHead>
-            <TableHead className="text-right">Click rate</TableHead>
+            <TableHead className="w-1/4">Page</TableHead>
+            <TableHead className="text-right whitespace-nowrap">
+              Visitors
+            </TableHead>
+            <TableHead className="text-right whitespace-nowrap">
+              Views
+            </TableHead>
+            <TableHead className="text-right whitespace-nowrap">
+              Store clicks
+            </TableHead>
+            <TableHead className="text-right whitespace-nowrap">
+              Click rate
+            </TableHead>
+            {test.status === "running" ? (
+              <TableHead className="text-right whitespace-nowrap">
+                Chance to win
+              </TableHead>
+            ) : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -385,16 +473,19 @@ function VersionsSection({ test }: { test: SplitTestState }) {
               <TableCell className="text-right font-medium tabular-nums">
                 {rate(version)}
               </TableCell>
+              {test.status === "running" ? (
+                <TableCell className="text-right tabular-nums">
+                  {chance(version)}
+                </TableCell>
+              ) : null}
             </TableRow>
           ))}
         </TableBody>
       </Table>
       {changed.length > 0 ? (
         <p className="text-type-caption-1 text-heading-05">
-          {changed.map((v) => v.key).join(" and ")}{" "}
-          {changed.length === 1 ? "was" : "were"} published again after the test
-          started, so {changed.length === 1 ? "its" : "their"} numbers mix the
-          old and new page.
+          {changed.map((v) => v.key).join(" and ")} changed mid-test, so{" "}
+          {changed.length === 1 ? "its" : "their"} numbers mix both versions.
         </p>
       ) : null}
     </Section>
@@ -413,11 +504,14 @@ function EndTestDialog({
   onEnded: (next: SplitTestState) => void;
 }) {
   const live = test.versions.filter((v) => v.live);
-  const best = [...live].sort(
-    (a, b) =>
-      b.clickers / Math.max(1, b.visitors) -
-      a.clickers / Math.max(1, a.visitors),
-  )[0];
+  // The verdict's leader when there is one, else the best click rate so far.
+  const best =
+    live.find((v) => v.letter === test.verdict.letter) ??
+    [...live].sort(
+      (a, b) =>
+        b.clickers / Math.max(1, b.visitors) -
+        a.clickers / Math.max(1, a.visitors),
+    )[0];
   const [chosen, setChosen] = useState<SplitLetter | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -453,7 +547,7 @@ function EndTestDialog({
       <OfferCard
         icon={SplitTestIcon}
         title={`End ${test.key}`}
-        description="Choose the page everyone sees from now on. The test’s link keeps working, so ads using it don’t need changing; counting stops."
+        description="Everyone who opens the link will see the page you choose. Your ads keep working; counting stops."
         error={error}
         note="Free · updates the brand’s Vercel site"
         actions={
@@ -497,6 +591,9 @@ function EndTestDialog({
                     </span>
                     <span className="shrink-0 text-sub-text tabular-nums">
                       {rate(version)} of {version.visitors.toLocaleString()}
+                      {version.chance_best !== null
+                        ? ` · ${chance(version)} to win`
+                        : ""}
                     </span>
                   </label>
                 );
@@ -512,10 +609,7 @@ function EndTestDialog({
 export function TestViewSkeleton() {
   return (
     <>
-      <PageHeader
-        title="Split test"
-        crumb={{ label: "Pages", href: "/pages" }}
-      />
+      <PageHeader title="Split test" crumb={TESTS} />
       <PageBody width="lg">
         <div className="flex flex-col gap-2">
           <SkeletonText className="text-type-body-small" width={64} />

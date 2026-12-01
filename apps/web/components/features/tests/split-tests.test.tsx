@@ -60,6 +60,7 @@ const version = (
   visitors,
   views: visitors + 3,
   clickers,
+  chance_best: null as number | null,
   ...over,
 });
 
@@ -87,10 +88,38 @@ beforeEach(() => {
     started_at: "2026-12-01T10:01:00Z",
     ended_at: null,
     versions: [
-      version("a", "BRE-12", BUILD, 200, 10),
-      version("b", "BRE-14", COPY, 180, 18, { changed: true }),
+      version("a", "BRE-12", BUILD, 200, 10, { chance_best: 0.18 }),
+      version("b", "BRE-14", COPY, 180, 18, {
+        changed: true,
+        chance_best: 0.82,
+      }),
     ],
-    days: [],
+    days: [
+      { day: "2026-11-30", letter: "a", visitors: 90, views: 95, clickers: 4 },
+      { day: "2026-11-30", letter: "b", visitors: 80, views: 84, clickers: 8 },
+      {
+        day: "2026-12-01",
+        letter: "a",
+        visitors: 110,
+        views: 108,
+        clickers: 6,
+      },
+      {
+        day: "2026-12-01",
+        letter: "b",
+        visitors: 100,
+        views: 99,
+        clickers: 10,
+      },
+    ],
+    verdict: {
+      kind: "ahead",
+      letter: "b",
+      chance: 0.82,
+      need_letter: null,
+      need_visitors: 0,
+      need_clicks: 0,
+    },
   };
   vi.stubGlobal(
     "fetch",
@@ -194,8 +223,17 @@ describe("A split test's screen", () => {
     ).toBeTruthy();
     expect(screen.getByText("Running")).toBeTruthy();
     expect(screen.getByText("5.0%")).toBeTruthy(); // 10 of 200
-    expect(screen.getByText("10.0%")).toBeTruthy(); // 18 of 180
-    expect(screen.getByText(/BRE-14 was published again/)).toBeTruthy();
+    expect(screen.getAllByText("10.0%").length).toBeGreaterThan(0); // 18 of 180
+    expect(screen.getByText(/BRE-14 changed mid-test/)).toBeTruthy();
+    expect(
+      screen.getByText("B is ahead: 82% chance it’s the better page."),
+    ).toBeTruthy();
+    expect(screen.getByText("82%")).toBeTruthy(); // B's chance to be best
+    // The days, for screen readers: B's click rate on 1 Dec (10 of 100).
+    expect(
+      screen.getByRole("table", { name: /Click rate per day/ }),
+    ).toBeTruthy();
+    expect(screen.getAllByText("10.0%").length).toBeGreaterThan(1);
   });
 
   it("ends the test on the chosen version, the best click rate first", async () => {
@@ -229,5 +267,63 @@ describe("A split test's screen", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("Tests", () => {
+  it("groups the workspace's tests by status, each with its verdict", async () => {
+    const { TestsView } = await import("./tests-view");
+    const row = (over: Record<string, unknown>) => ({
+      id: TEST,
+      key: "BRE-T1",
+      name: "BRE-12 vs BRE-14",
+      brand_id: BRAND,
+      brand: "BREZ",
+      status: "running",
+      winner_letter: null,
+      pages: ["BRE-12", "BRE-14"],
+      visitors: 380,
+      created_at: "2026-12-01T10:00:00Z",
+      started_at: "2026-12-01T10:01:00Z",
+      ended_at: null,
+      verdict: {
+        kind: "ahead",
+        letter: "b",
+        chance: 0.82,
+        need_letter: null,
+        need_visitors: 0,
+        need_clicks: 0,
+      },
+      ...over,
+    });
+    render(
+      <TestsView
+        tests={
+          [
+            row({}),
+            row({
+              id: OTHER,
+              key: "BRE-T0",
+              status: "ended",
+              winner_letter: "a",
+              visitors: 1200,
+              verdict: null,
+            }),
+          ] as never
+        }
+      />,
+    );
+    expect(screen.getByText("Running")).toBeTruthy();
+    expect(screen.getByText("Ended")).toBeTruthy();
+    expect(screen.getByText("B ahead · 82%")).toBeTruthy();
+    expect(screen.getByText("Winner: A")).toBeTruthy();
+    expect(screen.getByText("380 visitors")).toBeTruthy();
+    expect(screen.getByText("1,200 visitors")).toBeTruthy();
+  });
+
+  it("explains how to start one when there are none", async () => {
+    const { TestsView } = await import("./tests-view");
+    render(<TestsView tests={[]} />);
+    expect(screen.getByText("No tests yet")).toBeTruthy();
   });
 });

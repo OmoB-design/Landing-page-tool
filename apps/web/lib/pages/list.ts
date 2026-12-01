@@ -33,6 +33,8 @@ export type PageListItem = {
   brandId?: string;
   offerId?: string | null;
   offerName?: string | null;
+  /** The split test it's in now (B8.1b): its Testing tag and Open split test. */
+  test?: { id: string; key: string } | null;
   createdBy: { name: string; isMe: boolean };
   /** Pages started together (B3.5, D115) share one; they show as a folder (B3.5b). */
   batchId?: string | null;

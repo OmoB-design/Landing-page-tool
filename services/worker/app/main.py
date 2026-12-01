@@ -579,6 +579,20 @@ def split_candidates(
     return result
 
 
+@app.get("/split-tests")
+def split_test_list(org_id: UUID, user: CurrentUser) -> split_tests.TestList:
+    """The workspace's tests, newest first, with their pages, visitors and verdict (B8.1b)."""
+    require_org_member(user, org_id)
+    return split_tests.list_tests(org_id)
+
+
+@app.get("/page-tests")
+def page_tests(org_id: UUID, user: CurrentUser) -> list[split_tests.PageTest]:
+    """Pages in a test that's starting, running or ending, with the test (B8.1b)."""
+    require_org_member(user, org_id)
+    return split_tests.page_tests(org_id)
+
+
 @app.post("/split-tests", status_code=status.HTTP_201_CREATED)
 def start_split_test(body: SplitStartRequest, user: CurrentUser) -> SplitStarted:
     """Starts a test of the pages: its link goes up on the brand's Vercel site (a job)."""

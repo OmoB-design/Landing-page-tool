@@ -426,3 +426,57 @@ def test_a_test_that_cant_deploy_fails_and_can_be_deleted(
     assert gone.status_code == 204
     missing = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth)
     assert missing.status_code == 404
+
+
+@needs_db
+def test_a_running_test_says_whos_ahead_and_shows_in_the_lists(
+    client: TestClient,
+    user: DbUser,
+    two_live: dict[str, Any],
+    vercel: FakeVercel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org, first, second = two_live["org"], two_live["first"], two_live["second"]
+    auth = bearer(user)
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "https://worker.example")
+    test_id = client.post(
+        "/split-tests", json={"org_id": org, "build_ids": [first, second]}, headers=auth
+    ).json()["test_id"]
+    vercel.polls = 0
+    assert run_publish("split_test_deploy")["status"] == "succeeded"
+
+    # Too early: nothing yet.
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["verdict"]["kind"] == "too_early" and state["verdict"]["need_visitors"] == 100
+    assert all(v["chance_best"] is None for v in state["versions"])
+    tagged = client.get("/page-tests", params={"org_id": org}, headers=auth).json()
+    assert {(t["build_id"], t["key"]) for t in tagged} == {(first, "LUM-T1"), (second, "LUM-T1")}
+
+    # Enough visitors and clicks: B (6%) is ahead of A (4%).
+    with transaction() as conn:
+        for letter, visitors, clickers in [("a", 500, 20), ("b", 500, 30)]:
+            conn.execute(
+                """
+                insert into split_test_days (test_id, org_id, letter, day, visitors, views,
+                                             clickers)
+                values (%(t)s, %(o)s, %(l)s, current_date - 1, %(v)s, %(v)s, %(c)s)
+                """,
+                {"t": test_id, "o": org, "l": letter, "v": visitors, "c": clickers},
+            )
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["verdict"]["kind"] in ("ahead", "winning") and state["verdict"]["letter"] == "b"
+    chances = {v["letter"]: v["chance_best"] for v in state["versions"]}
+    assert chances["b"] > 0.8 and abs(chances["a"] + chances["b"] - 1) < 1e-9
+
+    listed = client.get("/split-tests", params={"org_id": org}, headers=auth).json()["tests"]
+    assert len(listed) == 1 and listed[0]["key"] == "LUM-T1"
+    assert listed[0]["pages"] == ["LUM-1", "LUM-2"] and listed[0]["visitors"] == 1000
+    assert listed[0]["verdict"]["letter"] == "b"
+
+    # Ended: off the pages' tags; the list keeps it, with its winner and no verdict.
+    client.post(f"/split-tests/{test_id}/end", json={"org_id": org, "winner": "b"}, headers=auth)
+    vercel.polls = 0
+    assert run_publish("split_test_deploy")["status"] == "succeeded"
+    assert client.get("/page-tests", params={"org_id": org}, headers=auth).json() == []
+    ended = client.get("/split-tests", params={"org_id": org}, headers=auth).json()["tests"][0]
+    assert ended["status"] == "ended" and ended["winner_letter"] == "b" and ended["verdict"] is None

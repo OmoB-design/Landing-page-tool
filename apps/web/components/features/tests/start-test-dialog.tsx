@@ -97,8 +97,8 @@ export function StartTestDialog({
     <p className="text-heading-05">{blocked}</p>
   ) : data && data.others.length === 0 ? (
     <p className="text-heading-05">
-      The brand has no other page live on Vercel. Duplicate this page, change
-      the copy, publish it, then test the two.
+      No other page of this brand is live on Vercel. Publish a second one first,
+      such as a copy with a new headline.
     </p>
   ) : (
     <div role="group" aria-label="Pages" className={LIST}>
@@ -145,7 +145,7 @@ export function StartTestDialog({
       <OfferCard
         icon={SplitTestIcon}
         title="Start a split test"
-        description={`One link for ${pageKey} and the pages you tick. Each visitor sees one of them and keeps seeing it; Lander counts visitors and clicks to your store for each.`}
+        description={`One link for ${pageKey} and the pages you tick. Each visitor sees one and keeps it.`}
         error={error}
         note="Free · updates the brand’s Vercel site"
         actions={

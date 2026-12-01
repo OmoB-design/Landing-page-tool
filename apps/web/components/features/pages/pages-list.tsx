@@ -9,6 +9,7 @@ import {
   RelativeTime,
   ScoreChip,
   StatusBadge,
+  TestingBadge,
 } from "@/components/app/row-meta";
 import { StatusGlyph } from "@/components/app/status-glyph";
 import { TypeGlyph } from "@/components/app/type-glyph";
@@ -162,6 +163,7 @@ function PageRow({
       meta={
         <>
           {level === 1 ? <StatusBadge status={page.status} /> : null}
+          {page.test ? <TestingBadge testKey={page.test.key} /> : null}
           {page.residueScore !== null ? (
             <ScoreChip score={page.residueScore} min={RESIDUE_MIN_SCORE} />
           ) : null}
@@ -182,6 +184,7 @@ function PageRow({
           brandId={page.brandId ?? null}
           offerId={page.offerId ?? null}
           published={page.status === "published"}
+          test={page.test ?? null}
         />
       }
     >

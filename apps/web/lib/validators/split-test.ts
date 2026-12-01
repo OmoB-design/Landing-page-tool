@@ -55,8 +55,23 @@ export const splitVersionSchema = z.object({
   visitors: z.number().int(),
   views: z.number().int(),
   clickers: z.number().int(),
+  /** Its chance to have the best click rate (D152); null while it's too early to tell. */
+  chance_best: z.number().nullable(),
 });
 export type SplitVersion = z.infer<typeof splitVersionSchema>;
+
+/** Who's ahead and how sure (D152). */
+export const splitVerdictSchema = z.object({
+  kind: z.enum(["too_early", "too_close", "ahead", "winning"]),
+  letter: splitLetterSchema.nullable(),
+  chance: z.number().nullable(),
+  /** While too early: the version furthest from 100 visitors, how many it needs, and the store
+   * clicks the test still needs. */
+  need_letter: splitLetterSchema.nullable(),
+  need_visitors: z.number().int(),
+  need_clicks: z.number().int(),
+});
+export type SplitVerdict = z.infer<typeof splitVerdictSchema>;
 
 export const splitTestStateSchema = z.object({
   id: z.uuid(),
@@ -82,8 +97,43 @@ export const splitTestStateSchema = z.object({
       clickers: z.number().int(),
     }),
   ),
+  verdict: splitVerdictSchema,
 });
 export type SplitTestState = z.infer<typeof splitTestStateSchema>;
+export type SplitDay = SplitTestState["days"][number];
+
+/** The Tests list (B8.1b). */
+export const splitTestRowSchema = z.object({
+  id: z.uuid(),
+  key: z.string(),
+  name: z.string(),
+  brand_id: z.uuid(),
+  brand: z.string(),
+  status: splitStatusSchema,
+  winner_letter: splitLetterSchema.nullable(),
+  pages: z.array(z.string()),
+  visitors: z.number().int(),
+  created_at: z.string(),
+  started_at: z.string().nullable(),
+  ended_at: z.string().nullable(),
+  /** Running tests only. */
+  verdict: splitVerdictSchema.nullable(),
+});
+export type SplitTestRow = z.infer<typeof splitTestRowSchema>;
+export const splitTestListSchema = z.object({
+  tests: z.array(splitTestRowSchema),
+});
+
+/** Pages in a test that's starting, running or ending, with the test. */
+export const pageTestsSchema = z.array(
+  z.object({
+    build_id: z.uuid(),
+    test_id: z.uuid(),
+    key: z.string(),
+    status: splitStatusSchema,
+  }),
+);
+export type PageTests = z.infer<typeof pageTestsSchema>;
 
 export const splitStartedSchema = z.object({ test_id: z.uuid() });
 

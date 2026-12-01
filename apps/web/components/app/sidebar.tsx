@@ -15,7 +15,7 @@ import { UserMenu } from "./user-menu";
 
 const VISIBLE_BRANDS = 6;
 // Places from the top for the rail's staggered labels (D97): the workspace name is 0.
-const FIRST_BRAND_ROW = 10;
+const FIRST_BRAND_ROW = 11;
 
 /**
  * The sidebar (Figma: Side Nav; DESIGN.md §2). Top row, 12 px down and 8 px in: the workspace
@@ -142,25 +142,26 @@ function SidebarFrame({
           />
           <NavGroup label="Workspace" index={3}>
             <NavItem href="/pages" icon="pages" label="Pages" index={4} />
+            <NavItem href="/tests" icon="tests" label="Tests" index={5} />
             <NavItem
               href="/templates"
               icon="templates"
               label="Templates"
-              index={5}
+              index={6}
             />
             <NavItem
               href="/brands"
               icon="brands"
               label="Brands"
               exact
-              index={6}
+              index={7}
             />
-            <NavItem href="/library" icon="library" label="Library" index={7} />
+            <NavItem href="/library" icon="library" label="Library" index={8} />
             <NavItem
               href="/analytics"
               icon="analytics"
               label="Analytics"
-              index={8}
+              index={9}
             />
           </NavGroup>
           <NavGroup label="Your brands" index={FIRST_BRAND_ROW - 1}>

@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { SplitTestIcon } from "@/components/ui/icons";
 import {
   GroupCaretIcon,
   NavAnalyticsIcon,
@@ -41,6 +42,9 @@ const NAV_ICONS = {
   new: NavNewPageIcon,
   pages: NavPagesIcon,
   templates: NavTemplatesIcon,
+  // Split tests (B8.1b): lucide's until a Figma icon is drawn (its 2 px at 24 is 1.33 px at 16,
+  // as the others).
+  tests: SplitTestIcon,
 };
 
 export type NavIconName = keyof typeof NAV_ICONS;

@@ -299,6 +299,13 @@
   --color-spot-500-pink: var(--pink-500);
   --color-spot-500-red: var(--red-600);
   --color-spot-500-purple: var(--purple-500);
+  /* Split test versions A–D (B8.1b, D152): a chart's lines, in this order, never cycled. Checked with
+     the dataviz validator on white and on Grey-950 (lightness, chroma, colour-blind separation,
+     contrast); the dark steps below. */
+  --color-series-a: var(--indigo-500);
+  --color-series-b: var(--yellow-600);
+  --color-series-c: var(--pink-500);
+  --color-series-d: var(--blue-500);
   /* Highlights */
   --color-highlight-indigo-50: var(--indigo-50);
   --color-highlight-green-50: var(--green-50);
@@ -640,6 +647,8 @@
   --color-button-secondary-text: var(--grey-50);
   /* Spot */
   --color-spot-500-indigo: var(--indigo-400);
+  --color-series-a: var(--indigo-400);
+  --color-series-d: var(--blue-400);
   /* Highlights */
   --color-highlight-indigo-50: var(--indigo-700);
   --color-highlight-green-50: var(--green-700);
@@ -738,6 +747,8 @@
   --color-button-neutral-active: var(--grey-150);
   --color-button-secondary-text: var(--grey-850);
   --color-spot-500-indigo: var(--indigo-500);
+  --color-series-a: var(--indigo-500);
+  --color-series-d: var(--blue-500);
   --color-highlight-indigo-50: var(--indigo-50);
   --color-highlight-green-50: var(--green-50);
   --color-highlight-purple-50: var(--purple-50);

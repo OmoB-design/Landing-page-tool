@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.db import read, transaction
-from app.engines import split
+from app.engines import split, split_stats
 from app.jobs import queue
 
 MAX_VERSIONS = len(split.LETTERS)
@@ -81,6 +81,20 @@ class VersionState(BaseModel):
     visitors: int
     views: int
     clickers: int
+    # Its chance to have the best click rate (B8.1b, D152); None while it's too early to tell.
+    chance_best: float | None = None
+
+
+class VerdictState(BaseModel):
+    """Who's ahead and how sure (D152): too early (and what's still needed), too close, ahead
+    or winning (the leader and its chance to be best)."""
+
+    kind: str
+    letter: str | None
+    chance: float | None
+    need_letter: str | None
+    need_visitors: int
+    need_clicks: int
 
 
 class DayCount(BaseModel):
@@ -107,6 +121,38 @@ class SplitTestState(BaseModel):
     ended_at: datetime | None
     versions: list[VersionState]
     days: list[DayCount]
+    verdict: VerdictState
+
+
+class TestRow(BaseModel):
+    """A test in the Tests list (B8.1b)."""
+
+    id: UUID
+    key: str
+    name: str
+    brand_id: UUID
+    brand: str
+    status: str
+    winner_letter: str | None
+    pages: list[str]
+    visitors: int
+    created_at: datetime
+    started_at: datetime | None
+    ended_at: datetime | None
+    verdict: VerdictState | None
+
+
+class TestList(BaseModel):
+    tests: list[TestRow]
+
+
+class PageTest(BaseModel):
+    """The test a page is in now (starting, running or ending): its tag in the Pages lists."""
+
+    build_id: UUID
+    test_id: UUID
+    key: str
+    status: str
 
 
 # ── shared reads ───────────────────────────────────────────────────────────────
@@ -491,6 +537,7 @@ def state(org_id: UUID, test_id: UUID) -> SplitTestState:
         ).fetchall()
         live = _live(conn, org_id, test["brand_id"])
     started = test["started_at"]
+    judged = _judge([(v["letter"], v["visitors"], v["clickers"]) for v in versions])
     return SplitTestState(
         id=test["id"],
         key=split.split_key(test["prefix"], test["number"]),
@@ -521,8 +568,100 @@ def state(org_id: UUID, test_id: UUID) -> SplitTestState:
                 visitors=v["visitors"],
                 views=v["views"],
                 clickers=v["clickers"],
+                chance_best=judged[1].get(v["letter"]),
             )
             for v in versions
         ],
         days=[DayCount.model_validate(dict(d)) for d in days],
+        verdict=judged[0],
     )
+
+
+def _judge(counts: list[tuple[str, int, int]]) -> tuple[VerdictState, dict[str, float]]:
+    """The verdict and, once it's past too early, each version's chance to be best."""
+    rows = [split_stats.Count(letter, visitors, clickers) for letter, visitors, clickers in counts]
+    found, best = split_stats.judge(rows)
+    return (
+        VerdictState(
+            kind=found.kind, letter=found.letter, chance=found.chance,
+            need_letter=found.need_letter, need_visitors=found.need_visitors,
+            need_clicks=found.need_clicks,
+        ),
+        best,
+    )  # fmt: skip
+
+
+def list_tests(org_id: UUID) -> TestList:
+    """The workspace's tests, newest first, each with its pages, visitors and verdict (running
+    ones only: an ended test has its winner, one that didn't start has nothing to judge)."""
+    with read() as conn:
+        rows = conn.execute(
+            """
+            select t.id, t.number, t.name, t.brand_id, t.status, t.winner_letter, t.created_at,
+                   t.started_at, t.ended_at, br.prefix, br.name as brand,
+                   coalesce((select json_agg(json_build_object(
+                       'letter', v.letter, 'key', v.page_key,
+                       'visitors', coalesce((select sum(d.visitors) from split_test_days d
+                                             where d.test_id = t.id and d.letter = v.letter), 0),
+                       'clickers', coalesce((select sum(d.clickers) from split_test_days d
+                                             where d.test_id = t.id and d.letter = v.letter), 0)
+                     ) order by v.letter)
+                     from split_test_versions v where v.test_id = t.id), '[]') as versions
+            from split_tests t join brands br on br.id = t.brand_id
+            where t.org_id = %(o)s and br.deleted_at is null
+            order by t.created_at desc
+            """,
+            {"o": org_id},
+        ).fetchall()
+    tests = []
+    for t in rows:
+        versions = t["versions"]
+        running = t["status"] in ("running", "ending")
+        verdict = (
+            _judge([(v["letter"], int(v["visitors"]), int(v["clickers"])) for v in versions])[0]
+            if running
+            else None
+        )
+        tests.append(
+            TestRow(
+                id=t["id"],
+                key=split.split_key(t["prefix"], t["number"]),
+                name=t["name"],
+                brand_id=t["brand_id"],
+                brand=t["brand"],
+                status=t["status"],
+                winner_letter=t["winner_letter"],
+                pages=[v["key"] for v in versions],
+                visitors=sum(int(v["visitors"]) for v in versions),
+                created_at=t["created_at"],
+                started_at=t["started_at"],
+                ended_at=t["ended_at"],
+                verdict=verdict,
+            )
+        )
+    return TestList(tests=tests)
+
+
+def page_tests(org_id: UUID) -> list[PageTest]:
+    """Every page in a test that's starting, running or ending, with that test (the Pages lists'
+    Testing tag and a page's Open split test)."""
+    with read() as conn:
+        rows = conn.execute(
+            """
+            select v.build_id, t.id as test_id, t.number, t.status, br.prefix
+            from split_test_versions v
+            join split_tests t on t.id = v.test_id
+            join brands br on br.id = t.brand_id
+            where t.org_id = %(o)s and t.status = any(%(active)s) and v.build_id is not null
+            """,
+            {"o": org_id, "active": list(ACTIVE)},
+        ).fetchall()
+    return [
+        PageTest(
+            build_id=r["build_id"],
+            test_id=r["test_id"],
+            key=split.split_key(r["prefix"], r["number"]),
+            status=r["status"],
+        )
+        for r in rows
+    ]

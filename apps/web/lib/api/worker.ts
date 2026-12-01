@@ -111,8 +111,10 @@ import {
   type SplitCandidates,
   type SplitLetter,
   type SplitTestState,
+  pageTestsSchema,
   splitCandidatesSchema,
   splitStartedSchema,
+  splitTestListSchema,
   splitTestStateSchema,
 } from "@/lib/validators/split-test";
 
@@ -459,6 +461,30 @@ export function getSplitCandidates(
     undefined,
     splitCandidatesSchema,
     "Couldn't read the pages to test.",
+  );
+}
+
+/** The workspace's tests, newest first, with their pages, visitors and verdict (B8.1b). */
+export function listSplitTests(accessToken: string, orgId: string) {
+  return callWorker(
+    "GET",
+    `/split-tests?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    splitTestListSchema,
+    "Couldn't read the tests.",
+  );
+}
+
+/** Pages in a test that's starting, running or ending, with the test (B8.1b). */
+export function getPageTests(accessToken: string, orgId: string) {
+  return callWorker(
+    "GET",
+    `/page-tests?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    pageTestsSchema,
+    "Couldn't read the pages' tests.",
   );
 }
 

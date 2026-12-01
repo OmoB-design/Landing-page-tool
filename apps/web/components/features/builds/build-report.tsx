@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import type { ReactNode } from "react";
+
 import { formatCost } from "@/components/app/row-meta";
 import { Button } from "@/components/ui/button";
 import { RenameIcon } from "@/components/ui/icons";
 import { LocateFigmaIcon, SparkleFigmaIcon } from "@/components/ui/lp-icons";
 import { LOCATE_SECTION_EVENT } from "@/lib/builds/preview-anchors";
 import { formatPrice } from "@/lib/products/form";
+import { usePageTest } from "@/lib/queries/split-tests";
 import {
   type Reminder,
   claimAction,
@@ -37,16 +41,26 @@ export function BuildReport({
   report,
   costUsd,
   offer,
+  buildId,
+  published = false,
 }: {
   report: Report;
   /** The page's own spend so far (`builds.cost_usd`): a copy's Cost (B7.1a). */
   costUsd?: number;
   /** The offer the page sells, by name (B7.2b, `builds.offer`); null for none. */
   offer?: string | null;
+  /** With `published`: the split test the page is in now, as a last fact (B8.1b). */
+  buildId?: string;
+  published?: boolean;
 }) {
   return (
     <>
-      <Facts rows={reportFacts(report, costUsd, offer)} />
+      <Facts
+        rows={reportFacts(report, costUsd, offer)}
+        extra={
+          buildId && published ? <SplitTestFact buildId={buildId} /> : null
+        }
+      />
       <CopyChanges changes={report.copy.review} />
       {report.mode === "cloned" ? (
         <SourceLeaks residue={report.residue ?? null} />
@@ -523,7 +537,13 @@ function reportFacts(
  * corners, 6 px in; the label (with its colon) in Heading-02 and the value to the right in
  * Heading-05, both 12 px medium.
  */
-function Facts({ rows }: { rows: [string, string][] }) {
+function Facts({
+  rows,
+  extra,
+}: {
+  rows: [string, string][];
+  extra?: ReactNode;
+}) {
   return (
     <dl className="flex flex-col gap-1 pt-2.5">
       {rows.map(([label, value]) => (
@@ -537,6 +557,7 @@ function Facts({ rows }: { rows: [string, string][] }) {
           </dd>
         </div>
       ))}
+      {extra}
     </dl>
   );
 }
@@ -621,5 +642,24 @@ function Claim({ finding }: { finding: ComplianceFinding }) {
         ) : null}
       </div>
     </li>
+  );
+}
+
+/** The split test the page is in now, linked (B8.1b, D152); nothing when it isn't in one. */
+function SplitTestFact({ buildId }: { buildId: string }) {
+  const test = usePageTest(buildId);
+  if (!test) return null;
+  return (
+    <div className="flex items-baseline justify-between gap-4 rounded-md bg-foreground-01 p-1.5 text-type-caption-1 font-medium">
+      <dt className="shrink-0 text-heading-02">Split test:</dt>
+      <dd className="min-w-0 text-right">
+        <Link
+          href={`/tests/${test.test_id}`}
+          className="text-heading-02 underline underline-offset-2 hover:text-heading-01"
+        >
+          {test.key}
+        </Link>
+      </dd>
+    </div>
   );
 }

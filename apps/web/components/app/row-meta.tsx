@@ -1,6 +1,6 @@
 import { formatDistanceToNowStrict } from "date-fns";
 
-import { OfferIcon } from "@/components/ui/icons";
+import { OfferIcon, SplitTestIcon } from "@/components/ui/icons";
 import { ScoreShieldIcon } from "@/components/ui/lp-icons";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,22 @@ export function OfferBadge({ name }: { name: string }) {
     >
       <OfferIcon aria-hidden className="size-3 shrink-0" />
       <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
+/**
+ * A page in a running split test (B8.1b, D152): the test's icon and key, drawn as the Offer tag;
+ * inside the row's link, so the test opens from the page's ⋯ (Open split test).
+ */
+export function TestingBadge({ testKey }: { testKey: string }) {
+  return (
+    <span
+      title={`In the split test ${testKey}`}
+      className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 text-type-caption-1 text-sub-text ring-thin ring-stroke"
+    >
+      <SplitTestIcon aria-hidden className="size-3 shrink-0" />
+      Testing
     </span>
   );
 }

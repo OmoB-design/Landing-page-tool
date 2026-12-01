@@ -45,6 +45,32 @@ export const getBuild = cache(async (orgId: string, buildId: string) => {
 
 export type BuildDetail = NonNullable<Awaited<ReturnType<typeof getBuild>>>;
 
+const TESTING = new Set(["starting", "running", "ending"]);
+
+/** The split test a page is in now (B8.1b, D152): its id and key, e.g. "BRE-T2". */
+function runningTest(
+  versions:
+    | {
+        test: {
+          id: string;
+          number: number;
+          status: string;
+          brand: { prefix: string } | null;
+        } | null;
+      }[]
+    | null,
+): { id: string; key: string } | null {
+  const test = (versions ?? [])
+    .map((v) => v.test)
+    .find((t) => t !== null && TESTING.has(t.status));
+  return test
+    ? {
+        id: test.id,
+        key: `${(test.brand?.prefix ?? "").toUpperCase()}-T${test.number}`,
+      }
+    : null;
+}
+
 /** The org's builds for the Pages list, newest first. */
 export async function getOrgPages(
   orgId: string,
@@ -56,7 +82,7 @@ export async function getOrgPages(
   let query = supabase
     .from("builds")
     .select(
-      "id, key, title, status, origin, cost_usd, created_at, updated_at, parent_build_id, copy_number, created_by, batch_id, template_id, brand_id, offer_id, offer_name:offer->>name, current_offer:offers(name), residue:report->residue->>score, template:templates(type), product:products(name), brand:brands(name)",
+      "id, key, title, status, origin, cost_usd, created_at, updated_at, parent_build_id, copy_number, created_by, batch_id, template_id, brand_id, offer_id, offer_name:offer->>name, current_offer:offers(name), residue:report->residue->>score, template:templates(type), product:products(name), brand:brands(name), split:split_test_versions(test:split_tests(id, number, status, brand:brands(prefix)))",
     )
     .eq("org_id", orgId)
     .is("deleted_at", null);
@@ -108,6 +134,7 @@ export async function getOrgPages(
     templateId: build.template_id,
     product: build.product?.name ?? undefined,
     brand: build.brand?.name ?? undefined,
+    test: runningTest(build.split),
     createdBy: {
       // Other members' names arrive with the members build (B1.6).
       name: build.created_by === me.id ? me.name : "A teammate",

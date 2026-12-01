@@ -39,6 +39,7 @@ export function PageRowMenu({
   brandId = null,
   offerId = null,
   published = false,
+  test = null,
 }: {
   buildId: string;
   pageKey: string;
@@ -53,6 +54,8 @@ export function PageRowMenu({
   offerId?: string | null;
   /** Published: it can start a split test (B8.1a). */
   published?: boolean;
+  /** The split test it's in now (B8.1b): Open split test instead of starting one. */
+  test?: { id: string; key: string } | null;
 }) {
   const [trashing, setTrashing] = useState(false);
   const [variants, setVariants] = useState(false);
@@ -97,7 +100,12 @@ export function PageRowMenu({
               Duplicate with offers…
             </DropdownMenuItem>
           ) : null}
-          {published ? (
+          {test ? (
+            <DropdownMenuItem asChild className={ITEM}>
+              <Link href={`/tests/${test.id}`}>Open split test</Link>
+            </DropdownMenuItem>
+          ) : null}
+          {published && !test ? (
             <DropdownMenuItem
               className={ITEM}
               onSelect={() => {

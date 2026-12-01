@@ -142,6 +142,8 @@ async function Build({
           report={build.report}
           costUsd={Number(build.cost_usd)}
           offer={pageOfferSchema.safeParse(build.offer).data?.name ?? null}
+          buildId={build.id}
+          published={build.status === "published"}
         />
       ) : null}
     </>

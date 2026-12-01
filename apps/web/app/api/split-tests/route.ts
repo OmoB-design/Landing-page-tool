@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { WorkerError, startSplitTest } from "@/lib/api/worker";
+import { WorkerError, listSplitTests, startSplitTest } from "@/lib/api/worker";
 import {
   badRequest,
   getApiSession,
@@ -24,6 +24,24 @@ export async function POST(request: Request) {
         ...parsed.data,
       }),
       { status: 201 },
+    );
+  } catch (error) {
+    if (error instanceof WorkerError)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    throw error;
+  }
+}
+
+/** GET /api/split-tests (B8.1b): the workspace's tests with their verdicts. */
+export async function GET() {
+  const session = await getApiSession();
+  if (!session) return unauthorized();
+  try {
+    return NextResponse.json(
+      await listSplitTests(session.accessToken, session.orgId),
     );
   } catch (error) {
     if (error instanceof WorkerError)
