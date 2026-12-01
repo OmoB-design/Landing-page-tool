@@ -107,6 +107,14 @@ import {
   cloneStartedSchema,
   cloneTermsStateSchema,
 } from "@/lib/validators/clone";
+import {
+  type SplitCandidates,
+  type SplitLetter,
+  type SplitTestState,
+  splitCandidatesSchema,
+  splitStartedSchema,
+  splitTestStateSchema,
+} from "@/lib/validators/split-test";
 
 // Server-side client for the worker's internal API (services/worker/app/main.py). Only Route
 // Handlers and server actions call it; the browser never talks to the worker directly.
@@ -433,6 +441,100 @@ export function startOfferPages(
     body,
     batchOfferStartedSchema,
     "Couldn't update the pages.",
+  );
+}
+
+// ── Split tests (worker /split-tests, B8.1a, D151) ──────────────────────────
+
+/** What Start a split test offers for a page: the brand's other live pages, or why not. */
+export function getSplitCandidates(
+  accessToken: string,
+  orgId: string,
+  buildId: string,
+): Promise<SplitCandidates> {
+  return callWorker(
+    "GET",
+    `/builds/${encodeURIComponent(buildId)}/split-candidates?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    splitCandidatesSchema,
+    "Couldn't read the pages to test.",
+  );
+}
+
+/** Starts a test of the pages (the first is version A). */
+export function startSplitTest(
+  accessToken: string,
+  body: { org_id: string; build_ids: string[]; name?: string },
+): Promise<{ test_id: string }> {
+  return postToWorker(
+    "/split-tests",
+    accessToken,
+    body,
+    splitStartedSchema,
+    "Couldn't start the test.",
+  );
+}
+
+/** A test with each version's counts and its days. */
+export function getSplitTest(
+  accessToken: string,
+  orgId: string,
+  testId: string,
+): Promise<SplitTestState> {
+  return callWorker(
+    "GET",
+    `/split-tests/${encodeURIComponent(testId)}?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    splitTestStateSchema,
+    "Couldn't read the test.",
+  );
+}
+
+/** Ends a running test: its link sends everyone to the winner. */
+export function endSplitTest(
+  accessToken: string,
+  testId: string,
+  body: { org_id: string; winner: SplitLetter },
+): Promise<SplitTestState> {
+  return postToWorker(
+    `/split-tests/${encodeURIComponent(testId)}/end`,
+    accessToken,
+    body,
+    splitTestStateSchema,
+    "Couldn't end the test.",
+  );
+}
+
+/** Tries a test that didn't start again. */
+export function retrySplitTest(
+  accessToken: string,
+  testId: string,
+  body: { org_id: string },
+): Promise<SplitTestState> {
+  return postToWorker(
+    `/split-tests/${encodeURIComponent(testId)}/retry`,
+    accessToken,
+    body,
+    splitTestStateSchema,
+    "Couldn't try the test again.",
+  );
+}
+
+/** Removes a test that didn't start. */
+export async function deleteSplitTest(
+  accessToken: string,
+  orgId: string,
+  testId: string,
+): Promise<void> {
+  await callWorker(
+    "DELETE",
+    `/split-tests/${encodeURIComponent(testId)}?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    z.null(),
+    "Couldn't delete the test.",
   );
 }
 

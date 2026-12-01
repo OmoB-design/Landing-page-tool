@@ -1,12 +1,16 @@
 """Worker internal API (BUILD_SPEC §4). Called by the web app's route handlers with the user's
-Supabase access token; every request is authenticated and checked against org membership."""
+Supabase access token; every request is authenticated and checked against org membership. The
+exceptions are public by design: GET /health, and POST /t, split test counts from brands' sites
+(B8.1a, D151)."""
 
-from typing import Any
+import re
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app import (
     agent,
@@ -25,6 +29,7 @@ from app import (
     publishing,
     qa,
     share,
+    split_tests,
     templates,
     trash,
 )
@@ -526,6 +531,134 @@ def offer_publish_all_start(
         return publish_all.start(body.org_id, planned, user.id, body.build_ids, body.override)
     except publishing.PublishNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No pages sell that offer.") from exc
+
+
+# ── Split tests (B8.1a, D151) ────────────────────────────────────────────────
+
+
+def _split_call(fn: Any, *args: Any, **kwargs: Any) -> Any:
+    try:
+        return fn(*args, **kwargs)
+    except split_tests.SplitTestNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except split_tests.SplitTestError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+class SplitStartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    org_id: UUID
+    # The page the test starts from first (version A), then the others.
+    build_ids: list[UUID] = Field(min_length=2, max_length=split_tests.MAX_VERSIONS)
+    name: str | None = Field(default=None, max_length=80)
+
+
+class SplitStarted(BaseModel):
+    test_id: UUID
+
+
+class SplitOrgRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    org_id: UUID
+
+
+class SplitEndRequest(SplitOrgRequest):
+    winner: str = Field(pattern="^[a-d]$")
+
+
+@app.get("/builds/{build_id}/split-candidates")
+def split_candidates(
+    build_id: UUID, org_id: UUID, user: CurrentUser
+) -> split_tests.SplitCandidates:
+    """What Start a split test offers for the page: the brand's other live pages (its copies
+    first), or why it can't start one, and the test it's in now."""
+    require_org_member(user, org_id)
+    result: split_tests.SplitCandidates = _split_call(split_tests.candidates, org_id, build_id)
+    return result
+
+
+@app.post("/split-tests", status_code=status.HTTP_201_CREATED)
+def start_split_test(body: SplitStartRequest, user: CurrentUser) -> SplitStarted:
+    """Starts a test of the pages: its link goes up on the brand's Vercel site (a job)."""
+    require_org_member(user, body.org_id)
+    test_id = _split_call(split_tests.start, body.org_id, user.id, body.build_ids, body.name)
+    return SplitStarted(test_id=test_id)
+
+
+@app.get("/split-tests/{test_id}")
+def split_test(test_id: UUID, org_id: UUID, user: CurrentUser) -> split_tests.SplitTestState:
+    """A test: its link, status, each version's visitors, views and clickers, and its days."""
+    require_org_member(user, org_id)
+    result: split_tests.SplitTestState = _split_call(split_tests.state, org_id, test_id)
+    return result
+
+
+@app.post("/split-tests/{test_id}/end")
+def end_split_test(
+    test_id: UUID, body: SplitEndRequest, user: CurrentUser
+) -> split_tests.SplitTestState:
+    """Ends the test: its link sends everyone to the chosen version (a job)."""
+    require_org_member(user, body.org_id)
+    _split_call(split_tests.end, body.org_id, test_id, user.id, body.winner)
+    result: split_tests.SplitTestState = _split_call(split_tests.state, body.org_id, test_id)
+    return result
+
+
+@app.post("/split-tests/{test_id}/retry")
+def retry_split_test(
+    test_id: UUID, body: SplitOrgRequest, user: CurrentUser
+) -> split_tests.SplitTestState:
+    """Tries a test that didn't start again."""
+    require_org_member(user, body.org_id)
+    _split_call(split_tests.retry, body.org_id, test_id, user.id)
+    result: split_tests.SplitTestState = _split_call(split_tests.state, body.org_id, test_id)
+    return result
+
+
+@app.delete("/split-tests/{test_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_split_test(test_id: UUID, org_id: UUID, user: CurrentUser) -> Response:
+    """Removes a test that didn't start."""
+    require_org_member(user, org_id)
+    _split_call(split_tests.delete, org_id, test_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class SplitEvent(BaseModel):
+    """One count from a brand's site (`/_lp/e`, forwarded here by Vercel)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    t: UUID
+    v: str = Field(pattern="^[a-d]$")
+    e: Literal["visit", "view", "click"]
+
+
+# Crawlers, link previews and headless browsers: not visitors. (Most run no script anyway.)
+BOTS = re.compile(
+    r"bot|crawl|spider|slurp|preview|headless|lighthouse|pagespeed|phantom|puppeteer|playwright"
+    r"|facebookexternalhit|bingpreview|python-requests|curl|wget|httpx",
+    re.IGNORECASE,
+)
+
+
+@app.post("/t", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False)
+async def split_count(request: Request) -> Response:
+    """Public: a split test's count from a visitor's browser (a beacon, so text/plain JSON).
+    Always 204, whatever it was: nothing to learn from probing it."""
+    done = Response(status_code=status.HTTP_204_NO_CONTENT)
+    if BOTS.search(request.headers.get("user-agent", "")):
+        return done
+    raw = await request.body()
+    if len(raw) > 512:
+        return done
+    try:
+        event = SplitEvent.model_validate_json(raw)
+    except ValidationError:
+        return done
+    await run_in_threadpool(split_tests.count, event.t, event.v, event.e)
+    return done
 
 
 # ── Review desk (BUILD_SPEC §11.1, D84) ──────────────────────────────────────

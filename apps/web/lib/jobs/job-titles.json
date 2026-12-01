@@ -18,6 +18,7 @@
   "qa": "Preview check",
   "redraft": "Redraft",
   "shopify_layout_check": "Check the Shopify layout",
+  "split_test_deploy": "Split test link",
   "template_analyze": "Page analysis",
   "template_clone": "Page clone",
   "unpublish_shopify_page": "Remove the Shopify draft",

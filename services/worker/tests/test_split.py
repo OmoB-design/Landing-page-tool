@@ -1,0 +1,428 @@
+"""Split tests (B8.1a, D151): the engine that puts a brand's tests on its Vercel site, the scripts
+it writes (run in Node against a fake page), and the deployment that carries them."""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import uuid
+from collections.abc import Iterator
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import publishing
+from app.config import get_settings
+from app.db import transaction
+from app.engines import split
+from app.jobs.kinds import publish_vercel
+from app.providers import storage
+from app.providers.vercel import VercelClient
+from app.publish import site
+from tests.conftest import DbUser, needs_db
+from tests.test_api import bearer, fake_jwks  # noqa: F401 (fake_jwks: autouse fixture)
+from tests.test_desk import post
+from tests.test_publish import FakeVercel, connect, publishing_state, run_publish
+
+TEST_ID = "6f1c2c5e-1111-4222-8333-944455556666"
+RUNNING = split.SiteTest(
+    id=TEST_ID,
+    path="bre-t1",
+    mode="split",
+    versions=(("a", "BRE-12"), ("b", "BRE-14")),
+    store_hosts=("brez.com",),
+)
+PAGE = "<html><body><h1>Hi</h1><a href='https://brez.com/products/x'>Buy</a></body></html>"
+
+
+def test_a_test_has_a_link_and_a_name_no_page_can_have() -> None:
+    assert split.link_path("BRE", 1) == "bre-t1" and split.split_key("bre", 12) == "BRE-T12"
+    assert split.store_hosts(
+        ["https://www.brez.com/", "brez.com/products/x", None, "https://shop.brez.com/a"]
+    ) == ("brez.com", "shop.brez.com")
+
+
+def test_a_running_test_gets_its_link_a_chooser_and_counting_on_its_versions() -> None:
+    pages = {"BRE-12": PAGE, "BRE-14": PAGE, "BRE-3": PAGE}
+    out, choosers, rewrites = split.apply(pages, [RUNNING], "https://worker.example/")
+    assert TEST_ID in out["BRE-12"] and TEST_ID in out["BRE-14"]
+    assert out["BRE-3"] == PAGE  # not in the test: untouched
+    assert out["BRE-12"].index("<script>") < out["BRE-12"].index("</body>")
+    assert set(choosers) == {"_lp/bre-t1.html"}
+    assert rewrites == [
+        {
+            "source": "/bre-t1",
+            "has": [{"type": "cookie", "key": "lp_bre-t1", "value": "a"}],
+            "destination": "/bre-12",
+        },
+        {
+            "source": "/bre-t1",
+            "has": [{"type": "cookie", "key": "lp_bre-t1", "value": "b"}],
+            "destination": "/bre-14",
+        },
+        {"source": "/bre-t1", "destination": "/_lp/bre-t1"},  # no cookie yet: the chooser
+        {"source": "/_lp/e", "destination": "https://worker.example/t"},
+    ]
+
+
+def test_an_ended_test_sends_its_link_to_the_winner_and_counts_nothing() -> None:
+    ended = split.SiteTest(TEST_ID, "bre-t1", "winner", (("b", "BRE-14"),))
+    out, choosers, rewrites = split.apply({"BRE-14": PAGE}, [ended], "https://worker.example")
+    assert out == {"BRE-14": PAGE} and choosers == {}
+    assert rewrites == [{"source": "/bre-t1", "destination": "/bre-14"}]
+
+
+def test_versions_that_arent_live_are_left_out() -> None:
+    _, choosers, rewrites = split.apply({"BRE-14": PAGE}, [RUNNING], None)
+    assert [r.get("destination") for r in rewrites] == ["/bre-14", "/_lp/bre-t1"]
+    assert '"a"' not in choosers["_lp/bre-t1.html"].split("L=")[1].split(",P=")[0]
+    gone = split.SiteTest(TEST_ID, "bre-t1", "winner", (("a", "BRE-12"),))
+    assert split.apply({"BRE-14": PAGE}, [gone], None) == ({"BRE-14": PAGE}, {}, [])
+
+
+def test_the_site_carries_the_tests_in_its_files_and_config() -> None:
+    files = site.files({"BRE-12": PAGE, "BRE-14": PAGE}, [RUNNING], "https://worker.example")
+    assert set(files) == {"bre-12.html", "bre-14.html", "_lp/bre-t1.html", "vercel.json"}
+    config = json.loads(files["vercel.json"])
+    assert config["cleanUrls"] is True and len(config["rewrites"]) == 4
+    assert json.loads(site.files({"BRE-12": PAGE})["vercel.json"]) == {"cleanUrls": True}
+
+
+def test_no_value_can_close_the_script() -> None:
+    sly = split.SiteTest("</script><b>", "bre-t1", "split", (("a", "BRE-12"),), ("x</script>",))
+    assert "</script><b>" not in split.tracker_script(sly, "a")
+    assert split.tracker_script(sly, "a").count("</script>") == 1
+
+
+# ── the scripts, in Node against a fake page ────────────────────────────────────
+
+NODE = shutil.which("node")
+HARNESS = r"""
+const page = JSON.parse(process.argv[1]);
+let jar = Object.assign({}, page.cookies);
+const sent = [], went = [], handlers = [];
+const links = page.links.map((href) => ({ href, closest() { return this; } }));
+global.document = {
+  get cookie() { return Object.entries(jar).map(([k, v]) => k + '=' + v).join('; '); },
+  set cookie(text) {
+    if (page.blockCookies) return;
+    const [pair] = text.split(';'); const at = pair.indexOf('=');
+    jar[pair.slice(0, at)] = pair.slice(at + 1);
+  },
+  querySelectorAll() { return links; },
+  addEventListener(type, fn) { handlers.push(fn); },
+};
+const url = new URL(page.url);
+global.location = {
+  search: url.search, hash: url.hash, href: url.href, hostname: url.hostname,
+  replace(to) { went.push(to); },
+};
+Object.defineProperty(global, 'navigator', {
+  value: { sendBeacon(to, body) { sent.push([to, JSON.parse(body)]); return true; } },
+});
+new Function(page.script)();
+for (const i of page.clicks) handlers.forEach((fn) => fn({ target: links[i] }));
+console.log(JSON.stringify({ sent, went, cookies: jar, links: links.map((l) => l.href) }));
+"""
+
+
+def run_js(script: str, **page: Any) -> dict[str, Any]:
+    assert NODE is not None
+    page.setdefault("cookies", {})
+    page.setdefault("links", [])
+    page.setdefault("clicks", [])
+    page.setdefault("url", "https://lp-bre.vercel.app/bre-t1")
+    body = script.removeprefix("<script>").removesuffix("</script>")
+    done = subprocess.run(
+        [NODE, "-e", HARNESS, json.dumps({**page, "script": body})],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+    result: dict[str, Any] = json.loads(done.stdout)
+    return result
+
+
+def chooser_script() -> str:
+    html = split.chooser_html(RUNNING)
+    return html.split("<script>")[1].split("</script>")[0]
+
+
+needs_node = pytest.mark.skipif(NODE is None, reason="Node isn't installed")
+
+
+@needs_node
+def test_the_chooser_keeps_a_new_visitor_on_one_version_at_the_same_address() -> None:
+    url = "https://lp-bre.vercel.app/bre-t1?utm_source=meta&fbclid=abc"
+    seen = run_js(chooser_script(), url=url)
+    letter = seen["cookies"]["lp_bre-t1"]
+    assert letter in ("a", "b")
+    assert seen["sent"] == [["/_lp/e", {"t": TEST_ID, "v": letter, "e": "visit"}]]
+    assert seen["went"] == [url]  # reloads at the test's link: the rewrite now serves the version
+
+
+@needs_node
+def test_without_cookies_the_visitor_goes_to_a_version_uncounted() -> None:
+    seen = run_js(
+        chooser_script(), blockCookies=True, url="https://lp-bre.vercel.app/bre-t1?gclid=1"
+    )
+    assert seen["sent"] == []
+    assert seen["went"][0] in ("/bre-12?gclid=1", "/bre-14?gclid=1")
+
+
+@needs_node
+def test_a_visitor_with_a_version_already_goes_straight_to_it() -> None:
+    seen = run_js(chooser_script(), cookies={"lp_bre-t1": "b"})
+    assert seen["went"] == ["/bre-14"] and seen["sent"] == []
+
+
+@needs_node
+def test_a_version_counts_its_own_visitors_and_tags_the_buy_links() -> None:
+    script = split.tracker_script(RUNNING, "b")
+    links = [
+        "https://www.brez.com/products/x",
+        "https://brez.com/discount/TEN?redirect=%2Fproducts%2Fx",
+        "https://instagram.com/brez",
+    ]
+    url = "https://lp-bre.vercel.app/bre-t1?utm_source=meta&utm_content=ad7&fbclid=abc"
+    seen = run_js(script, url=url, cookies={"lp_bre-t1": "b"}, links=links, clicks=[0, 1, 2])
+    assert seen["sent"] == [
+        ["/_lp/e", {"t": TEST_ID, "v": "b", "e": "view"}],
+        ["/_lp/e", {"t": TEST_ID, "v": "b", "e": "click"}],  # once, however many clicks
+    ]
+    assert seen["cookies"]["lp_bre-t1_c"] == "1"
+    product, discount, social = seen["links"]
+    assert product == (
+        "https://www.brez.com/products/x?utm_source=meta&utm_content=ad7&fbclid=abc&lp_v=bre-t1-b"
+    )
+    assert discount.startswith("https://brez.com/discount/TEN?redirect=")
+    assert "%2Fproducts%2Fx%3Futm_source%3Dmeta" in discount and "lp_v%3Dbre-t1-b" in discount
+    assert social == "https://instagram.com/brez"  # not the store
+
+
+@needs_node
+def test_utm_content_names_the_version_only_when_the_ad_set_none() -> None:
+    script = split.tracker_script(RUNNING, "a")
+    seen = run_js(script, cookies={"lp_bre-t1": "a"}, links=["https://brez.com/p"])
+    assert seen["links"] == ["https://brez.com/p?utm_content=bre-t1-a&lp_v=bre-t1-a"]
+
+
+@needs_node
+def test_a_version_opened_directly_counts_nothing() -> None:
+    script = split.tracker_script(RUNNING, "a")
+    direct = run_js(script, url="https://lp-bre.vercel.app/bre-12", links=["https://brez.com/p"])
+    assert direct["sent"] == [] and direct["links"] == ["https://brez.com/p"]
+    other = run_js(script, cookies={"lp_bre-t1": "b"}, clicks=[])
+    assert other["sent"] == []  # the visitor's version is b
+
+
+# ── through the API, the job and a fake Vercel ──────────────────────────────────
+
+
+@pytest.fixture
+def vercel(monkeypatch: pytest.MonkeyPatch) -> FakeVercel:
+    """Vercel on a fake transport; every address answers as the job wants."""
+    fake = FakeVercel()
+    monkeypatch.setattr(
+        publishing,
+        "vercel_client",
+        lambda token, team_id: VercelClient(token, team_id, transport=httpx.MockTransport(fake)),
+    )
+    monkeypatch.setattr(publish_vercel, "_answers", lambda url, want=200: want)
+    return fake
+
+
+def uploaded(fake: FakeVercel, deployment: dict[str, Any]) -> dict[str, bytes]:
+    """A deployment's files with their contents (the fake keeps uploads by their SHA-1)."""
+    blobs = {
+        hashlib.sha1(r.content, usedforsecurity=False).hexdigest(): r.content
+        for r in fake.requests
+        if r.url.path == "/v2/files"
+    }
+    return {f["file"]: blobs[f["sha"]] for f in deployment["files"]}
+
+
+@pytest.fixture
+def two_live(
+    client: TestClient, user: DbUser, finished: dict[str, Any], vercel: FakeVercel
+) -> Iterator[dict[str, Any]]:
+    """LUM-1 and its copy LUM-2, both live on the brand's (fake) Vercel site."""
+    org = finished["org_id"]
+    assert connect(client, user, org).status_code == 200
+    with transaction() as conn:
+        first = conn.execute(
+            "update builds set status = 'approved' where id = %(b)s returning *",
+            {"b": finished["id"]},
+        ).fetchone()
+        assert first is not None
+        conn.execute(
+            "update brands set url = 'https://www.lume.com' where id = %(b)s",
+            {"b": first["brand_id"]},
+        )
+        second_id = uuid.uuid4()
+        path = f"{org}/{second_id}/working.html"
+        storage.upload(
+            "builds", path, b"<html><body><a href='https://lume.com/p'>Buy</a></body></html>",
+            "text/html",
+        )  # fmt: skip
+        conn.execute(
+            """
+            insert into builds (id, org_id, brand_id, product_id, template_id, template_version,
+                                key, origin, status, title, wizard, working_html_path, report,
+                                created_by, parent_build_id, copy_number)
+            values (%(id)s, %(o)s, %(b)s, %(p)s, %(t)s, %(v)s, 'LUM-2', 'owned', 'approved',
+                    'Copy 1', '{}', %(path)s, '{}', %(u)s, %(parent)s, 1)
+            """,
+            {
+                "id": second_id, "o": org, "b": first["brand_id"], "p": first["product_id"],
+                "t": first["template_id"], "v": first["template_version"], "path": path,
+                "u": user.id, "parent": first["id"],
+            },
+        )  # fmt: skip
+    second = {"id": str(second_id), "org_id": org}
+    for build in (finished, second):
+        state = publishing_state(client, user, build)
+        started = post(client, user, build, "publish", base_version=state["page_version"],
+                       destination="vercel")  # fmt: skip
+        assert started.status_code == 200, started.text
+        vercel.polls = 0
+        assert run_publish()["status"] == "succeeded"
+    yield {"org": org, "first": finished["id"], "second": str(second_id)}
+    with transaction() as conn:
+        rows = conn.execute(
+            "select details from publications where org_id = %(o)s and status = 'succeeded'",
+            {"o": org},
+        ).fetchall()
+    storage.remove("builds", [r["details"]["html_path"] for r in rows] + [path])
+
+
+def beacon(
+    client: TestClient, test_id: str, letter: str, event: str, agent: str = "Mozilla/5.0"
+) -> Any:  # the test client's response
+    return client.post(
+        "/t",
+        content=json.dumps({"t": test_id, "v": letter, "e": event}),
+        headers={"content-type": "text/plain;charset=UTF-8", "user-agent": agent},
+    )
+
+
+@needs_db
+def test_a_split_test_starts_counts_guards_its_pages_and_ends_on_the_winner(
+    client: TestClient,
+    user: DbUser,
+    two_live: dict[str, Any],
+    vercel: FakeVercel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org, first, second = two_live["org"], two_live["first"], two_live["second"]
+    auth = bearer(user)
+
+    # Without the worker's public address, nothing can start.
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "")
+    offered = client.get(f"/builds/{first}/split-candidates", params={"org_id": org},
+                         headers=auth)  # fmt: skip
+    assert offered.status_code == 200, offered.text
+    assert "LP_PUBLIC_API_URL" in offered.json()["reason"]
+    assert [p["key"] for p in offered.json()["others"]] == ["LUM-2"]
+    assert offered.json()["others"][0]["family"] is True  # its copy
+
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "https://worker.example")
+    assert client.get(f"/builds/{first}/split-candidates", params={"org_id": org},
+                      headers=auth).json()["reason"] is None  # fmt: skip
+    one = client.post("/split-tests", json={"org_id": org, "build_ids": [first]}, headers=auth)
+    assert one.status_code == 422  # a test needs two pages
+    started = client.post(
+        "/split-tests", json={"org_id": org, "build_ids": [first, second]}, headers=auth
+    )
+    assert started.status_code == 201, started.text
+    test_id = started.json()["test_id"]
+    again = client.post(
+        "/split-tests", json={"org_id": org, "build_ids": [second, first]}, headers=auth
+    )
+    assert again.status_code == 422 and "is already in the split test LUM-T1" in again.text
+
+    vercel.polls = 0
+    assert run_publish("split_test_deploy")["status"] == "succeeded"
+    files = uploaded(vercel, vercel.deployed[-1])
+    assert set(files) == {"lum-1.html", "lum-2.html", "_lp/lum-t1.html", "vercel.json"}
+    config = json.loads(files["vercel.json"])
+    assert config["rewrites"][-1] == {"source": "/_lp/e", "destination": "https://worker.example/t"}
+    assert test_id.encode() in files["lum-2.html"] and b'"lume.com"' in files["lum-2.html"]
+
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["key"] == "LUM-T1" and state["name"] == "LUM-1 vs LUM-2"
+    assert state["status"] == "running" and state["url"] == "https://lp-lum.vercel.app/lum-t1"
+    assert [v["key"] for v in state["versions"]] == ["LUM-1", "LUM-2"]
+
+    # Counts: visitors, views and clickers per version; bots and junk count nothing.
+    for letter, event in [("a", "visit"), ("a", "view"), ("a", "view"), ("b", "visit"),
+                          ("b", "view"), ("b", "click")]:  # fmt: skip
+        assert beacon(client, test_id, letter, event).status_code == 204
+    assert beacon(client, test_id, "a", "visit", agent="Googlebot/2.1").status_code == 204
+    assert beacon(client, test_id, "e", "visit").status_code == 204
+    assert beacon(client, str(uuid.uuid4()), "a", "visit").status_code == 204
+    assert client.post("/t", content=b"nonsense").status_code == 204
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    counts = {v["letter"]: (v["visitors"], v["views"], v["clickers"]) for v in state["versions"]}
+    assert counts == {"a": (1, 2, 0), "b": (1, 1, 1)}
+
+    # A page in a running test can't be taken down; another org can't see the test.
+    down = post(client, user, {"id": first, "org_id": org}, "unpublish", destination="vercel")
+    assert down.status_code == 422 and "split test LUM-T1" in down.text
+
+    # Publishing another page of the brand keeps the test on the site.
+    vercel.polls = 0
+    republish = post(client, user, {"id": second, "org_id": org}, "publish",
+                     base_version=publishing_state(client, user, {"id": second, "org_id": org})[
+                         "page_version"], destination="vercel")  # fmt: skip
+    assert republish.status_code == 200, republish.text
+    assert run_publish()["status"] == "succeeded"
+    assert "_lp/lum-t1.html" in {f["file"] for f in vercel.deployed[-1]["files"]}
+
+    # Ending: the link sends everyone to B; counting stops.
+    ended = client.post(f"/split-tests/{test_id}/end", json={"org_id": org, "winner": "b"},
+                        headers=auth)  # fmt: skip
+    assert ended.status_code == 200 and ended.json()["status"] == "ending"
+    vercel.polls = 0
+    assert run_publish("split_test_deploy")["status"] == "succeeded"
+    files = uploaded(vercel, vercel.deployed[-1])
+    assert "_lp/lum-t1.html" not in files and test_id.encode() not in files["lum-2.html"]
+    assert json.loads(files["vercel.json"])["rewrites"] == [
+        {"source": "/lum-t1", "destination": "/lum-2"}
+    ]
+    assert beacon(client, test_id, "a", "visit").status_code == 204
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["status"] == "ended" and state["winner_letter"] == "b"
+    assert state["versions"][0]["visitors"] == 1  # nothing counted after the end
+    assert post(client, user, {"id": first, "org_id": org}, "unpublish",
+                destination="vercel").status_code == 200  # fmt: skip
+
+
+@needs_db
+def test_a_test_that_cant_deploy_fails_and_can_be_deleted(
+    client: TestClient,
+    user: DbUser,
+    two_live: dict[str, Any],
+    vercel: FakeVercel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    org = two_live["org"]
+    auth = bearer(user)
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "https://worker.example")
+    started = client.post(
+        "/split-tests",
+        json={"org_id": org, "build_ids": [two_live["second"], two_live["first"]]},
+        headers=auth,
+    )
+    test_id = started.json()["test_id"]
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "")  # gone before the job runs
+    assert run_publish("split_test_deploy")["status"] == "failed"
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["status"] == "failed" and "LP_PUBLIC_API_URL" in state["error"]
+    gone = client.delete(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth)
+    assert gone.status_code == 204
+    missing = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth)
+    assert missing.status_code == 404

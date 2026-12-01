@@ -128,6 +128,7 @@ Never expose the secret (service-role) key to the web app.
 | `LP_MOCK_IMAGES` | `1` | mock images (set `0` explicitly for real) |
 | `LP_SHOPIFY_CLI` | `shopify` | the Shopify CLI command for editable pages' theme files (B4.2, D121); the worker image installs `@shopify/cli@4.9.4` with Node 24 |
 | `LP_SHARE_SECRET` | *(none)* | signs client review links (B3.6, D119); any long random string, the same on every worker API instance (Railway). Without it, client links can't be made or opened |
+| `LP_PUBLIC_API_URL` | *(none)* | split tests (B8.1a, D151): the worker API's public address (live: `https://landing-page-tool-production.up.railway.app`); brands' Vercel sites forward test counts to `<it>/t`. Set it on both Railway services: the API checks it before a test starts, the job loop writes it into the sites. Without it, tests can't start |
 | `LP_LIMIT_IMAGES_PER_HOUR` | `30` | AI pictures a workspace can start in an hour (B3.2b; $4.50 once live) |
 | `LP_MOCK_LLM` | `1` | fake LLM, ledger rows at $0 (D31); set `0` explicitly for real calls |
 | `LP_FETCH_PROXY` | empty | residential proxy URL, `http://user:password@host:port` (M2; used only for orgs whose `proxy_fetch_enabled` is on, D4) |

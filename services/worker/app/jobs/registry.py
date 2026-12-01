@@ -26,6 +26,7 @@ from app.jobs.kinds import (
     qa,
     redraft,
     shopify_layout_check,
+    split_test_deploy,
     template_analyze,
     template_clone,
 )
@@ -212,6 +213,14 @@ KINDS: dict[str, JobKind] = {
             title="Unpublish from Vercel",
             handler=publish_vercel.run_unpublish,
             payload_model=publish_vercel.UnpublishVercelPayload,
+            max_attempts=1,
+        ),
+        # Started by POST /split-tests (start), …/end and …/retry (B8.1a, D151). Free.
+        JobKind(
+            name="split_test_deploy",
+            title="Split test link",
+            handler=split_test_deploy.run,
+            payload_model=split_test_deploy.SplitTestDeployPayload,
             max_attempts=1,
         ),
         # Started by POST /builds/{id}/unpublish with destination shopify_page.

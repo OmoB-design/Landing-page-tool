@@ -181,6 +181,7 @@ function PageRow({
           built={BUILT.has(page.status)}
           brandId={page.brandId ?? null}
           offerId={page.offerId ?? null}
+          published={page.status === "published"}
         />
       }
     >

@@ -264,8 +264,10 @@ vercel deploy --target preview   # preview build on Vercel's servers; prints the
 # two services from the repo, root /services/worker,
 # built from services/worker/Dockerfile: the API (https://landing-page-tool-production.up.railway.app, /health)
 # and the job loop (start command `python worker.py`). Variables are the worker's .env, set by the owner in
-# Railway. Pushes to main rebuild them once Railway's GitHub app can see the repo. A local `pnpm dev` job loop
-# also claims jobs from the same database: stop it when testing the live site. Worker tests use their own job
+# Railway. Pushes to main rebuild them once Railway's GitHub app can see the repo. Split tests (D151)
+# need LP_PUBLIC_API_URL (the API's address above) on both services; brands' sites send counts to its
+# public POST /t. A local `pnpm dev` job loop also claims jobs from the same database: stop it when
+# testing the live site. Worker tests use their own job
 # queue (D85), so the live job loop never runs their jobs.
 ```
 

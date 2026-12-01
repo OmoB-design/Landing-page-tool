@@ -14,6 +14,7 @@ import type { BuildSummary } from "@/lib/validators/build";
 
 import { useDuplicatePage } from "../builds/use-duplicate-page";
 import { VariantsDialog } from "../offers/variants-dialog";
+import { StartTestDialog } from "../tests/start-test-dialog";
 import { MoveToTrashDialog } from "../trash/move-to-trash-dialog";
 
 const ITEM =
@@ -25,7 +26,8 @@ const ITEM =
  * fits no "Duplicate with offers…", owner 2026-11-11) with 2 px padding, 6 px corners, a 0.7 px
  * stroke-strong outline and the pop shadow. Duplicate makes a copy once the page is built (B7.1,
  * D144); Move to Trash asks first (D92). `onChanged` reads a list kept by React Query again (the
- * batch screen's) after a copy, a move to Trash or its Undo; the others refresh by themselves.
+ * batch screen's) after a copy, a move to Trash or its Undo; the others refresh by themselves. A
+ * published page can start a split test (B8.1a, D151).
  */
 export function PageRowMenu({
   buildId,
@@ -36,6 +38,7 @@ export function PageRowMenu({
   onChanged,
   brandId = null,
   offerId = null,
+  published = false,
 }: {
   buildId: string;
   pageKey: string;
@@ -48,9 +51,15 @@ export function PageRowMenu({
   /** For Duplicate with offers (B7.3a): the page's brand and its offer. */
   brandId?: string | null;
   offerId?: string | null;
+  /** Published: it can start a split test (B8.1a). */
+  published?: boolean;
 }) {
   const [trashing, setTrashing] = useState(false);
   const [variants, setVariants] = useState(false);
+  const [testing, setTesting] = useState(false);
+  // Mounted from its first opening on (it reads the brand's live pages), so long lists don't
+  // carry one per published row.
+  const [testOpened, setTestOpened] = useState(false);
   const duplicating = useDuplicatePage(buildId, onDuplicated);
   return (
     <>
@@ -88,6 +97,17 @@ export function PageRowMenu({
               Duplicate with offers…
             </DropdownMenuItem>
           ) : null}
+          {published ? (
+            <DropdownMenuItem
+              className={ITEM}
+              onSelect={() => {
+                setTestOpened(true);
+                setTesting(true);
+              }}
+            >
+              Start a split test…
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className={ITEM}
             onSelect={() => void navigator.clipboard?.writeText(pageKey)}
@@ -110,6 +130,14 @@ export function PageRowMenu({
           onMade={() =>
             onDuplicated?.({ id: buildId, key: pageKey, status: "", title: "" })
           }
+        />
+      ) : null}
+      {published && testOpened ? (
+        <StartTestDialog
+          open={testing}
+          onOpenChange={setTesting}
+          buildId={buildId}
+          pageKey={pageKey}
         />
       ) : null}
       <MoveToTrashDialog

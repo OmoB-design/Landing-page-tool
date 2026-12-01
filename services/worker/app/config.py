@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     lp_residue_min_score: int = 85
     # Shopify Admin GraphQL (B1.5b, D90): the current stable version, as Shopify names it.
     shopify_api_version: str = "2026-10"
+    # Split tests (B8.1a, D151): the worker API's public address (the Railway API service), where
+    # a brand's site forwards its test counts (`/_lp/e` → `<this>/t`). Without it, tests can't
+    # start. Live: https://landing-page-tool-production.up.railway.app
+    lp_public_api_url: str = ""
 
     # Job loop (BUILD_SPEC §6.1)
     lp_worker_concurrency: int = 3

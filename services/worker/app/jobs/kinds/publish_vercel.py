@@ -23,7 +23,7 @@ import httpx
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
-from app import publishing, qa, vault
+from app import publishing, qa, split_tests, vault
 from app.db import transaction
 from app.engines.export import export_page
 from app.engines.share import with_share_image
@@ -243,7 +243,10 @@ def _publish(ctx: JobContext, payload: PublishVercelPayload, org_id: UUID) -> di
             )
         ctx.progress(f"Set up the Vercel project {project}", data={"step": 2, "total": TOTAL})
 
-        uploads = [client.upload(path, data) for path, data in site.files(pages).items()]
+        with transaction() as conn:  # the brand's split tests go out with every deployment (D151)
+            tests = split_tests.site_tests(conn, org_id, first["brand_id"])
+        files = site.files(pages, tests, split_tests.events_url())
+        uploads = [client.upload(path, data) for path, data in files.items()]
         deployment = client.deploy(project, uploads)
         ctx.progress("Deploying on Vercel", data={"step": 3, "total": TOTAL})
         ready = client.wait_ready(str(deployment["id"]))
@@ -367,7 +370,9 @@ def _unpublish(ctx: JobContext, payload: UnpublishVercelPayload, org_id: UUID) -
     if integration is None or not token:
         raise UserFacingError("Vercel isn't connected any more. Connect it in Settings.")
     pages = {key: storage.download(BUCKET, path).decode("utf-8") for key, path in others.items()}
-    files = site.files(pages)
+    with transaction() as conn:
+        tests = split_tests.site_tests(conn, org_id, build["brand_id"])
+    files = site.files(pages, tests, split_tests.events_url())
     if not pages:  # the brand's last page: leave the project with an empty site
         files["404.html"] = EMPTY_SITE.encode("utf-8")
     ctx.progress("Packed the brand's other pages", data={"step": 1, "total": 3})

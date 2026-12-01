@@ -533,6 +533,7 @@ function BatchRow({
             onChanged={onChanged}
             brandId={brandId}
             offerId={page.offer_id}
+            published={page.status === "published"}
           />
         </span>
       }

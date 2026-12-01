@@ -95,6 +95,7 @@ export {
   RefreshCw as RefreshIcon,
   Trash2 as RemoveIcon,
   FlaskConical as SampleIcon,
+  Split as SplitTestIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
   // Settings (D88).

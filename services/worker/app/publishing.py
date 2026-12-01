@@ -12,7 +12,7 @@ from uuid import UUID
 from psycopg import errors
 from psycopg.types.json import Jsonb
 
-from app import vault
+from app import split_tests, vault
 from app.config import get_settings
 from app.db import read, transaction
 from app.jobs import queue
@@ -633,6 +633,9 @@ def start_unpublish(
     shopify_draft = destination in ("shopify_page", "shopify_editable")
     with transaction() as conn:
         _load(conn, org_id, build_id, lock=True)
+        in_test = None if shopify_draft else split_tests.active_test_for(conn, org_id, build_id)
+        if in_test:
+            raise PublishError(in_test)
         latest = conn.execute(
             """
             select status from publications
