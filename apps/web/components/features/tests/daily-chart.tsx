@@ -17,7 +17,7 @@ import type {
   SplitVersion,
 } from "@/lib/validators/split-test";
 
-export type Metric = "rate" | "visitors";
+export type Metric = "rate" | "visitors" | "orders";
 
 // The version colours (D152), in letter order, checked with the dataviz validator in both modes.
 const STROKE: Record<SplitLetter, string> = {
@@ -37,6 +37,12 @@ const SWATCH: Record<SplitLetter, string> = {
   b: "bg-series-b",
   c: "bg-series-c",
   d: "bg-series-d",
+};
+
+const LABEL: Record<Metric, string> = {
+  rate: "Click rate",
+  visitors: "Visitors",
+  orders: "Orders",
 };
 
 const HEIGHT = 168;
@@ -68,6 +74,8 @@ function series(
         const found = byKey.get(`${v.letter}${format(date, "yyyy-MM-dd")}`);
         const visitors = found?.visitors ?? 0;
         if (metric === "visitors") return { day: date, value: visitors };
+        if (metric === "orders")
+          return { day: date, value: found?.orders ?? 0 };
         return {
           day: date,
           value: visitors > 0 ? (found!.clickers / visitors) * 100 : null,
@@ -197,7 +205,7 @@ export function DailyChart({
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label={`${metric === "rate" ? "Click rate" : "Visitors"} per day for each version`}
+            aria-label={`${LABEL[metric]} per day for each version`}
             tabIndex={0}
             onPointerMove={pick}
             onPointerLeave={() => setHover(null)}
@@ -345,9 +353,7 @@ export function DailyChart({
         ) : null}
       </div>
       <table className="sr-only">
-        <caption>
-          {metric === "rate" ? "Click rate" : "Visitors"} per day
-        </caption>
+        <caption>{LABEL[metric]} per day</caption>
         <thead>
           <tr>
             <th>Day</th>

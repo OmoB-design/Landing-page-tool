@@ -548,6 +548,21 @@ export function retrySplitTest(
   );
 }
 
+/** Check now: reads the test's brand's Shopify orders (a job; B8.2, D153). */
+export function checkSplitOrders(
+  accessToken: string,
+  testId: string,
+  body: { org_id: string },
+): Promise<{ job_id: string }> {
+  return postToWorker(
+    `/split-tests/${encodeURIComponent(testId)}/orders`,
+    accessToken,
+    body,
+    z.object({ job_id: z.uuid() }),
+    "Couldn't check the orders.",
+  );
+}
+
 /** Removes a test that didn't start. */
 export async function deleteSplitTest(
   accessToken: string,

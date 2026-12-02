@@ -88,10 +88,16 @@ beforeEach(() => {
     started_at: "2026-12-01T10:01:00Z",
     ended_at: null,
     versions: [
-      version("a", "BRE-12", BUILD, 200, 10, { chance_best: 0.18 }),
+      version("a", "BRE-12", BUILD, 200, 10, {
+        chance_best: 0.18,
+        orders: 4,
+        revenue: 120,
+      }),
       version("b", "BRE-14", COPY, 180, 18, {
         changed: true,
         chance_best: 0.82,
+        orders: 10,
+        revenue: 315.5,
       }),
     ],
     days: [
@@ -119,6 +125,14 @@ beforeEach(() => {
       need_letter: null,
       need_visitors: 0,
       need_clicks: 0,
+      basis: "clicks",
+    },
+    purchases: {
+      counting: true,
+      reason: null,
+      checked_at: "2026-12-01T10:30:00Z",
+      pending: 2,
+      currency: "USD",
     },
   };
   vi.stubGlobal(
@@ -137,6 +151,15 @@ beforeEach(() => {
         posts.push({ url, body });
         return json({ ...test, status: "ending", winner_letter: body.winner });
       }
+      if (
+        url === `/api/split-tests/${TEST}/orders` &&
+        init?.method === "POST"
+      ) {
+        posts.push({ url, body });
+        return json({ job_id: "66666666-6666-4666-8666-666666666666" }, 202);
+      }
+      if (url.startsWith("/api/jobs/"))
+        return json({ error: "no jobs here" }, 404);
       if (url === `/api/split-tests/${TEST}`) return json(test);
       return json({ error: `unexpected ${url}` }, 500);
     }),
@@ -222,7 +245,7 @@ describe("A split test's screen", () => {
       await screen.findByText("https://lp-bre.vercel.app/bre-t1"),
     ).toBeTruthy();
     expect(screen.getByText("Running")).toBeTruthy();
-    expect(screen.getByText("5.0%")).toBeTruthy(); // 10 of 200
+    expect(screen.getAllByText("5.0%").length).toBeGreaterThan(0); // 10 of 200
     expect(screen.getAllByText("10.0%").length).toBeGreaterThan(0); // 18 of 180
     expect(screen.getByText(/BRE-14 changed mid-test/)).toBeTruthy();
     expect(
@@ -325,5 +348,47 @@ describe("Tests", () => {
     const { TestsView } = await import("./tests-view");
     render(<TestsView tests={[]} />);
     expect(screen.getByText("No tests yet")).toBeTruthy();
+  });
+});
+
+describe("Purchases", () => {
+  it("shows each version's orders, revenue and conversion, and checks now", async () => {
+    wrap(<TestView testId={TEST} />);
+    expect(await screen.findByText("Purchases")).toBeTruthy();
+    expect(screen.getByText("$315.50")).toBeTruthy(); // B's revenue
+    expect(screen.getByText("5.6%")).toBeTruthy(); // B: 10 of 180
+    expect(screen.getByText(/2 recent orders are waiting/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Judged on store clicks until 10 orders are traced \(14 so far\)/,
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    await waitFor(() =>
+      expect(posts).toContainEqual({
+        url: `/api/split-tests/${TEST}/orders`,
+        body: undefined,
+      }),
+    );
+  });
+
+  it("says how to count purchases without a store", async () => {
+    test = {
+      ...test,
+      purchases: {
+        counting: false,
+        reason:
+          "Connect the brand's Shopify store in Settings → Connections to count purchases.",
+        checked_at: null,
+        pending: 0,
+        currency: null,
+      },
+    };
+    wrap(<TestView testId={TEST} />);
+    expect(
+      await screen.findByText(/Connect the brand's Shopify store/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
+    expect(screen.getByText(/Judged on store clicks\./)).toBeTruthy();
   });
 });

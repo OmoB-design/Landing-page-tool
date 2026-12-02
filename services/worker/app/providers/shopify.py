@@ -10,6 +10,7 @@ nothing but the secret. Calls go to the Admin GraphQL API; a throttled call wait
 import re
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -27,6 +28,25 @@ SCOPE_ALTERNATIVES = {
 }
 SHOP = re.compile(r"^[a-z0-9][a-z0-9-]*\.myshopify\.com$")
 THROTTLE_TRIES = 4
+# Recent orders for split tests (B8.2): at most this many pages of 100 per check.
+ORDER_PAGES = 20
+VISIT_FIELDS = "occurredAt landingPage referralCode utmParameters { content }"
+ORDERS_QUERY = f"""
+query Orders($cursor: String, $q: String!) {{
+  orders(first: 100, after: $cursor, query: $q, sortKey: CREATED_AT) {{
+    pageInfo {{ hasNextPage endCursor }}
+    nodes {{
+      id name createdAt test cancelledAt
+      totalPriceSet {{ shopMoney {{ amount currencyCode }} }}
+      customerJourneySummary {{
+        ready
+        firstVisit {{ {VISIT_FIELDS} }}
+        lastVisit {{ {VISIT_FIELDS} }}
+      }}
+    }}
+  }}
+}}
+"""
 
 
 class ShopifyError(RuntimeError):
@@ -59,6 +79,12 @@ def missing_scopes(granted: str) -> list[str]:
         for scope in REQUIRED_SCOPES
         if not any(alt in have for alt in SCOPE_ALTERNATIVES[scope])
     ]
+
+
+def can_read_orders(granted: str) -> bool:
+    """Split tests count purchases with `read_orders` (B8.2); `write_orders` covers it."""
+    have = {s.strip() for s in granted.split(",") if s.strip()}
+    return bool(have & {"read_orders", "write_orders"})
 
 
 @dataclass(frozen=True)
@@ -153,6 +179,30 @@ class ShopifyClient:
             data: dict[str, Any] = body.get("data") or {}
             return data
         raise ShopifyError("Shopify is busy (rate limited). Try again in a minute.")
+
+    def is_development_store(self) -> bool:
+        """A development store (Partners): its orders are test orders, which count there."""
+        data = self.graphql("{ shop { plan { partnerDevelopment } } }")
+        return bool(((data.get("shop") or {}).get("plan") or {}).get("partnerDevelopment"))
+
+    def recent_orders(
+        self, since: datetime, max_pages: int = ORDER_PAGES
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Orders created since `since`, oldest first, each with its total and the visit that led
+        to it and the customer's first visit (B8.2, D153; needs `read_orders`). Stops after
+        `max_pages` pages of 100; the flag says whether it stopped early."""
+        orders: list[dict[str, Any]] = []
+        cursor: str | None = None
+        search = f"created_at:>='{since.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}'"
+        for _ in range(max_pages):
+            data = self.graphql(ORDERS_QUERY, {"cursor": cursor, "q": search})
+            page = data.get("orders") or {}
+            orders.extend(page.get("nodes") or [])
+            info = page.get("pageInfo") or {}
+            if not info.get("hasNextPage"):
+                return orders, False
+            cursor = info.get("endCursor")
+        return orders, True
 
     def shop_name(self) -> str:
         data = self.graphql("{ shop { name } }")

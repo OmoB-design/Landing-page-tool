@@ -631,6 +631,20 @@ def retry_split_test(
     return result
 
 
+class SplitOrdersStarted(BaseModel):
+    job_id: UUID
+
+
+@app.post("/split-tests/{test_id}/orders", status_code=status.HTTP_202_ACCEPTED)
+def check_split_orders(
+    test_id: UUID, body: SplitOrgRequest, user: CurrentUser
+) -> SplitOrdersStarted:
+    """Check now: reads the test's brand's Shopify orders (a job; B8.2, D153)."""
+    require_org_member(user, body.org_id)
+    job_id = _split_call(split_tests.check_orders, body.org_id, test_id, user.id)
+    return SplitOrdersStarted(job_id=job_id)
+
+
 @app.delete("/split-tests/{test_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_split_test(test_id: UUID, org_id: UUID, user: CurrentUser) -> Response:
     """Removes a test that didn't start."""

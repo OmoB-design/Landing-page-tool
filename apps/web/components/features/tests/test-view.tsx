@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, formatDistanceToNowStrict } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -204,6 +204,9 @@ export function TestView({ testId }: { testId: string }) {
         <LinkSection test={test} job={followed.job ?? null} />
         <VersionsSection test={test} />
         {test.status !== "failed" && test.status !== "starting" ? (
+          <PurchasesSection test={test} onChecked={refresh} />
+        ) : null}
+        {test.status !== "failed" && test.status !== "starting" ? (
           <DaysSection test={test} />
         ) : null}
         <p className="text-type-caption-1 text-heading-05">
@@ -262,12 +265,24 @@ function ResultSection({ test }: { test: SplitTestState }) {
       <p className="text-type-body-small font-medium text-heading-01">{line}</p>
       {test.status === "running" ? (
         <p className="text-type-caption-1 text-heading-05">
-          Chance to win: how likely each page is to get the most clicks to the
-          store, given the visitors so far.
+          {basisLine(test)} Chance to win: how likely each page is to get the
+          most{" "}
+          {test.verdict.basis === "purchases" ? "purchases" : "store clicks"},
+          given the visitors so far.
         </p>
       ) : null}
     </Section>
   );
+}
+
+/** What the verdict judges (D153): purchases from 10 traced orders, store clicks before. */
+function basisLine(test: SplitTestState): string {
+  const orders = test.versions.reduce((sum, v) => sum + v.orders, 0);
+  if (test.verdict.basis === "purchases")
+    return `Judged on purchases (${orders} orders).`;
+  if (test.purchases.counting)
+    return `Judged on store clicks until 10 orders are traced (${orders} so far).`;
+  return "Judged on store clicks.";
 }
 
 function DaysSection({ test }: { test: SplitTestState }) {
@@ -283,6 +298,7 @@ function DaysSection({ test }: { test: SplitTestState }) {
             [
               ["rate", "Click rate"],
               ["visitors", "Visitors"],
+              ...(test.purchases.counting ? [["orders", "Orders"]] : []),
             ] as [Metric, string][]
           ).map(([id, label]) => (
             <button
@@ -304,6 +320,162 @@ function DaysSection({ test }: { test: SplitTestState }) {
       </div>
       <DailyChart days={test.days} versions={test.versions} metric={metric} />
     </section>
+  );
+}
+
+/**
+ * Purchases (B8.2, D153): each version's orders from the brand's Shopify store, their revenue,
+ * the conversion (orders ÷ visitors) and revenue per visitor; when the store was last checked,
+ * Check now, and the orders Shopify hasn't traced yet. Without a store or read_orders, why not.
+ */
+function PurchasesSection({
+  test,
+  onChecked,
+}: {
+  test: SplitTestState;
+  onChecked: () => void;
+}) {
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const checking = useFollowedJob(jobId, {
+    succeeded: () => {
+      setJobId(null);
+      onChecked();
+    },
+    failed: (job) => {
+      setJobId(null);
+      setError(job.error?.message ?? "Couldn’t check the orders.");
+      onChecked();
+    },
+  });
+  const { purchases } = test;
+  const money = (value: number) =>
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: purchases.currency ?? "USD",
+    }).format(value);
+  const check = async () => {
+    setError(null);
+    try {
+      const started = await apiFetch(
+        `/api/split-tests/${test.id}/orders`,
+        z.object({ job_id: z.string() }),
+        { method: "POST" },
+      );
+      setJobId(started.job_id);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Couldn’t check the orders.",
+      );
+    }
+  };
+  const noStore =
+    !purchases.counting && purchases.reason?.startsWith("Connect");
+  return (
+    <Section title="Purchases">
+      {purchases.counting ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-1/4">Page</TableHead>
+              <TableHead className="text-right whitespace-nowrap">
+                Orders
+              </TableHead>
+              <TableHead className="text-right whitespace-nowrap">
+                Revenue
+              </TableHead>
+              <TableHead className="text-right whitespace-nowrap">
+                Conversion
+              </TableHead>
+              <TableHead className="text-right whitespace-nowrap">
+                Per visitor
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {test.versions.map((v) => (
+              <TableRow key={v.letter}>
+                <TableCell>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-03 text-type-caption-1 font-medium text-heading-02">
+                      {letter(v.letter)}
+                    </span>
+                    <span className="shrink-0 font-medium">{v.key}</span>
+                  </span>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {v.orders.toLocaleString()}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {money(v.revenue)}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {v.visitors > 0
+                    ? `${((v.orders / v.visitors) * 100).toFixed(1)}%`
+                    : "—"}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {v.visitors > 0 ? money(v.revenue / v.visitors) : "—"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <p className="text-type-body-small text-heading-02">
+          {purchases.reason ?? "Purchases aren’t counted for this test."}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-type-caption-1 text-heading-05">
+        {purchases.checked_at ? (
+          <span>
+            Checked{" "}
+            {formatDistanceToNowStrict(new Date(purchases.checked_at), {
+              addSuffix: true,
+            })}
+            .
+          </span>
+        ) : null}
+        {purchases.counting && purchases.pending > 0 ? (
+          <span>
+            {purchases.pending} recent{" "}
+            {purchases.pending === 1 ? "order is" : "orders are"} waiting for
+            Shopify to trace the visit (up to 2 days).
+          </span>
+        ) : null}
+        {purchases.counting && purchases.reason ? (
+          <span>{purchases.reason}</span>
+        ) : null}
+        {!noStore ? (
+          <Button
+            variant="ghost"
+            size="compact"
+            disabled={checking.running}
+            onClick={() => void check()}
+            className="h-6 px-1.5 text-type-caption-1"
+          >
+            {checking.running ? <Spinner className="size-3" /> : null}
+            Check now
+          </Button>
+        ) : null}
+      </div>
+      {error ? (
+        <p
+          role="alert"
+          className="text-type-caption-1 font-medium text-text-danger"
+        >
+          {error}
+        </p>
+      ) : null}
+      {purchases.counting ? (
+        <p className="text-type-caption-1 text-heading-05">
+          An order counts when Shopify traces its visit to this test’s link.
+          Visitors who declined tracking can’t be traced.
+        </p>
+      ) : null}
+    </Section>
   );
 }
 

@@ -16,7 +16,7 @@ import psycopg
 import structlog
 from psycopg_pool import PoolTimeout
 
-from app import desk, trash
+from app import desk, split_tests, trash
 from app.config import Settings
 from app.jobs import queue
 from app.jobs.context import JobContext
@@ -34,6 +34,8 @@ UNCLAIMED_AFTER_SECONDS = 15 * 60
 # Trash (D92): what has been there over 7 days is deleted for good, checked hourly (first an hour
 # after the loop starts).
 PURGE_EVERY_SECONDS = 3600.0
+# Split test purchases (B8.2, D153): queue a check of each brand's Shopify orders this often.
+ORDERS_EVERY_SECONDS = 1800.0
 # The database can drop a connection (a network blip, the pooler restarting). The loop then waits
 # and tries again, 1 s, 2 s, 4 s… up to a minute, instead of exiting.
 DB_RETRY_FIRST_SECONDS = 1.0
@@ -67,6 +69,7 @@ class Runner:
         heartbeat.start()
         last_reap = 0.0
         last_purge = time.monotonic()
+        last_orders = 0.0  # a check soon after start, then every half hour
         failures = 0
         while not self.stopping.is_set():
             try:
@@ -78,6 +81,16 @@ class Runner:
                     purged = trash.purge_expired()
                     if purged:
                         log.info("emptied trash", items=purged)
+                # Only the main queue's loops (live, a developer's): tests run their own queue
+                # (D85) and must never start real stores' checks.
+                if (
+                    self.settings.lp_job_queue == "main"
+                    and time.monotonic() - last_orders >= ORDERS_EVERY_SECONDS
+                ):
+                    last_orders = time.monotonic()
+                    queued = split_tests.sweep_orders()
+                    if queued:
+                        log.info("queued split test purchase checks", brands=queued)
                 claimed = self._free_slots() > 0 and self.claim_and_submit()
             except DB_ERRORS as exc:
                 failures += 1

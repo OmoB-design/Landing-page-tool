@@ -188,7 +188,7 @@ Owner, 2026-11-24: learn the structures and angles of strong landing pages (a st
 - B8.1 Split link and results on Vercel-published pages: one link, each visitor kept on their version, visitors and button clicks per version, who's ahead. *Split (owner, 2026-12-01): B8.1a run a test, B8.1b read a test.*
   - B8.1a Run a test. *Done 2026-12-01 (D151): a published page's ⋯ → Start a split test… (the brand's other live Vercel pages, its copies first, up to 4 pages); the test's link on the brand's site keeps each visitor on one version at the same address; visitors, views and clicks to the store counted per version and day through the brand's own site; the store links carry the version and the visitor's ad codes; the test's screen (link, numbers, End test → everyone sees the chosen page at the same link); its pages can't be unpublished while it runs.*
   - B8.1b Read a test. *Done 2026-12-01 (D152): the verdict in one line (too early until 100 visitors a version and 10 store clicks, too close, ahead from 75 %, winning at 95 %) and each version's chance to win; a By day chart (click rate or visitors); Tests in the sidebar (Running, Ended, Didn't start); a Testing tag on pages in a test, Open split test in their ⋯ and a Split test line in their report; shorter copy on the test screens.*
-- B8.2 Purchases per version through Shopify orders (needs the LP Shopify app).
+- B8.2 Purchases per version through Shopify orders. *Done 2026-12-01 (D153), without the LP Shopify app: the store's own app (D90) with `read_orders`; orders traced to versions by the referral code, `lp_v` or `utm_content` on the visit; orders, revenue, conversion and revenue per visitor; the verdict on purchases from 10 orders; checks every half hour and Check now.*
 
 ## v3 — Someday
 

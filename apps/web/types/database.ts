@@ -1626,6 +1626,61 @@ export type Database = {
           },
         ]
       }
+      split_test_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          letter: string
+          order_id: string
+          order_name: string
+          ordered_at: string
+          org_id: string
+          test_id: string
+          traced_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          letter: string
+          order_id: string
+          order_name: string
+          ordered_at: string
+          org_id: string
+          test_id: string
+          traced_by: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          letter?: string
+          order_id?: string
+          order_name?: string
+          ordered_at?: string
+          org_id?: string
+          test_id?: string
+          traced_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "split_test_orders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "split_test_orders_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "split_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       split_test_versions: {
         Row: {
           build_id: string | null
@@ -1684,6 +1739,9 @@ export type Database = {
           job_id: string | null
           name: string
           number: number
+          orders_checked_at: string | null
+          orders_error: string | null
+          orders_pending: number
           org_id: string
           started_at: string | null
           status: string
@@ -1703,6 +1761,9 @@ export type Database = {
           job_id?: string | null
           name: string
           number: number
+          orders_checked_at?: string | null
+          orders_error?: string | null
+          orders_pending?: number
           org_id: string
           started_at?: string | null
           status?: string
@@ -1721,6 +1782,9 @@ export type Database = {
           job_id?: string | null
           name?: string
           number?: number
+          orders_checked_at?: string | null
+          orders_error?: string | null
+          orders_pending?: number
           org_id?: string
           started_at?: string | null
           status?: string

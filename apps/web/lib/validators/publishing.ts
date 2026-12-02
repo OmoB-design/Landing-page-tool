@@ -24,6 +24,8 @@ export const integrationsStateSchema = z.object({
         shop_domain: z.string(),
         connected_at: z.string().nullable(),
         missing_scopes: z.array(z.string()).default([]),
+        // Its app can read orders: split tests count purchases (B8.2, D153).
+        counts_purchases: z.boolean().default(false),
         /** The store's Theme Access password is set (B4.2, D121): editable pages. */
         theme_access: z.boolean().default(false),
         theme_last4: z.string().nullable().default(null),

@@ -55,8 +55,12 @@ export const splitVersionSchema = z.object({
   visitors: z.number().int(),
   views: z.number().int(),
   clickers: z.number().int(),
-  /** Its chance to have the best click rate (D152); null while it's too early to tell. */
+  /** Its chance to have the best click rate (D152), or purchase rate once the test judges on
+   * purchases (D153); null while it's too early to tell. */
   chance_best: z.number().nullable(),
+  /** Orders traced to it in the brand's Shopify store, and their total (B8.2). */
+  orders: z.number().int().default(0),
+  revenue: z.number().default(0),
 });
 export type SplitVersion = z.infer<typeof splitVersionSchema>;
 
@@ -70,6 +74,8 @@ export const splitVerdictSchema = z.object({
   need_letter: splitLetterSchema.nullable(),
   need_visitors: z.number().int(),
   need_clicks: z.number().int(),
+  /** Judged on store clicks, or on purchases once the test has 10 traced orders (D153). */
+  basis: z.enum(["clicks", "purchases"]).default("clicks"),
 });
 export type SplitVerdict = z.infer<typeof splitVerdictSchema>;
 
@@ -95,9 +101,20 @@ export const splitTestStateSchema = z.object({
       visitors: z.number().int(),
       views: z.number().int(),
       clickers: z.number().int(),
+      orders: z.number().int().default(0),
     }),
   ),
   verdict: splitVerdictSchema,
+  /** Purchases from the brand's Shopify store (B8.2, D153). */
+  purchases: z.object({
+    counting: z.boolean(),
+    /** Why it isn't counting (no store, no read_orders, Shopify refusing), or a note. */
+    reason: z.string().nullable(),
+    checked_at: z.string().nullable(),
+    /** Orders Shopify hasn't traced to a visit yet. */
+    pending: z.number().int(),
+    currency: z.string().nullable(),
+  }),
 });
 export type SplitTestState = z.infer<typeof splitTestStateSchema>;
 export type SplitDay = SplitTestState["days"][number];
@@ -113,6 +130,7 @@ export const splitTestRowSchema = z.object({
   winner_letter: splitLetterSchema.nullable(),
   pages: z.array(z.string()),
   visitors: z.number().int(),
+  orders: z.number().int().default(0),
   created_at: z.string(),
   started_at: z.string().nullable(),
   ended_at: z.string().nullable(),

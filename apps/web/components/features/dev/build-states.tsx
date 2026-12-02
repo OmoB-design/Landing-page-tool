@@ -580,6 +580,7 @@ export function SampleConnections({ connected }: { connected: boolean }) {
                 shop_domain: "lume.myshopify.com",
                 connected_at: "2026-10-26T09:00:00.000Z",
                 missing_scopes: [],
+                counts_purchases: false,
                 theme_access: false,
                 theme_last4: null,
               },

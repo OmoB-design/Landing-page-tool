@@ -116,6 +116,7 @@ def integrations_state(org_id: UUID, user_id: UUID) -> IntegrationsState:
                 shop_domain=r["shop_domain"],
                 connected_at=r["connected_at"],
                 missing_scopes=shopify.missing_scopes(r["scopes"] or ""),
+                counts_purchases=shopify.can_read_orders(r["scopes"] or ""),
                 theme_access=r["theme_secret_id"] is not None,
                 theme_last4=r["theme_last4"],
             )

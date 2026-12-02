@@ -24,6 +24,11 @@ from app.jobs import queue
 MAX_VERSIONS = len(split.LETTERS)
 ACTIVE = ("starting", "running", "ending")
 Event = Literal["visit", "view", "click"]
+NO_STORE = "Connect the brand's Shopify store in Settings → Connections to count purchases."
+# The start of the note a check leaves when a busy store had more orders than it reads.
+BUSY_STORE = "The store has more orders"
+# How often the job loop checks the orders of brands with tests (B8.2).
+ORDERS_EVERY = "25 minutes"
 NO_ADDRESS = (
     "Split tests aren't set up on the worker yet: it needs LP_PUBLIC_API_URL (its public "
     "address) to count visits."
@@ -81,8 +86,12 @@ class VersionState(BaseModel):
     visitors: int
     views: int
     clickers: int
-    # Its chance to have the best click rate (B8.1b, D152); None while it's too early to tell.
+    # Its chance to have the best click rate (B8.1b, D152), or the best purchase rate once the
+    # test judges on purchases (B8.2, D153); None while it's too early to tell.
     chance_best: float | None = None
+    # Orders traced to it in the brand's Shopify store, and their total (B8.2).
+    orders: int = 0
+    revenue: float = 0.0
 
 
 class VerdictState(BaseModel):
@@ -95,6 +104,8 @@ class VerdictState(BaseModel):
     need_letter: str | None
     need_visitors: int
     need_clicks: int
+    # What it judges: store clicks, or purchases once the test has MIN_ORDERS traced orders.
+    basis: str = "clicks"
 
 
 class DayCount(BaseModel):
@@ -103,6 +114,18 @@ class DayCount(BaseModel):
     visitors: int
     views: int
     clickers: int
+    orders: int = 0
+
+
+class PurchasesState(BaseModel):
+    """Purchases from the brand's Shopify store (B8.2, D153): counted or why not, when last
+    checked, the orders Shopify hasn't traced yet, and the store's currency."""
+
+    counting: bool
+    reason: str | None
+    checked_at: datetime | None
+    pending: int
+    currency: str | None
 
 
 class SplitTestState(BaseModel):
@@ -122,6 +145,7 @@ class SplitTestState(BaseModel):
     versions: list[VersionState]
     days: list[DayCount]
     verdict: VerdictState
+    purchases: PurchasesState
 
 
 class TestRow(BaseModel):
@@ -136,6 +160,7 @@ class TestRow(BaseModel):
     winner_letter: str | None
     pages: list[str]
     visitors: int
+    orders: int = 0
     created_at: datetime
     started_at: datetime | None
     ended_at: datetime | None
@@ -530,14 +555,40 @@ def state(org_id: UUID, test_id: UUID) -> SplitTestState:
         ).fetchall()
         days = conn.execute(
             """
-            select day, letter, visitors, views, clickers from split_test_days
-            where test_id = %(t)s order by day, letter
+            select coalesce(d.day, o.day) as day, coalesce(d.letter, o.letter) as letter,
+                   coalesce(d.visitors, 0) as visitors, coalesce(d.views, 0) as views,
+                   coalesce(d.clickers, 0) as clickers, coalesce(o.orders, 0)::int as orders
+            from (select * from split_test_days where test_id = %(t)s) d
+            full join (
+              select (ordered_at at time zone 'utc')::date as day, letter, count(*) as orders
+              from split_test_orders where test_id = %(t)s group by 1, 2
+            ) o on o.day = d.day and o.letter = d.letter
+            order by 1, 2
             """,
             {"t": test_id},
         ).fetchall()
+        sold = {
+            r["letter"]: r
+            for r in conn.execute(
+                """
+                select letter, count(*)::int as orders, coalesce(sum(amount), 0) as revenue,
+                       min(currency) as currency
+                from split_test_orders where test_id = %(t)s group by letter
+                """,
+                {"t": test_id},
+            ).fetchall()
+        }
+        store = conn.execute(
+            "select 1 from store_connections where brand_id = %(b)s and org_id = %(o)s "
+            "and status = 'connected'",
+            {"b": test["brand_id"], "o": org_id},
+        ).fetchone()
         live = _live(conn, org_id, test["brand_id"])
     started = test["started_at"]
-    judged = _judge([(v["letter"], v["visitors"], v["clickers"]) for v in versions])
+    orders = {letter: int(r["orders"]) for letter, r in sold.items()}
+    judged = _judge(
+        [(v["letter"], v["visitors"], v["clickers"], orders.get(v["letter"], 0)) for v in versions]
+    )
     return SplitTestState(
         id=test["id"],
         key=split.split_key(test["prefix"], test["number"]),
@@ -569,23 +620,46 @@ def state(org_id: UUID, test_id: UUID) -> SplitTestState:
                 views=v["views"],
                 clickers=v["clickers"],
                 chance_best=judged[1].get(v["letter"]),
+                orders=orders.get(v["letter"], 0),
+                revenue=float((sold.get(v["letter"]) or {}).get("revenue") or 0),
             )
             for v in versions
         ],
         days=[DayCount.model_validate(dict(d)) for d in days],
         verdict=judged[0],
+        purchases=PurchasesState(
+            counting=store is not None and not _blocking(test["orders_error"]),
+            reason=NO_STORE if store is None else test["orders_error"],
+            checked_at=test["orders_checked_at"],
+            pending=test["orders_pending"],
+            currency=next((r["currency"] for r in sold.values()), None),
+        ),
     )
 
 
-def _judge(counts: list[tuple[str, int, int]]) -> tuple[VerdictState, dict[str, float]]:
-    """The verdict and, once it's past too early, each version's chance to be best."""
-    rows = [split_stats.Count(letter, visitors, clickers) for letter, visitors, clickers in counts]
+def _blocking(error: str | None) -> bool:
+    """An error that stops counting (no store, no read_orders, Shopify refusing), as opposed to
+    the note that a busy store's newest orders may be missed."""
+    return bool(error) and not (error or "").startswith(BUSY_STORE)
+
+
+def _judge(
+    counts: list[tuple[str, int, int, int]],
+) -> tuple[VerdictState, dict[str, float]]:
+    """The verdict and, once it's past too early, each version's chance to be best: on store
+    clicks, or on purchases once the test has MIN_ORDERS traced orders (D153). Each count is
+    (letter, visitors, clickers, orders)."""
+    on_orders = sum(c[3] for c in counts) >= split_stats.MIN_ORDERS
+    rows = [
+        split_stats.Count(letter, visitors, bought if on_orders else clicked)
+        for letter, visitors, clicked, bought in counts
+    ]
     found, best = split_stats.judge(rows)
     return (
         VerdictState(
             kind=found.kind, letter=found.letter, chance=found.chance,
             need_letter=found.need_letter, need_visitors=found.need_visitors,
-            need_clicks=found.need_clicks,
+            need_clicks=found.need_clicks, basis="purchases" if on_orders else "clicks",
         ),
         best,
     )  # fmt: skip
@@ -604,7 +678,9 @@ def list_tests(org_id: UUID) -> TestList:
                        'visitors', coalesce((select sum(d.visitors) from split_test_days d
                                              where d.test_id = t.id and d.letter = v.letter), 0),
                        'clickers', coalesce((select sum(d.clickers) from split_test_days d
-                                             where d.test_id = t.id and d.letter = v.letter), 0)
+                                             where d.test_id = t.id and d.letter = v.letter), 0),
+                       'orders', (select count(*) from split_test_orders o
+                                  where o.test_id = t.id and o.letter = v.letter)
                      ) order by v.letter)
                      from split_test_versions v where v.test_id = t.id), '[]') as versions
             from split_tests t join brands br on br.id = t.brand_id
@@ -618,7 +694,12 @@ def list_tests(org_id: UUID) -> TestList:
         versions = t["versions"]
         running = t["status"] in ("running", "ending")
         verdict = (
-            _judge([(v["letter"], int(v["visitors"]), int(v["clickers"])) for v in versions])[0]
+            _judge(
+                [
+                    (v["letter"], int(v["visitors"]), int(v["clickers"]), int(v["orders"]))
+                    for v in versions
+                ]
+            )[0]
             if running
             else None
         )
@@ -633,6 +714,7 @@ def list_tests(org_id: UUID) -> TestList:
                 winner_letter=t["winner_letter"],
                 pages=[v["key"] for v in versions],
                 visitors=sum(int(v["visitors"]) for v in versions),
+                orders=sum(int(v["orders"]) for v in versions),
                 created_at=t["created_at"],
                 started_at=t["started_at"],
                 ended_at=t["ended_at"],
@@ -665,3 +747,59 @@ def page_tests(org_id: UUID) -> list[PageTest]:
         )
         for r in rows
     ]
+
+
+# ── purchases (B8.2, D153) ─────────────────────────────────────────────────────
+
+
+def check_orders(org_id: UUID, test_id: UUID, user_id: UUID | None) -> UUID:
+    """Queues reading the test's brand's orders now (Check now); one check per brand at a time,
+    so a second press while one runs returns that one."""
+    with read() as conn:
+        test = conn.execute(
+            "select brand_id from split_tests where id = %(t)s and org_id = %(o)s",
+            {"t": test_id, "o": org_id},
+        ).fetchone()
+    if test is None:
+        raise SplitTestNotFoundError("That test isn't available.")
+    job, _ = queue.enqueue(
+        org_id=org_id,
+        kind="split_test_orders",
+        payload={"brand_id": str(test["brand_id"])},
+        created_by=user_id,
+        dedupe_key=f"orders:{test['brand_id']}",
+        max_attempts=1,
+    )
+    return job.id
+
+
+def sweep_orders() -> int:
+    """Queues a check of the orders of every brand with a running test (or one ended in the last
+    week) and a connected store, not checked in the last ORDERS_EVERY. The job loop calls it
+    every half hour; returns how many it queued."""
+    with read() as conn:
+        brands = conn.execute(
+            f"""
+            select distinct t.org_id, t.brand_id
+            from split_tests t
+            join store_connections sc on sc.brand_id = t.brand_id and sc.org_id = t.org_id
+                                     and sc.status = 'connected'
+            where t.started_at is not null
+              and (t.status in ('running', 'ending')
+                   or (t.status = 'ended' and t.ended_at > now() - interval '7 days'))
+              and (t.orders_checked_at is null
+                   or t.orders_checked_at < now() - interval '{ORDERS_EVERY}')
+            """
+        ).fetchall()
+    queued = 0
+    for row in brands:
+        _, created = queue.enqueue(
+            org_id=row["org_id"],
+            kind="split_test_orders",
+            payload={"brand_id": str(row["brand_id"])},
+            created_by=None,
+            dedupe_key=f"orders:{row['brand_id']}",
+            max_attempts=1,
+        )
+        queued += int(created)
+    return queued

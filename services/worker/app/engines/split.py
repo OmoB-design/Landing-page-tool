@@ -161,6 +161,7 @@ def tracker_script(test: SiteTest, letter: str) -> str:
         "function mark(t){A.forEach(function(k){var x=q.get(k);"
         "if(x&&!t.searchParams.has(k))t.searchParams.set(k,x)});"
         "if(!t.searchParams.has('utm_content'))t.searchParams.set('utm_content',G);"
+        "if(!t.searchParams.has('ref'))t.searchParams.set('ref',G);"
         "t.searchParams.set('lp_v',G)}"
         "function tag(a){var u;try{u=new URL(a.href)}catch(_){return}"
         "if(!store(u))return;"

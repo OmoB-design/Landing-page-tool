@@ -180,7 +180,8 @@ export function ShopifyConnectForm({
             </li>
             <li>
               In Versions, add the scopes write_content, write_files and
-              write_themes, then Release.
+              write_themes (and read_orders to count purchases in split tests),
+              then Release.
             </li>
             <li>In Installs, install it on the store.</li>
             <li>
@@ -430,6 +431,9 @@ export function ShopifyDetail({
                     {store.missing_scopes.length > 0
                       ? ` · without ${store.missing_scopes.join(", ")} (the page uses the theme’s template)`
                       : ""}
+                    {store.counts_purchases
+                      ? " · counts split test purchases"
+                      : " · add read_orders to count split test purchases"}
                   </span>
                 </div>
                 {canManage ? (

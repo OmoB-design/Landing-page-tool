@@ -9,6 +9,7 @@ const verdict = (over: Record<string, unknown> = {}) => ({
   need_letter: null,
   need_visitors: 0,
   need_clicks: 0,
+  basis: "clicks" as const,
   ...over,
 });
 

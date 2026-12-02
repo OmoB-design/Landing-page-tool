@@ -22,6 +22,9 @@ from typing import Literal
 
 MIN_VISITORS = 100
 MIN_CLICKS = 10
+# From this many traced orders a test is judged on purchases instead of store clicks (B8.2, D153);
+# the same rules then apply with orders as the successes.
+MIN_ORDERS = 10
 WIN = 0.95
 AHEAD = 0.75
 DRAWS = 20_000

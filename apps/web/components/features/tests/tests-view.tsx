@@ -62,8 +62,7 @@ function TestsTitle() {
         Tests
       </h1>
       <p className="text-type-body-small leading-5 font-medium text-sub-text">
-        One link shared between pages, to see which gets more clicks to the
-        store.
+        One link shared between pages, to see which gets more clicks and sales.
       </p>
     </div>
   );
@@ -90,6 +89,12 @@ function TestRow({ test }: { test: SplitTestRow }) {
             {test.visitors.toLocaleString()}{" "}
             {test.visitors === 1 ? "visitor" : "visitors"}
           </span>
+          {test.orders > 0 ? (
+            <span className="shrink-0 text-type-caption-1 text-sub-text tabular-nums">
+              {test.orders.toLocaleString()}{" "}
+              {test.orders === 1 ? "order" : "orders"}
+            </span>
+          ) : null}
           <span className="flex shrink-0 items-center rounded-sm px-1.5 text-type-caption-1 whitespace-nowrap text-heading-03 ring-thin ring-stroke">
             {verdictShort(test.status, test.verdict, test.winner_letter)}
           </span>

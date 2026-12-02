@@ -31,6 +31,8 @@ class ShopifyStore(BaseModel):
     connected_at: datetime | None
     # Scopes the app was granted that publishing needs but lacks (empty when all there).
     missing_scopes: list[str] = []
+    # Its app can read orders (`read_orders`): split tests count purchases (B8.2, D153).
+    counts_purchases: bool = False
     # The store's Theme Access password (B4.2, D121): set, and its last four characters. With it
     # pages can go to Shopify as editable sections.
     theme_access: bool = False

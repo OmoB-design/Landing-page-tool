@@ -3,7 +3,7 @@
 -- Run with: pnpm test:db  (runs on the linked cloud project; everything rolls back at the end)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000f1', 'hana@example.test', '{"full_name": "Hana"}'),
@@ -29,6 +29,11 @@ from split_tests t, ids where t.org_id in (ids.mine, ids.theirs);
 select throws_ok(
   $$ update split_tests set status = 'ended' where org_id = (select mine from ids) $$,
   '23514', null, 'an ended test names its winner');
+insert into split_test_orders (test_id, org_id, letter, order_id, order_name, amount, currency,
+                               ordered_at, traced_by)
+select t.id, t.org_id, 'b', 'gid://shopify/Order/' || t.number || t.org_id, '#1001', 42.5, 'USD',
+       now(), 'ref'
+from split_tests t, ids where t.org_id in (ids.mine, ids.theirs);
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-4000-8000-0000000000f1", "role": "authenticated"}';
@@ -46,6 +51,9 @@ select throws_ok(
 select throws_ok(
   $$ delete from split_tests $$,
   '42501', null, 'nor delete tests');
+select is((select count(*)::int from split_test_orders), 1, 'a member sees only their orders');
+select throws_ok($$ update split_test_orders set amount = 0 $$, '42501', null,
+                 'and can''t change them');
 
 reset role;
 set local role anon;

@@ -196,7 +196,8 @@ def test_a_version_counts_its_own_visitors_and_tags_the_buy_links() -> None:
     assert seen["cookies"]["lp_bre-t1_c"] == "1"
     product, discount, social = seen["links"]
     assert product == (
-        "https://www.brez.com/products/x?utm_source=meta&utm_content=ad7&fbclid=abc&lp_v=bre-t1-b"
+        "https://www.brez.com/products/x?utm_source=meta&utm_content=ad7&fbclid=abc"
+        "&ref=bre-t1-b&lp_v=bre-t1-b"
     )
     assert discount.startswith("https://brez.com/discount/TEN?redirect=")
     assert "%2Fproducts%2Fx%3Futm_source%3Dmeta" in discount and "lp_v%3Dbre-t1-b" in discount
@@ -207,7 +208,8 @@ def test_a_version_counts_its_own_visitors_and_tags_the_buy_links() -> None:
 def test_utm_content_names_the_version_only_when_the_ad_set_none() -> None:
     script = split.tracker_script(RUNNING, "a")
     seen = run_js(script, cookies={"lp_bre-t1": "a"}, links=["https://brez.com/p"])
-    assert seen["links"] == ["https://brez.com/p?utm_content=bre-t1-a&lp_v=bre-t1-a"]
+    tagged = "https://brez.com/p?utm_content=bre-t1-a&ref=bre-t1-a&lp_v=bre-t1-a"
+    assert seen["links"] == [tagged]
 
 
 @needs_node
@@ -480,3 +482,166 @@ def test_a_running_test_says_whos_ahead_and_shows_in_the_lists(
     assert client.get("/page-tests", params={"org_id": org}, headers=auth).json() == []
     ended = client.get("/split-tests", params={"org_id": org}, headers=auth).json()["tests"][0]
     assert ended["status"] == "ended" and ended["winner_letter"] == "b" and ended["verdict"] is None
+
+
+# ── purchases (B8.2, D153) ────────────────────────────────────────────────────
+
+
+class FakeOrders:
+    """Enough of a Shopify store for the purchases check."""
+
+    def __init__(self, orders: list[dict[str, Any]], development: bool = False) -> None:
+        self.orders = orders
+        self.development = development
+        self.since: list[Any] = []
+
+    def is_development_store(self) -> bool:
+        return self.development
+
+    def recent_orders(self, since: Any, max_pages: int = 20) -> tuple[list[dict[str, Any]], bool]:
+        self.since.append(since)
+        return self.orders, False
+
+    def close(self) -> None:
+        pass
+
+
+def shop_order(
+    n: int,
+    amount: str,
+    *,
+    ref: str | None = None,
+    landing: str | None = None,
+    ready: bool = True,
+    test: bool = False,
+    cancelled: bool = False,
+    visited: Any = None,
+) -> dict[str, Any]:
+    from datetime import UTC, datetime, timedelta
+
+    at = visited or datetime.now(UTC) - timedelta(minutes=10)
+    return {
+        "id": f"gid://shopify/Order/{n}", "name": f"#{1000 + n}",
+        "createdAt": (datetime.now(UTC) - timedelta(minutes=5)).isoformat(),
+        "test": test, "cancelledAt": "2026-12-01T00:00:00Z" if cancelled else None,
+        "totalPriceSet": {"shopMoney": {"amount": amount, "currencyCode": "USD"}},
+        "customerJourneySummary": {
+            "ready": ready,
+            "firstVisit": None,
+            "lastVisit": {
+                "occurredAt": at.isoformat(), "landingPage": landing, "referralCode": ref,
+                "utmParameters": None,
+            },
+        },
+    }  # fmt: skip
+
+
+@needs_db
+def test_purchases_are_traced_to_versions_and_judge_the_test_from_ten_orders(
+    client: TestClient,
+    user: DbUser,
+    finished: dict[str, Any],
+    two_live: dict[str, Any],
+    vercel: FakeVercel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.providers import shopify
+    from app.providers.shopify import Token
+    from tests.test_shopify import connect as connect_store
+
+    org, first, second = two_live["org"], two_live["first"], two_live["second"]
+    auth = bearer(user)
+    monkeypatch.setattr(get_settings(), "lp_public_api_url", "https://worker.example")
+    test_id = client.post(
+        "/split-tests", json={"org_id": org, "build_ids": [first, second]}, headers=auth
+    ).json()["test_id"]
+    vercel.polls = 0
+    assert run_publish("split_test_deploy")["status"] == "succeeded"
+    with transaction() as conn:  # started an hour ago, so the orders below fall in its time
+        conn.execute(
+            "update split_tests set started_at = now() - interval '1 hour' where id = %(t)s",
+            {"t": test_id},
+        )
+
+    def check() -> dict[str, Any]:
+        started = client.post(f"/split-tests/{test_id}/orders", json={"org_id": org}, headers=auth)
+        assert started.status_code == 202, started.text
+        run_publish("split_test_orders")
+        got: dict[str, Any] = client.get(
+            f"/split-tests/{test_id}", params={"org_id": org}, headers=auth
+        ).json()
+        return got
+
+    # No store connected: it says how to count purchases.
+    state = check()
+    assert state["purchases"]["counting"] is False
+    assert "Connect the brand's Shopify store" in state["purchases"]["reason"]
+
+    # A store whose app can't read orders.
+    monkeypatch.setattr(
+        publishing,
+        "shopify_token",
+        lambda shop, cid, secret: Token("t", "write_content,write_files"),
+    )
+    assert connect_store(client, user, finished).status_code == 200
+    monkeypatch.setattr(shopify, "get_token", lambda shop, cid, secret: Token("t", "write_content"))
+    state = check()
+    assert state["purchases"]["counting"] is False and "read_orders" in state["purchases"]["reason"]
+
+    # Orders: two traced (by ref, by lp_v in a discount link), one Shopify hasn't traced yet, and
+    # ones that don't count (a test order on a real store, a cancelled one, no tag, another
+    # test's tag, a visit before the test).
+    before = datetime.now(UTC) - timedelta(days=2)
+    orders = [
+        shop_order(1, "40.00", ref="lum-t1-b"),
+        shop_order(2, "25.50", landing="https://lume.com/discount/TEN?redirect=%2Fp%3Flp_v%3Dlum-t1-a"),
+        shop_order(3, "30.00", ref="lum-t1-b", ready=False),
+        shop_order(4, "30.00", ref="lum-t1-b", test=True),
+        shop_order(5, "30.00", ref="lum-t1-a", cancelled=True),
+        shop_order(6, "30.00", landing="https://lume.com/"),
+        shop_order(7, "30.00", ref="lum-t9-a"),
+        shop_order(8, "30.00", ref="lum-t1-a", visited=before),
+    ]  # fmt: skip
+    fake = FakeOrders(orders)
+    monkeypatch.setattr(shopify, "get_token", lambda shop, cid, secret: Token("t", "read_orders"))
+    monkeypatch.setattr(shopify, "ShopifyClient", lambda shop, token: fake)
+    state = check()
+    assert state["purchases"]["counting"] is True and state["purchases"]["reason"] is None
+    assert state["purchases"]["pending"] == 1 and state["purchases"]["currency"] == "USD"
+    sold = {v["letter"]: (v["orders"], v["revenue"]) for v in state["versions"]}
+    assert sold == {"a": (1, 25.5), "b": (1, 40.0)}
+    assert sum(d["orders"] for d in state["days"]) == 2
+    assert state["verdict"]["basis"] == "clicks"  # fewer than 10 orders
+
+    # A second check counts nothing twice; it reads from a little before the last check.
+    state = check()
+    assert {v["letter"]: v["orders"] for v in state["versions"]} == {"a": 1, "b": 1}
+    assert fake.since[-1] < fake.since[0] + timedelta(days=1)
+
+    # Ten orders and 100 visitors a version: judged on purchases, B ahead.
+    with transaction() as conn:
+        for letter, visitors in (("a", 300), ("b", 300)):
+            conn.execute(
+                """
+                insert into split_test_days (test_id, org_id, letter, day, visitors, views,
+                                             clickers)
+                values (%(t)s, %(o)s, %(l)s, current_date, %(v)s, %(v)s, 0)
+                on conflict (test_id, letter, day) do update set visitors = excluded.visitors
+                """,
+                {"t": test_id, "o": org, "l": letter, "v": visitors},
+            )
+        for n in range(20, 32):
+            conn.execute(
+                """
+                insert into split_test_orders (test_id, org_id, letter, order_id, order_name,
+                                               amount, currency, ordered_at, traced_by)
+                values (%(t)s, %(o)s, 'b', %(id)s, '#x', 10, 'USD', now(), 'ref')
+                """,
+                {"t": test_id, "o": org, "id": f"gid://shopify/Order/{n}"},
+            )
+    state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
+    assert state["verdict"]["basis"] == "purchases" and state["verdict"]["letter"] == "b"
+    listed = client.get("/split-tests", params={"org_id": org}, headers=auth).json()["tests"][0]
+    assert listed["orders"] == 14
