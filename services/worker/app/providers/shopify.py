@@ -174,7 +174,7 @@ class ShopifyClient:
                 raise ShopifyError(f"Shopify answered {response.status_code}.")
             body = response.json()
             if body.get("errors"):
-                message = str(body["errors"][0].get("message") or "an error")
+                message = str(body["errors"][0].get("message") or "an error").rstrip(". ")
                 raise ShopifyError(f"Shopify returned {message}.")
             data: dict[str, Any] = body.get("data") or {}
             return data

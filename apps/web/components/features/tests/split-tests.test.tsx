@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StartTestDialog } from "./start-test-dialog";
 import { TestView } from "./test-view";
+import { TestsView } from "./tests-view";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -295,7 +296,6 @@ describe("A split test's screen", () => {
 
 describe("Tests", () => {
   it("groups the workspace's tests by status, each with its verdict", async () => {
-    const { TestsView } = await import("./tests-view");
     const row = (over: Record<string, unknown>) => ({
       id: TEST,
       key: "BRE-T1",
@@ -345,7 +345,6 @@ describe("Tests", () => {
   });
 
   it("explains how to start one when there are none", async () => {
-    const { TestsView } = await import("./tests-view");
     render(<TestsView tests={[]} />);
     expect(screen.getByText("No tests yet")).toBeTruthy();
   });
@@ -370,6 +369,25 @@ describe("Purchases", () => {
         body: undefined,
       }),
     );
+  });
+
+  it("checks the orders on opening when the last check is old, not when it's recent", async () => {
+    wrap(<TestView testId={TEST} />); // last checked a day ago
+    await waitFor(() =>
+      expect(posts.filter((p) => p.url.endsWith("/orders"))).toHaveLength(1),
+    );
+    cleanup();
+    posts = [];
+    test = {
+      ...test,
+      purchases: {
+        ...(test.purchases as Record<string, unknown>),
+        checked_at: new Date().toISOString(),
+      },
+    };
+    wrap(<TestView testId={TEST} />);
+    await screen.findByText("Purchases");
+    expect(posts.filter((p) => p.url.endsWith("/orders"))).toHaveLength(0);
   });
 
   it("says how to count purchases without a store", async () => {

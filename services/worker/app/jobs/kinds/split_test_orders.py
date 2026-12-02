@@ -10,7 +10,8 @@ traced yet are counted as waiting. Orders from other sources, or from visitors w
 tracking, aren't counted anywhere (this check reads only recent days, so a count of them would
 drift). Test orders count only on development stores; cancelled orders never do.
 
-Started every 30 minutes by the job loop (`split_tests.sweep_orders`) and by Check now.
+Started every ten minutes by the job loop (`split_tests.sweep_orders`), when a test's screen is
+opened and its last check is older than that, and by Check now.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -30,6 +31,15 @@ from app.providers import shopify
 LOOKBACK = timedelta(days=3)
 AFTER_END = timedelta(days=7)
 SHOPIFY_WINDOW = timedelta(days=60)
+# Shopify's answer when the app has read_orders but isn't cleared for protected customer data
+# (orders are such data even without names or addresses).
+NOT_APPROVED = "not approved to access the Order object"
+NO_ORDER_ACCESS = (
+    "Shopify hasn't cleared the store's app to read orders yet. In Shopify's Dev Dashboard, open "
+    "the app → Settings → Access requests → Protected customer data → Manage, choose Customer "
+    "data (no name, email, phone or address fields), give the reason (analytics of your own "
+    "store's orders), save, then Check now."
+)
 NO_SCOPE = (
     "The store's app can't read orders yet. In Shopify's Dev Dashboard, open the app → Versions, "
     "add the read_orders scope and release, then Check now."
@@ -56,8 +66,9 @@ def run(ctx: JobContext) -> dict[str, Any]:
     try:
         return _check(ctx, org_id, payload.brand_id, tests)
     except shopify.ShopifyError as exc:
-        _note(org_id, ids, exc.message)
-        raise UserFacingError(exc.message, code="shopify") from exc
+        message = NO_ORDER_ACCESS if NOT_APPROVED in exc.message else exc.message
+        _note(org_id, ids, message)
+        raise UserFacingError(message, code="shopify") from exc
     except UserFacingError as exc:
         _note(org_id, ids, exc.message)
         raise

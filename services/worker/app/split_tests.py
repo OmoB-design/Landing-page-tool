@@ -27,8 +27,9 @@ Event = Literal["visit", "view", "click"]
 NO_STORE = "Connect the brand's Shopify store in Settings → Connections to count purchases."
 # The start of the note a check leaves when a busy store had more orders than it reads.
 BUSY_STORE = "The store has more orders"
-# How often the job loop checks the orders of brands with tests (B8.2).
-ORDERS_EVERY = "25 minutes"
+# A brand's orders are checked again once its last check is this old (the job loop looks every
+# ten minutes; opening a test's screen asks too, B8.2).
+ORDERS_EVERY = "9 minutes"
 NO_ADDRESS = (
     "Split tests aren't set up on the worker yet: it needs LP_PUBLIC_API_URL (its public "
     "address) to count visits."
@@ -776,7 +777,7 @@ def check_orders(org_id: UUID, test_id: UUID, user_id: UUID | None) -> UUID:
 def sweep_orders() -> int:
     """Queues a check of the orders of every brand with a running test (or one ended in the last
     week) and a connected store, not checked in the last ORDERS_EVERY. The job loop calls it
-    every half hour; returns how many it queued."""
+    every ten minutes; returns how many it queued."""
     with read() as conn:
         brands = conn.execute(
             f"""

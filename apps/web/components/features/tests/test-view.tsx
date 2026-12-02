@@ -4,7 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod";
 
 import { JobSteps } from "@/components/app/job-steps";
@@ -354,8 +360,8 @@ function PurchasesSection({
       style: "currency",
       currency: purchases.currency ?? "USD",
     }).format(value);
-  const check = async () => {
-    setError(null);
+  // Starts a check; its state changes only once the worker answers.
+  const request = async () => {
     try {
       const started = await apiFetch(
         `/api/split-tests/${test.id}/orders`,
@@ -371,8 +377,27 @@ function PurchasesSection({
       );
     }
   };
+  const check = () => {
+    setError(null);
+    void request();
+  };
   const noStore =
     !purchases.counting && purchases.reason?.startsWith("Connect");
+  // Opening the test asks for a check when the last one is over ten minutes old (owner,
+  // 2026-12-02: purchases should show without pressing Check now); once per visit.
+  const asked = useRef(false);
+  const checkOnOpen = useEffectEvent(() => {
+    if (asked.current || noStore || test.status === "failed") return;
+    const last = purchases.checked_at ? Date.parse(purchases.checked_at) : 0;
+    if (Date.now() - last < 10 * 60_000) return;
+    asked.current = true;
+    void request();
+  });
+  useEffect(
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- starts a request; state changes only when it answers
+    () => checkOnOpen(),
+    [],
+  );
   return (
     <Section title="Purchases">
       {purchases.counting ? (
@@ -453,7 +478,7 @@ function PurchasesSection({
             variant="ghost"
             size="compact"
             disabled={checking.running}
-            onClick={() => void check()}
+            onClick={check}
             className="h-6 px-1.5 text-type-caption-1"
           >
             {checking.running ? <Spinner className="size-3" /> : null}

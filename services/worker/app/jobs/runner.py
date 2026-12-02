@@ -34,8 +34,9 @@ UNCLAIMED_AFTER_SECONDS = 15 * 60
 # Trash (D92): what has been there over 7 days is deleted for good, checked hourly (first an hour
 # after the loop starts).
 PURGE_EVERY_SECONDS = 3600.0
-# Split test purchases (B8.2, D153): queue a check of each brand's Shopify orders this often.
-ORDERS_EVERY_SECONDS = 1800.0
+# Split test purchases (B8.2, D153): queue a check of each brand's Shopify orders this often
+# (owner, 2026-12-02: purchases should show without Check now).
+ORDERS_EVERY_SECONDS = 600.0
 # The database can drop a connection (a network blip, the pooler restarting). The loop then waits
 # and tries again, 1 s, 2 s, 4 s… up to a minute, instead of exiting.
 DB_RETRY_FIRST_SECONDS = 1.0
@@ -69,7 +70,7 @@ class Runner:
         heartbeat.start()
         last_reap = 0.0
         last_purge = time.monotonic()
-        last_orders = 0.0  # a check soon after start, then every half hour
+        last_orders = 0.0  # a check soon after start, then every ten minutes
         failures = 0
         while not self.stopping.is_set():
             try:

@@ -217,7 +217,8 @@ KINDS: dict[str, JobKind] = {
             max_attempts=1,
         ),
         # Started by POST /split-tests (start), …/end and …/retry (B8.1a, D151). Free.
-        # Started every half hour by the job loop and by Check now (B8.2, D153). Free.
+        # Started every ten minutes by the job loop, on opening a test, and by Check now (B8.2).
+        # Free.
         JobKind(
             name="split_test_orders",
             title="Split test purchases",

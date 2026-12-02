@@ -590,6 +590,23 @@ def test_purchases_are_traced_to_versions_and_judge_the_test_from_ten_orders(
     state = check()
     assert state["purchases"]["counting"] is False and "read_orders" in state["purchases"]["reason"]
 
+    # The app has read_orders but Shopify hasn't cleared it for protected customer data: the
+    # screen says what to do, in plain steps.
+    class NotCleared(FakeOrders):
+        def recent_orders(
+            self, since: Any, max_pages: int = 20
+        ) -> tuple[list[dict[str, Any]], bool]:
+            raise shopify.ShopifyError(
+                "Shopify returned This app is not approved to access the Order object. "
+                "See https://shopify.dev/docs/apps/launch/protected-customer-data for more details."
+            )
+
+    monkeypatch.setattr(shopify, "get_token", lambda shop, cid, secret: Token("t", "read_orders"))
+    monkeypatch.setattr(shopify, "ShopifyClient", lambda shop, token: NotCleared([]))
+    state = check()
+    assert state["purchases"]["counting"] is False
+    assert "Protected customer data" in state["purchases"]["reason"]
+
     # Orders: two traced (by ref, by lp_v in a discount link), one Shopify hasn't traced yet, and
     # ones that don't count (a test order on a real store, a cancelled one, no tag, another
     # test's tag, a visit before the test).
