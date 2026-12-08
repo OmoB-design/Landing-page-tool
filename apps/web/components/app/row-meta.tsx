@@ -8,6 +8,19 @@ import { StatusGlyph, type StatusGlyphKind } from "./status-glyph";
 
 // Small labels shown in list rows (DESIGN.md §3, "Right side of each row").
 
+/** The 4 px dot between a title's parts, 6 px either side (Figma: Foreground-02), read as a comma. */
+export function TitleDot() {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="mx-1.5 inline-block size-1 rounded-full bg-foreground-02 align-middle"
+      />
+      <span className="sr-only">, </span>
+    </>
+  );
+}
+
 /** Human key such as LUM-23, in muted tabular figures. */
 export function KeyLabel({ children }: { children: string }) {
   return (

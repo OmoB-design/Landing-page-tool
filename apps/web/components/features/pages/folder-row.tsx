@@ -7,6 +7,7 @@ import {
   CostLabel,
   PersonAvatar,
   RelativeTime,
+  TitleDot,
 } from "@/components/app/row-meta";
 import { FolderIcon } from "@/components/ui/folder-icon";
 import { MorphText } from "@/components/ui/text-morph";
@@ -44,11 +45,7 @@ export function FolderRow({
           {folder.product}
           {folder.brand ? (
             <>
-              <span
-                aria-hidden
-                className="mx-1.5 inline-block size-1 rounded-full bg-foreground-02 align-middle"
-              />
-              <span className="sr-only">, </span>
+              <TitleDot />
               {folder.brand}
             </>
           ) : null}
@@ -62,7 +59,8 @@ export function FolderRow({
             hovered={hovered}
             width={22.5}
           />
-          <span className="text-type-body-small font-medium text-heading-01 tabular-nums">
+          {/* In the place and style of a page's key. */}
+          <span className="text-type-body-small text-heading-04 tabular-nums">
             {total} pages
           </span>
         </span>

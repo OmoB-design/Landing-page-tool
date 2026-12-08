@@ -996,6 +996,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          archived_at: string | null
           body: string | null
           build_id: string | null
           created_at: string
@@ -1009,6 +1010,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           body?: string | null
           build_id?: string | null
           created_at?: string
@@ -1021,6 +1023,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           body?: string | null
           build_id?: string | null
           created_at?: string

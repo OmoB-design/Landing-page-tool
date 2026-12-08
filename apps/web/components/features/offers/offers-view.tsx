@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/app/empty-state";
-import { GroupedList } from "@/components/app/grouped-list";
+import { GroupedList, ListTray } from "@/components/app/grouped-list";
+import { LIST_ROW } from "@/components/app/list-classes";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
@@ -143,7 +144,7 @@ export function OffersView({
           </div>
           <div className="mt-3">
             <GroupedList label="Offers">
-              <ul role="list" className="flex flex-col gap-0.5">
+              <ListTray>
                 {offers.map((offer) => (
                   <OfferListRow
                     key={offer.id}
@@ -157,7 +158,7 @@ export function OffersView({
                     onArchive={() => setArchiving(offer)}
                   />
                 ))}
-              </ul>
+              </ListTray>
             </GroupedList>
           </div>
         </>
@@ -246,13 +247,13 @@ function OfferListRow({
 }) {
   const checkout = checkoutLabel(offer);
   return (
-    <li className="group/row flex h-12 items-center gap-3 pr-4 divider-b-thin hover:bg-foreground-01 has-focus-visible:bg-foreground-01">
+    <li data-row="" className={LIST_ROW}>
       <button
         type="button"
         data-list-nav=""
         onClick={onEdit}
         aria-label={`Edit ${offer.name}`}
-        className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 text-left -outline-offset-2"
+        className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-item pl-4 text-left -outline-offset-2"
       >
         <span className="flex size-6 shrink-0 items-center justify-center rounded-xsm bg-foreground-01 text-icon-system">
           <OfferIcon aria-hidden className="size-3.5" />

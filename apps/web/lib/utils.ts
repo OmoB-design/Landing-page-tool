@@ -21,6 +21,7 @@ export const cn = createCn({
         "menu-workspace",
         "menu-account",
         "menu-header",
+        "notifications",
         "pages",
         "brands",
         "menu-row",
@@ -30,7 +31,17 @@ export const cn = createCn({
         "settings",
         "settings-wide",
       ],
-      radius: ["xsm", "xxl", "max", "card", "panel", "item", "well", "icon"],
+      radius: [
+        "xsm",
+        "xxl",
+        "max",
+        "card",
+        "panel",
+        "item",
+        "well",
+        "icon",
+        "tray",
+      ],
       // Without these, shadow-edge etc. read as a shadow colour and shadcn's shadow-md stays.
       shadow: [
         "pop",

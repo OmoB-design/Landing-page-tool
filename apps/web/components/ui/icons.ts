@@ -1,6 +1,13 @@
-// The one place the app imports icons from (lucide-react, DESIGN.md). Feature code and app
-// composites import these semantic names, so swapping the icon set later touches this file only.
-export type { LucideIcon as Icon } from "lucide-react";
+// The one place the app imports icons from (lucide-react, and Nucleo UI for new icons, D155;
+// DESIGN.md). Feature code and app composites import these semantic names, so swapping the icon
+// set later touches this file only.
+import type { ComponentType, SVGProps } from "react";
+
+/** Any icon component: lucide's or one of ./nucleo-icons. */
+export type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+
+// Nucleo UI (D155).
+export { ExperimentIcon as SplitTestIcon } from "./nucleo-icons";
 export {
   CircleAlert as AlertIcon,
   ArrowLeft as BackIcon,
@@ -52,6 +59,11 @@ export {
   TriangleAlert as WarningIcon,
   ChartColumn as AnalyticsIcon,
   Bell as BellIcon,
+  // The notification tray (D154).
+  Archive as ArchiveIcon,
+  ArchiveRestore as UnarchiveIcon,
+  Globe as PublishingIcon,
+  Wallet as SpendIcon,
   Tag as BrandsIcon,
   Check as CheckIcon,
   // The text formatting toolbar (B3.1g, D118).
@@ -95,7 +107,6 @@ export {
   RefreshCw as RefreshIcon,
   Trash2 as RemoveIcon,
   FlaskConical as SampleIcon,
-  Split as SplitTestIcon,
   Search as SearchIcon,
   Settings as SettingsIcon,
   // Settings (D88).

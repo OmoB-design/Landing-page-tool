@@ -1,10 +1,15 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/app/brand-mark";
-import { GroupedList } from "@/components/app/grouped-list";
+import { GroupedList, ListTray } from "@/components/app/grouped-list";
+import { LIST_ROW } from "@/components/app/list-classes";
 import { RelativeTime } from "@/components/app/row-meta";
 import { RowMenu } from "@/components/app/row-menu";
-import { SkeletonMark, SkeletonRow } from "@/components/app/skeletons";
+import {
+  SkeletonMark,
+  SkeletonRow,
+  SkeletonTray,
+} from "@/components/app/skeletons";
 import { formatPrice } from "@/lib/products/form";
 import type { ProductSummary } from "@/lib/products/queries";
 
@@ -28,7 +33,7 @@ export function ProductsList({
 }) {
   return (
     <GroupedList label="Products">
-      <ul role="list" className="flex flex-col gap-0.5">
+      <ListTray>
         {products.map((product) => {
           const href = `/brands/${brand.id}/products/${product.id}`;
           const regular = formatPrice(product.price, product.currency);
@@ -39,14 +44,11 @@ export function ProductsList({
             product: product.id,
           });
           return (
-            <li
-              key={product.id}
-              className="group/row flex h-12 items-center gap-3 bg-surface-primary pr-4 divider-b-thin hover:bg-foreground-01 has-focus-visible:bg-foreground-01"
-            >
+            <li key={product.id} data-row="" className={LIST_ROW}>
               <Link
                 href={href}
                 data-list-nav=""
-                className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 -outline-offset-2"
+                className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-item pl-4 -outline-offset-2"
               >
                 {product.imageUrl ? (
                   <span className="flex size-6 shrink-0 overflow-hidden rounded-xsm bg-foreground-01">
@@ -96,7 +98,7 @@ export function ProductsList({
             </li>
           );
         })}
-      </ul>
+      </ListTray>
     </GroupedList>
   );
 }
@@ -104,7 +106,7 @@ export function ProductsList({
 /** Product rows while they load: the 24 px picture, the name, the price and the last change. */
 export function ProductsListSkeleton() {
   return (
-    <ul aria-hidden className="flex flex-col gap-0.5">
+    <SkeletonTray>
       {[224, 176, 248].map((name) => (
         <SkeletonRow
           key={name}
@@ -115,6 +117,6 @@ export function ProductsListSkeleton() {
           menu
         />
       ))}
-    </ul>
+    </SkeletonTray>
   );
 }

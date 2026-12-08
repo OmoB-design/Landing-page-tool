@@ -4,7 +4,7 @@ import { getSessionContext } from "@/lib/auth/session";
 import { getOrgBrands } from "@/lib/brands/queries";
 import { getSetupProgress } from "@/lib/onboarding/setup";
 
-import { JobToasts } from "./job-tray";
+import { JobToasts } from "./job-toasts";
 import { BrandNavMark } from "./mark";
 import { OrgSwitcher } from "./org-switcher";
 import { railIndex } from "./rail";

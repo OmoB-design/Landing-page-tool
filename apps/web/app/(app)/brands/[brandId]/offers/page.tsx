@@ -6,6 +6,7 @@ import {
   SkeletonButton,
   SkeletonMark,
   SkeletonRow,
+  SkeletonTray,
   SkeletonStatus,
   SkeletonText,
 } from "@/components/app/skeletons";
@@ -34,7 +35,7 @@ export default function BrandOffersPage({
               <SkeletonButton width={100} height={30} />
             </div>
             <SkeletonStatus label="Loading offers" />
-            <ul aria-hidden className="mt-3 flex flex-col gap-0.5">
+            <SkeletonTray className="mt-3">
               {[168, 132, 196].map((name) => (
                 <SkeletonRow
                   key={name}
@@ -45,7 +46,7 @@ export default function BrandOffersPage({
                   menu
                 />
               ))}
-            </ul>
+            </SkeletonTray>
           </BrandColumn>
         </BrandFrame>
       }

@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { z } from "zod";
 
 import { apiFetch } from "@/lib/api/client";
 import {
@@ -92,25 +91,6 @@ export function useFollowedJob(
         : null,
     cancelled: job?.status === "cancelled",
   };
-}
-
-/** Jobs → Mark all as read: finished jobs stop counting as unread, straight away. */
-export function useMarkJobsSeen() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      apiFetch("/api/jobs/seen", z.object({ ok: z.boolean() }), {
-        method: "POST",
-      }),
-    onMutate: () => {
-      const seenAt = new Date().toISOString();
-      queryClient.setQueryData<z.infer<typeof jobListSchema>>(
-        jobKeys.all,
-        (current) => (current ? { ...current, seenAt } : current),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: jobKeys.all }),
-  });
 }
 
 export function useStartJob() {

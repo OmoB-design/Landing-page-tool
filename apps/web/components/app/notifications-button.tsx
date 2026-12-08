@@ -1,162 +1,127 @@
 "use client";
 
-import { formatDistanceToNowStrict } from "date-fns";
+import { AnimatePresence, motion } from "motion/react";
+import { type ComponentProps, useState } from "react";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { HeaderBellIcon } from "@/components/ui/lp-icons";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { MorphText } from "@/components/ui/text-morph";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  useArchiveNotifications,
   useMarkNotificationsRead,
   useNotifications,
 } from "@/lib/queries/notifications";
 import { useHydrated } from "@/lib/use-hydrated";
+import { cn } from "@/lib/utils";
 
-import {
-  HEADER_POPOVER,
-  HEADER_POPOVER_TITLE,
-  POPOVER_FOOTER,
-  POPOVER_FOOTER_ACTION,
-  PopoverScroll,
-} from "./header-popover";
-import { SkeletonText } from "./skeletons";
+import { NotificationsPanel, TRAY_SHELL } from "./notifications-tray";
+
+/** The tray in its popover: grows from the bell, never taller or wider than the window allows. */
+const TRAY = cn(
+  TRAY_SHELL,
+  "max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) gap-0 p-0 ring-0 data-open:animate-tray-in data-closed:animate-tray-out motion-reduce:data-open:animate-tray-fade-in motion-reduce:data-closed:animate-tray-fade-out",
+);
 
 /**
- * Notifications in the page header (BUILD_SPEC §15; Figma: Icon/Bell, Icon/Bell active and the
- * Notis component): a 16 px bell in a 32 px box with a blue dot while anything is unread, and a
- * popover of the latest notifications (a blue dot on unread ones, the title in 12 px medium, the
- * time in 11 px; a row fills Foreground-01 on hover) that fades into a "Mark all as read" footer.
+ * Notifications in the page header (owner's Figma, 8 Dec 2026: Tests/List - Dark): the bell and
+ * its count, and the tray. Opening it marks nothing read.
  */
 export function NotificationsButton() {
-  const { data, isPending } = useNotifications();
+  const { data } = useNotifications();
   const markRead = useMarkNotificationsRead();
+  const archive = useArchiveNotifications();
   const hydrated = useHydrated();
-  const notifications = data?.notifications ?? [];
+  const [open, setOpen] = useState(false);
   const unread = data?.unread ?? 0;
-  // The count appears after hydration, like the dot (the server has no notifications data).
+  // The count appears after hydration (the server has no notifications data).
   const showUnread = hydrated && unread > 0;
   const label = showUnread
     ? `Notifications, ${unread} unread`
     : "Notifications";
 
   return (
-    <DropdownMenu>
+    <Popover open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label={label}
-              className="relative flex size-8 items-center justify-center rounded-sm text-icon-system outline-none hover:bg-foreground-02 hover:text-icon-nav-active focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground-01 aria-expanded:text-icon-nav-active"
-            >
-              <HeaderBellIcon className="size-4" />
-              {showUnread ? (
-                <span
-                  aria-hidden
-                  data-dot
-                  className="absolute top-2 left-4.5 size-1 rounded-full bg-spot-500-blue"
-                />
-              ) : null}
-            </button>
-          </DropdownMenuTrigger>
+          <PopoverTrigger asChild>
+            <BellButton count={showUnread ? unread : 0} aria-label={label} />
+          </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent
+      <PopoverContent
         align="end"
         sideOffset={6}
-        className={HEADER_POPOVER}
+        collisionPadding={8}
+        className={TRAY}
       >
-        <h2 className={HEADER_POPOVER_TITLE}>Notification</h2>
-        {isPending ? (
-          // Notifications in their shape while they load: title, message and time.
-          <div
-            className="flex flex-col gap-0.5 px-2 py-3"
-            aria-label="Loading notifications"
+        <NotificationsPanel
+          notifications={data?.notifications}
+          unread={unread}
+          onOpen={(note) => {
+            if (note.read_at === null) markRead.mutate([note.id]);
+            if (note.href) setOpen(false);
+          }}
+          onMarkAllRead={() => markRead.mutate(undefined)}
+          onArchive={(ids, archived) => archive.mutate({ ids, archived })}
+          onSettle={archive.settle}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The bell (owner's Figma, 8 Dec 2026): 16 px in a 32 px box, with a 12 px blue count at its top
+ * right ("9+" past nine) that springs in as on Clearlook (0.3 s from 25 % and a 4 px blur) and
+ * rolls when it changes. No count at 0.
+ */
+export function BellButton({
+  count,
+  className,
+  ...props
+}: { count: number } & ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "relative flex size-8 items-center justify-center rounded-sm text-icon-system outline-none hover:bg-foreground-02 hover:text-icon-nav-active focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground-01 aria-expanded:text-icon-nav-active",
+        className,
+      )}
+    >
+      <HeaderBellIcon className="size-4" />
+      <AnimatePresence initial={false}>
+        {count > 0 ? (
+          <motion.span
+            key="count"
+            aria-hidden
+            data-count
+            initial={{ scale: 0.25, opacity: 0, filter: "blur(4px)" }}
+            animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
+            exit={{
+              scale: 0.25,
+              opacity: 0,
+              filter: "blur(4px)",
+              transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] },
+            }}
+            transition={{ type: "spring", duration: 0.3, bounce: 0.3 }}
+            // Figma: 12 px, 10 px right of the bell's left and 6 px above its top.
+            className="absolute top-0.5 left-4.5 flex h-3 min-w-3 items-center justify-center rounded-full bg-spot-500-blue px-0.75 text-type-caption-3 leading-none font-medium text-on-dark tabular-nums"
           >
-            {[148, 120].map((width) => (
-              <div
-                key={width}
-                aria-hidden
-                className="flex items-start gap-0.5 px-1"
-              >
-                <span className="w-1 shrink-0" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1 px-1 pt-1 pb-1.5 divider-b-half">
-                  <SkeletonText className="text-type-caption-1" width={width} />
-                  <SkeletonText className="text-type-caption-2" width="88%" />
-                  <SkeletonText className="text-type-caption-2" width={64} />
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : notifications.length === 0 ? (
-          <p className="p-3 text-type-caption-1 font-medium text-heading-05">
-            No notifications yet
-          </p>
-        ) : (
-          <PopoverScroll>
-            <div className="flex flex-col gap-0.5 px-2 py-3">
-              {notifications.map((note) => {
-                const isUnread = note.read_at === null;
-                return (
-                  <DropdownMenuItem
-                    key={note.id}
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      if (isUnread) markRead.mutate([note.id]);
-                    }}
-                    className="items-start gap-0.5 rounded-md px-1 py-0 focus:bg-foreground-01 dark:focus:bg-foreground-02"
-                  >
-                    <span aria-hidden className="relative h-3 w-1 shrink-0">
-                      {isUnread ? (
-                        <span className="absolute bottom-0 left-0 size-1 rounded-full bg-spot-500-blue" />
-                      ) : null}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1 px-1 pt-1 pb-1.5 divider-b-half">
-                      <span className="truncate text-type-caption-1 font-medium text-heading-01">
-                        {isUnread ? (
-                          <span className="sr-only">Unread: </span>
-                        ) : null}
-                        {note.title}
-                      </span>
-                      {note.body ? (
-                        <span className="truncate text-type-caption-2 text-heading-05">
-                          {note.body}
-                        </span>
-                      ) : null}
-                      <time
-                        dateTime={note.created_at}
-                        className="text-type-caption-2 text-heading-05"
-                      >
-                        {formatDistanceToNowStrict(new Date(note.created_at), {
-                          addSuffix: true,
-                        })}
-                      </time>
-                    </span>
-                  </DropdownMenuItem>
-                );
-              })}
-            </div>
-          </PopoverScroll>
-        )}
-        <div className={POPOVER_FOOTER}>
-          <DropdownMenuItem
-            disabled={unread === 0}
-            onSelect={() => markRead.mutate(undefined)}
-            className={`${POPOVER_FOOTER_ACTION} focus:bg-foreground-01 focus:text-heading-01 data-disabled:text-heading-05 data-disabled:opacity-100`}
-          >
-            Mark all as read
-          </DropdownMenuItem>
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <MorphText>{count > 9 ? "9+" : String(count)}</MorphText>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </button>
   );
 }

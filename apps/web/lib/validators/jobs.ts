@@ -59,8 +59,6 @@ export type JobSummary = z.infer<typeof jobSummarySchema>;
 
 export const jobListSchema = z.object({
   jobs: z.array(jobSummarySchema),
-  /** When the user last marked jobs as read (ISO), or null. */
-  seenAt: z.string().nullable().default(null),
 });
 
 /** A job with its recent events (oldest first). */
@@ -89,9 +87,17 @@ export const notificationSchema = z.object({
   title: z.string(),
   body: z.string().nullable(),
   read_at: z.string().nullable(),
+  /** Archived from the tray (D154); shown under Archived only. */
+  archived_at: z.string().nullable(),
   created_at: z.string(),
   job_id: z.string().nullable(),
   build_id: z.string().nullable(),
+  /** The tray's group (lib/notifications/groups.ts). */
+  group: z.enum(["pages", "publishing", "tests", "brands", "spend", "other"]),
+  /** What it was about: "TBK-6 · Advertorial…", a test, a brand or a product. */
+  subject: z.string().nullable(),
+  /** Where it opens, if anywhere. */
+  href: z.string().nullable(),
 });
 export type Notification = z.infer<typeof notificationSchema>;
 
@@ -104,4 +110,10 @@ export type NotificationList = z.infer<typeof notificationListSchema>;
 /** Browser → POST /api/notifications/read. No ids means "mark all read". */
 export const markReadSchema = z.object({
   ids: z.array(z.string()).max(100).optional(),
+});
+
+/** Browser → POST /api/notifications/archive: archive these, or bring them back (D154). */
+export const archiveNotificationsSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(100),
+  archived: z.boolean(),
 });

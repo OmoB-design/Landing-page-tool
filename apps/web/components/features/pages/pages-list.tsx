@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/app/empty-state";
-import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
+import {
+  GroupedList,
+  ListGroup,
+  ListRow,
+  ListTray,
+} from "@/components/app/grouped-list";
 import {
   CostLabel,
   OriginBadge,
@@ -10,6 +15,7 @@ import {
   ScoreChip,
   StatusBadge,
   TestingBadge,
+  TitleDot,
 } from "@/components/app/row-meta";
 import { StatusGlyph } from "@/components/app/status-glyph";
 import { TypeGlyph } from "@/components/app/type-glyph";
@@ -66,12 +72,17 @@ export function PagesList({
       </PageRow>
     ));
   const ungrouped = groups.length === 1 && groups[0]?.key.kind === "all";
+  // Copies fold under their original's chevron: every row keeps its room, so icons line up.
+  const foldSlot = groups.some((group) =>
+    group.rows.some((row) => row.children.length > 0),
+  );
   return (
-    <GroupedList label={ungrouped ? "Pages" : "Pages by group"}>
+    <GroupedList
+      label={ungrouped ? "Pages" : "Pages by group"}
+      foldSlot={foldSlot}
+    >
       {ungrouped ? (
-        <ul role="list" className="flex flex-col gap-0.5">
-          {rows(groups[0]!)}
-        </ul>
+        <ListTray>{rows(groups[0]!)}</ListTray>
       ) : (
         groups.map((group) => (
           <ListGroup
@@ -92,9 +103,16 @@ export function PagesList({
 function GroupGlyph({ groupKey }: { groupKey: PageGroupKey }) {
   switch (groupKey.kind) {
     case "status":
-      return <StatusGlyph status={groupKey.status} />;
+      // Figma's header card: the 14 px ring (the 20 px icons drawn at 16).
+      return (
+        <StatusGlyph
+          status={groupKey.status}
+          className="size-4"
+          iconClassName="size-4"
+        />
+      );
     case "type":
-      return <TypeGlyph type={groupKey.type} />;
+      return <TypeGlyph type={groupKey.type} size="card" />;
     case "creator":
       return <PersonAvatar name={groupKey.name} />;
     case "all":
@@ -152,10 +170,11 @@ function PageRow({
           : undefined
       }
       leading={
-        // Figma: the glyph and key take the first 107 px (95 + the row's 12 px gap).
+        // Figma: the glyph and key take the first 107 px (95 + the row's 12 px gap); the key in
+        // 13 px regular Heading-04 (8 Dec 2026).
         <span className="flex w-23.75 shrink-0 items-center gap-1.5">
           <TypeGlyph type={page.templateType} size="md" />
-          <span className="text-type-body-small font-medium text-heading-01">
+          <span className="text-type-body-small text-heading-04">
             {page.key}
           </span>
         </span>
@@ -211,7 +230,8 @@ function CopiesNote({
       ? 0
       : nested.filter((child) => child.status === "needs_review").length;
   return (
-    <span className="ml-2 text-type-caption-1 font-normal text-sub-text tabular-nums">
+    <span className="text-type-caption-1 font-normal text-sub-text tabular-nums">
+      <TitleDot />
       {copies === 1 ? "1 copy" : `${copies} copies`}
       {waiting > 0 ? ` · ${waiting} to review` : ""}
     </span>
@@ -228,15 +248,7 @@ function PageTitle({ title }: { title: string }) {
   if (parts.length === 1) return title;
   return parts.map((part, index) => (
     <span key={index}>
-      {index > 0 ? (
-        <>
-          <span
-            aria-hidden
-            className="mx-1.5 inline-block size-1 rounded-full bg-foreground-02 align-middle"
-          />
-          <span className="sr-only">, </span>
-        </>
-      ) : null}
+      {index > 0 ? <TitleDot /> : null}
       {part}
     </span>
   ));

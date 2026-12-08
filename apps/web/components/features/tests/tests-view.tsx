@@ -2,7 +2,12 @@ import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { RelativeTime } from "@/components/app/row-meta";
-import { SkeletonRow, SkeletonText } from "@/components/app/skeletons";
+import {
+  SkeletonMark,
+  SkeletonRow,
+  SkeletonText,
+  SkeletonTray,
+} from "@/components/app/skeletons";
 import { SplitTestIcon } from "@/components/ui/icons";
 import { verdictShort } from "@/lib/tests/verdict";
 import type { SplitTestRow } from "@/lib/validators/split-test";
@@ -74,32 +79,37 @@ function TestRow({ test }: { test: SplitTestRow }) {
     <ListRow
       href={`/tests/${test.id}`}
       leading={
-        <SplitTestIcon
-          aria-hidden
-          className="size-4 shrink-0 text-icon-system"
-        />
+        // Lander's split test icon in the rows' 20 x 21 tile (Figma Tests/List, 8 Dec 2026).
+        <span className="flex h-5.25 w-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-01 text-heading-01 dark:bg-foreground-02 dark:text-icon-system">
+          <SplitTestIcon aria-hidden className="size-3" />
+        </span>
       }
       title={`${test.key} · ${test.name}`}
       meta={
-        <>
-          <span className="shrink-0 text-type-caption-1 text-sub-text">
-            {test.brand}
-          </span>
-          <span className="shrink-0 text-type-caption-1 text-sub-text tabular-nums">
+        // Figma: 10 px apart, a 4 px Foreground-03 dot between the brand, visitors, orders and
+        // the verdict.
+        <span className="flex items-center gap-2.5 text-type-caption-1 text-sub-text tabular-nums">
+          <span className="shrink-0">{test.brand}</span>
+          <MetaDot />
+          <span className="shrink-0">
             {test.visitors.toLocaleString()}{" "}
             {test.visitors === 1 ? "visitor" : "visitors"}
           </span>
           {test.orders > 0 ? (
-            <span className="shrink-0 text-type-caption-1 text-sub-text tabular-nums">
-              {test.orders.toLocaleString()}{" "}
-              {test.orders === 1 ? "order" : "orders"}
-            </span>
+            <>
+              <MetaDot />
+              <span className="shrink-0">
+                {test.orders.toLocaleString()}{" "}
+                {test.orders === 1 ? "order" : "orders"}
+              </span>
+            </>
           ) : null}
-          <span className="flex shrink-0 items-center rounded-sm px-1.5 text-type-caption-1 whitespace-nowrap text-heading-03 ring-thin ring-stroke">
+          <MetaDot />
+          <span className="flex shrink-0 items-center rounded-sm px-1.5 whitespace-nowrap text-heading-03 ring-thin ring-stroke">
             {verdictShort(test.status, test.verdict, test.winner_letter)}
           </span>
           <RelativeTime date={new Date(when)} />
-        </>
+        </span>
       }
     />
   );
@@ -114,12 +124,26 @@ export function TestsViewSkeleton() {
           <SkeletonText className="text-type-title" width={96} />
           <SkeletonText className="text-type-body-small" width={320} />
         </div>
-        <ul className="flex flex-col">
+        <SkeletonTray band={56} glyph={false}>
           {[0, 1, 2].map((i) => (
-            <SkeletonRow key={i} name={220} meta={[56, 64, 72, 64]} />
+            <SkeletonRow
+              key={i}
+              leading={<SkeletonMark size={20} />}
+              name={220}
+              meta={[56, 64, 72, 64]}
+            />
           ))}
-        </ul>
+        </SkeletonTray>
       </div>
     </>
+  );
+}
+
+function MetaDot() {
+  return (
+    <span
+      aria-hidden
+      className="size-1 shrink-0 rounded-full bg-foreground-03"
+    />
   );
 }

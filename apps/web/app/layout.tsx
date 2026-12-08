@@ -9,6 +9,7 @@ import {
 } from "next/font/google";
 
 import { InlineScript } from "@/components/app/inline-script";
+import { MotionProvider } from "@/components/app/motion-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PRE_PAINT_SCRIPT } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InlineScript html={PRE_PAINT_SCRIPT} />
       </head>
       <body>
-        <TooltipProvider>{children}</TooltipProvider>
+        <MotionProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </MotionProvider>
       </body>
     </html>
   );

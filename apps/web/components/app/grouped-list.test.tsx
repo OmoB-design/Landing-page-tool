@@ -37,7 +37,7 @@ describe("GroupedList", () => {
     const child = within(parentItem!).getByRole("link", {
       name: "Listicle B re-build",
     });
-    expect(child.className).toContain("pl-12");
+    expect(child.className).toContain("pl-14");
     expect(row("Listicle B").className).toContain("pl-4");
   });
 

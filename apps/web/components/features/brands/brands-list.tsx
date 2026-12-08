@@ -1,12 +1,14 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/app/brand-mark";
-import { GroupedList } from "@/components/app/grouped-list";
+import { GroupedList, ListTray } from "@/components/app/grouped-list";
+import { LIST_ROW } from "@/components/app/list-classes";
 import { RelativeTime } from "@/components/app/row-meta";
 import { RowMenu } from "@/components/app/row-menu";
 import {
   SkeletonMark,
   SkeletonRow,
+  SkeletonTray,
   SkeletonText,
 } from "@/components/app/skeletons";
 import { Button } from "@/components/ui/button";
@@ -17,8 +19,8 @@ import { cn } from "@/lib/utils";
 import { money } from "./budget-meter";
 
 /**
- * The org's brands (Figma Brands Details: Brands/List): 44 px rows 2 px apart, each on a 0.7 px
- * line with Foreground-01 on hover. The 20 px mark and the key prefix (12 px medium) sit in a
+ * The org's brands (Figma Brands Details: Brands/List; in a tray since 8 Dec 2026): 40 px rows
+ * 2 px apart, a hairline between them, Foreground-02 on hover. The 20 px mark and the key prefix (12 px medium) sit in a
  * fixed column, so names (13 px medium) line up; on the right the website, product count and
  * last change in 12 px Sub-Text, then the ⋯ menu, shown on hover or focus.
  */
@@ -26,11 +28,11 @@ export function BrandsList({ brands }: { brands: BrandSummary[] }) {
   if (brands.length === 0) return <NoBrands />;
   return (
     <GroupedList label="Brands">
-      <ul role="list" className="flex flex-col gap-0.5">
+      <ListTray>
         {brands.map((brand) => (
           <BrandRow key={brand.id} brand={brand} />
         ))}
-      </ul>
+      </ListTray>
     </GroupedList>
   );
 }
@@ -38,11 +40,11 @@ export function BrandsList({ brands }: { brands: BrandSummary[] }) {
 function BrandRow({ brand }: { brand: BrandSummary }) {
   const href = `/brands/${brand.id}`;
   return (
-    <li className="group/row flex h-11 items-center gap-3 bg-surface-primary pr-4 divider-b-thin hover:bg-foreground-01 has-focus-visible:bg-foreground-01">
+    <li data-row="" className={LIST_ROW}>
       <Link
         href={href}
         data-list-nav=""
-        className="flex h-full min-w-0 flex-1 items-center gap-3 pl-4 -outline-offset-2"
+        className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-item pl-4 -outline-offset-2"
       >
         <span className="flex w-24.25 shrink-0 items-center gap-2.5">
           <BrandMark
@@ -123,11 +125,10 @@ function NoBrands() {
  */
 export function BrandsListSkeleton() {
   return (
-    <ul aria-hidden className="flex flex-col gap-0.5">
+    <SkeletonTray>
       {[120, 96, 144].map((name) => (
         <SkeletonRow
           key={name}
-          height="h-11"
           leading={
             <span className="flex w-24.25 shrink-0 items-center gap-2.5">
               <SkeletonMark size={20} />
@@ -139,6 +140,6 @@ export function BrandsListSkeleton() {
           menu
         />
       ))}
-    </ul>
+    </SkeletonTray>
   );
 }

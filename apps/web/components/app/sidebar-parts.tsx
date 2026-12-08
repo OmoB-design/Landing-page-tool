@@ -1,5 +1,6 @@
 "use client";
 
+import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
@@ -42,8 +43,7 @@ const NAV_ICONS = {
   new: NavNewPageIcon,
   pages: NavPagesIcon,
   templates: NavTemplatesIcon,
-  // Split tests (B8.1b): lucide's until a Figma icon is drawn (its 2 px at 24 is 1.33 px at 16,
-  // as the others).
+  // Split tests (B8.1b): Nucleo UI's flask (owner, 2026-12-08, D155).
   tests: SplitTestIcon,
 };
 
@@ -66,6 +66,44 @@ export function isCurrent(pathname: string, href: string, exact = false) {
   if (pathname === href) return true;
   if (exact || !pathname.startsWith(`${href}/`)) return false;
   return !(href === "/pages" && pathname.startsWith("/pages/new"));
+}
+
+/** A sidebar row: relative and isolated, so the current page's pill sits behind its icon and label. */
+export const NAV_ROW =
+  "relative isolate flex w-full items-center gap-1.5 rounded-sm py-1 text-type-body-small leading-5 font-medium outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring";
+/** A row's icon: its colour eases with the label's as the pill arrives. */
+export const NAV_ICON =
+  "size-4 shrink-0 transition-colors duration-150 ease-out";
+
+/**
+ * The current page's fill (Figma: Side nav, Foreground-02 in a 6 px-rounded row) as one element that
+ * slides to the new row when the page changes (Clearlook's nav pill, D156): a spring with no bounce
+ * over about 0.3 s, no fade or scale, and a click mid-slide turns it from where it is. The label
+ * and icon colours change as it leaves, over 150 ms. With reduced motion it jumps.
+ */
+export function NavPill({ id = "nav-pill" }: { id?: string }) {
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden
+      transition={{ type: "spring", duration: 0.32, bounce: 0 }}
+      className="absolute inset-0 -z-10 rounded-sm bg-foreground-02"
+    />
+  );
+}
+
+/**
+ * Keeps one sidebar's pill to itself: the desktop column and the phone sheet render the same rows,
+ * and without a scope the sheet's pill would fly in from the hidden column's.
+ */
+export function NavPillScope({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
+  return <LayoutGroup id={id}>{children}</LayoutGroup>;
 }
 
 /**
@@ -104,17 +142,18 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       style={railIndex(index)}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded-sm py-1 text-type-body-small leading-5 font-medium text-heading-04 outline-none hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring",
+        NAV_ROW,
         leading ? "px-2" : "px-1.5",
-        active && "bg-foreground-02 text-heading-03",
+        active ? "text-heading-03" : "text-heading-04 hover:bg-foreground-02",
         !leading && !ItemIcon && "rail-gone rail-label",
       )}
     >
+      {active ? <NavPill /> : null}
       {leading ??
         (ItemIcon ? (
           <ItemIcon
             className={cn(
-              "size-4 shrink-0",
+              NAV_ICON,
               active ? "text-icon-nav-active" : "text-icon-system",
             )}
           />

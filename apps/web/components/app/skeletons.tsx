@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/shimmer-loader";
 import { cn } from "@/lib/utils";
 
+import { LIST_BAND, LIST_ROWS, LIST_TRAY } from "./list-classes";
+
 /*
  * Loading states in the shape of what they stand in for: the page's own frames, labels, lines and
  * spacing stay put, and only what comes from the server shimmers, sized to its type, so nothing
@@ -104,12 +106,11 @@ export function SkeletonField({
 }
 
 /**
- * A list row still loading (Page List, brand and product rows): the row's height and hairline,
- * `leading` (a mark, picture or key), the name, the meta on the right from md up, and room for
- * the ⋯ when the row has one.
+ * A list row still loading (Page List, brand and product rows), in its tray: the row's 40 px and
+ * hairline, `leading` (a mark, picture or key), the name, the meta on the right from md up, and
+ * room for the ⋯ when the row has one.
  */
 export function SkeletonRow({
-  height = "h-12",
   gap = "gap-3",
   leading,
   name,
@@ -117,7 +118,6 @@ export function SkeletonRow({
   metaEnd,
   menu = false,
 }: {
-  height?: "h-11" | "h-12";
   gap?: "gap-2.5" | "gap-3";
   leading?: ReactNode;
   name: number | string;
@@ -130,10 +130,8 @@ export function SkeletonRow({
   return (
     <li
       aria-hidden
-      className={cn(
-        "flex items-center gap-3 bg-surface-primary pr-4 divider-b-thin",
-        height,
-      )}
+      data-row=""
+      className="flex h-10 items-center gap-3 rounded-item pr-4 divider-b-half"
     >
       <span className={cn("flex min-w-0 flex-1 items-center pl-4", gap)}>
         {leading}
@@ -155,6 +153,42 @@ export function SkeletonRow({
       </span>
       {menu ? <span className="size-4.5 shrink-0" /> : null}
     </li>
+  );
+}
+
+/**
+ * A list's tray still loading (owner's Figma, 8 Dec 2026): with `band`, a group's header card
+ * (the status icon, then its label's width), then the rows given.
+ */
+export function SkeletonTray({
+  band,
+  glyph = false,
+  className,
+  children,
+}: {
+  /** The header card's label width; none for a flat list. */
+  band?: number;
+  /** A status icon before the label. */
+  glyph?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div aria-hidden className={cn(LIST_TRAY, className)}>
+      {band ? (
+        <div className={LIST_BAND}>
+          <span className="flex items-center gap-0.5">
+            {glyph ? (
+              <span className="flex size-4 items-center justify-center">
+                <SkeletonMark size={14} round />
+              </span>
+            ) : null}
+            <SkeletonText className="text-type-body-small" width={band} />
+          </span>
+        </div>
+      ) : null}
+      <ul className={cn(LIST_ROWS, band && "pt-0.5")}>{children}</ul>
+    </div>
   );
 }
 

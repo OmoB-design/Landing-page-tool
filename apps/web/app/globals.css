@@ -442,6 +442,7 @@
   --radius-item: 12px; /* Figma Brands Details: briefing audience cards and list items */
   --radius-well: 14px; /* Figma template cards: the picture well's bottom corners; the published modal's rim */
   --radius-icon: 5px; /* Figma Create new page: the icon tile on option cards */
+  --radius-tray: 20px; /* the notification tray (Clearlook's panel, D154) */
 
   /* Layout (Figma: Size). Tailwind v4 only builds w-/h-/size- utilities from the --spacing-*
      namespace, so they live here (w-sidebar, h-topbar, h-header, h-row, h-nav-item …). Spacing
@@ -459,6 +460,7 @@
   --spacing-menu-workspace: 228px; /* Figma: Sidebar Account Option (w-menu-workspace); its ring-thin is outside */
   --spacing-menu-account: 270px; /* Figma: Sidebar Menu Option (w-menu-account) */
   --spacing-menu-header: 280px; /* Figma: Jobs, Notification (w-menu-header) */
+  --spacing-notifications: 420px; /* the notification tray (w-notifications; Clearlook's width, D154) */
   --spacing-pages: 1100px; /* Figma All Pages: the content column (max-w-pages) */
   --spacing-brands: 871px; /* Figma Brands: the column inside the 1100 px one (max-w-brands) */
   --spacing-settings: 544px; /* Settings pages: Quality's settings column (max-w-settings, D88) */
@@ -552,6 +554,31 @@
   @keyframes tooltip-in {
     from {
       transform: translateY(2px);
+      opacity: 0;
+    }
+  }
+  /* The notification tray (D154; Clearlook's, docs/reference/clearlook-study.md §9.3): it grows
+     from the bell in 220 ms from 97 %, 4 px up and a 4 px blur, and leaves in 120 ms to 98 %. Under
+     reduced motion it only fades. */
+  --animate-tray-in: tray-in 220ms var(--ease-out) both;
+  --animate-tray-out: tray-out 120ms var(--ease-out) both;
+  --animate-tray-fade-in: tray-fade 150ms var(--ease-out) both;
+  --animate-tray-fade-out: tray-fade 100ms var(--ease-out) reverse both;
+  @keyframes tray-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+      filter: blur(4px);
+    }
+  }
+  @keyframes tray-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+  @keyframes tray-fade {
+    from {
       opacity: 0;
     }
   }
@@ -1180,6 +1207,16 @@
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+/* The rows of a list in its tray (owner's Figma, 8 Dec 2026): each [data-row] draws its hairline
+   (divider-b-half), except the list's last row: a flat list's last item, a group's last row
+   without open copies, or the last copy of the group's last row. */
+@utility list-rows {
+  & > [data-row]:last-child,
+  & > li:last-child > [data-row]:last-child,
+  & > li:last-child > ul > li:last-child > [data-row] {
+    --tw-inset-shadow: 0 0 #0000;
+  }
 }
 
 /* A marker sliding to a new place and size (the Pages view line): 200 ms, ease-in-out for

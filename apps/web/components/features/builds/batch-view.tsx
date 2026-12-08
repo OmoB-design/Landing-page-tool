@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import { PAGE_ASIDE } from "@/components/app/page-aside";
-import { ListRow } from "@/components/app/grouped-list";
+import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
 import { PageHeader } from "@/components/app/page-header";
 import {
   CostLabel,
@@ -22,7 +22,14 @@ import {
   RelativeTime,
   ScoreChip,
   TestingBadge,
+  TitleDot,
 } from "@/components/app/row-meta";
+import {
+  SkeletonMark,
+  SkeletonRow,
+  SkeletonText,
+  SkeletonTray,
+} from "@/components/app/skeletons";
 import { toast } from "@/components/app/toaster";
 import { StatusGlyph } from "@/components/app/status-glyph";
 import { TypeGlyph } from "@/components/app/type-glyph";
@@ -175,7 +182,8 @@ export function BatchView({
             <BatchTop batch={data} ready={ready} />
             {toReview > 0 ? (
               // After an offer change or edits (B7.3b): the pages waiting, and the one action.
-              <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-foreground-01 py-2 pr-2 pl-3 text-type-caption-1">
+              // Figma (8 Dec 2026): 36 px, 10 px corners, 16 px in, 12 px above the list.
+              <div className="mb-1 flex h-9 items-center justify-between gap-3 rounded-lg bg-foreground-01 py-1 pr-1 pl-4 text-type-caption-1">
                 <span className="font-medium text-heading-02">
                   {toReview === 1
                     ? "1 page to review"
@@ -191,44 +199,46 @@ export function BatchView({
                 </Button>
               </div>
             ) : null}
-            <div className="flex h-9 items-center gap-1.5 divider-b-thin">
-              <span className="text-type-body-small font-medium text-heading-01">
-                Pages
-              </span>
-              <span className="rounded-xsm bg-foreground-02 px-1 text-type-caption-2 text-heading-05 tabular-nums">
-                {pages.length}
-              </span>
-            </div>
-            <ul aria-label="Pages in this batch" className="mt-3 flex flex-col">
-              {families(pages).map(({ page, copies }) => (
-                <BatchRow
-                  key={page.id}
-                  page={page}
-                  creator={page.created_by === me.id ? me.name : "A teammate"}
-                  onChanged={() => void batch.refetch()}
-                  copies={copies.length}
-                  brandId={data.brand_id}
-                >
-                  {copies.length > 0
-                    ? copies.map((copy, index) => (
-                        <BatchRow
-                          key={copy.id}
-                          page={copy}
-                          creator={
-                            copy.created_by === me.id ? me.name : "A teammate"
-                          }
-                          onChanged={() => void batch.refetch()}
-                          brandId={data.brand_id}
-                          branch={{
-                            first: index === 0,
-                            last: index === copies.length - 1,
-                          }}
-                        />
-                      ))
-                    : null}
-                </BatchRow>
-              ))}
-            </ul>
+            {/* The pages in a tray under a header card (Figma Pages/Batch, 8 Dec 2026). */}
+            <GroupedList
+              label="Pages"
+              foldSlot={families(pages).some(({ copies }) => copies.length > 0)}
+            >
+              <ListGroup
+                label="Pages"
+                count={pages.length}
+                rowsLabel="Pages in this batch"
+              >
+                {families(pages).map(({ page, copies }) => (
+                  <BatchRow
+                    key={page.id}
+                    page={page}
+                    creator={page.created_by === me.id ? me.name : "A teammate"}
+                    onChanged={() => void batch.refetch()}
+                    copies={copies.length}
+                    brandId={data.brand_id}
+                  >
+                    {copies.length > 0
+                      ? copies.map((copy, index) => (
+                          <BatchRow
+                            key={copy.id}
+                            page={copy}
+                            creator={
+                              copy.created_by === me.id ? me.name : "A teammate"
+                            }
+                            onChanged={() => void batch.refetch()}
+                            brandId={data.brand_id}
+                            branch={{
+                              first: index === 0,
+                              last: index === copies.length - 1,
+                            }}
+                          />
+                        ))
+                      : null}
+                  </BatchRow>
+                ))}
+              </ListGroup>
+            </GroupedList>
           </>
         )}
       </div>
@@ -346,27 +356,24 @@ function BatchTopSkeleton() {
         <span className="h-33 w-32.25 animate-pulse rounded-panel bg-foreground-02" />
         <span className="h-5 w-29 animate-pulse rounded-full bg-foreground-02" />
       </div>
-      <div className="h-9 divider-b-thin" />
-      <div className="mt-3">
-        <BatchRowsSkeleton />
-      </div>
+      <SkeletonTray band={40}>
+        {[192, 160, 176, 208].map((name) => (
+          <SkeletonRow
+            key={name}
+            leading={
+              <span className="flex w-23.75 shrink-0 items-center gap-1.5">
+                <SkeletonMark size={20} />
+                <SkeletonText className="text-type-body-small" width={44} />
+              </span>
+            }
+            name={name}
+            meta={[88, 72, 40, 36, 64]}
+            metaEnd={<SkeletonMark size={22} round />}
+            menu
+          />
+        ))}
+      </SkeletonTray>
     </div>
-  );
-}
-
-function BatchRowsSkeleton() {
-  return (
-    <ul aria-hidden className="flex flex-col">
-      {[0, 1, 2, 3].map((i) => (
-        <li
-          key={i}
-          className="flex h-12 items-center gap-3 px-4 divider-b-thin"
-        >
-          <span className="h-3.5 w-20 animate-pulse rounded-sm bg-foreground-02" />
-          <span className="h-3.5 w-48 animate-pulse rounded-sm bg-foreground-02" />
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -460,7 +467,8 @@ function BatchRow({
         ) : copies > 0 ? (
           <>
             {page.template_name}
-            <span className="ml-2 text-type-caption-1 font-normal text-sub-text tabular-nums">
+            <span className="text-type-caption-1 font-normal text-sub-text tabular-nums">
+              <TitleDot />
               {copies === 1 ? "1 copy" : `${copies} copies`}
             </span>
           </>
@@ -481,7 +489,7 @@ function BatchRow({
       leading={
         <span className="flex w-23.75 shrink-0 items-center gap-1.5">
           <TypeGlyph type={page.template_type} size="md" />
-          <span className="text-type-body-small font-medium text-heading-01">
+          <span className="text-type-body-small text-heading-04">
             {page.key}
           </span>
         </span>

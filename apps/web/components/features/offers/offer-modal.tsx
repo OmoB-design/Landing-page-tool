@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { OfferIcon } from "@/components/ui/icons";
+import { type Icon as IconComponent, OfferIcon } from "@/components/ui/icons";
 import {
   FRAME_CLOSE,
   ModalCard,
@@ -55,7 +55,7 @@ export function OfferCard({
   children,
 }: {
   /** The header's tile (the offer's tag; Approve and publish all's upload arrow). */
-  icon?: typeof OfferIcon;
+  icon?: IconComponent;
   title: string;
   description: string;
   error?: string | null;

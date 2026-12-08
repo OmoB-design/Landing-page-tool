@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { noteNavClick, useNavPath } from "./pending-nav";
 import { railIndex } from "./rail";
 import { lastAppPage } from "./remember-path";
-import { RailTooltip } from "./sidebar-parts";
+import { NAV_ICON, NAV_ROW, NavPill, RailTooltip } from "./sidebar-parts";
 import { WithPathname } from "./with-pathname";
 
 type SettingsItem = {
@@ -184,15 +184,17 @@ function SettingsRow({
         aria-current={active ? "page" : undefined}
         style={railIndex(index)}
         className={cn(
-          ROW,
-          "text-heading-04 hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring",
-          active && "bg-foreground-02 text-heading-03",
+          NAV_ROW,
+          "px-1.5",
+          active ? "text-heading-03" : "text-heading-04 hover:bg-foreground-02",
         )}
       >
+        {/* Its own pill: going into Settings swaps the sidebar rather than moving the row. */}
+        {active ? <NavPill id="settings-nav-pill" /> : null}
         <ItemIcon
           aria-hidden
           className={cn(
-            "size-4 shrink-0",
+            NAV_ICON,
             active ? "text-icon-nav-active" : "text-icon-system",
           )}
         />
