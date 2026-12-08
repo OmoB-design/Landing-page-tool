@@ -683,6 +683,30 @@
       transform: translateY(4px);
     }
   }
+  /* Analytics' charts (D159; Clearlook study §2.4, §9.14, §9.15). A bar rises from a third of its
+     height at the baseline (`tick-in`, 450 ms, left to right 8 ms apart); a day of the activity
+     grid grows from 40 % (`cell-in`, 450 ms, sweeping from the top left); a funnel's track and bar
+     rise from the baseline (`rise`, 600 ms). Delays are set inline; reduced motion turns them off. */
+  --animate-tick-in: tick-in 450ms var(--ease-house) both;
+  --animate-cell-in: cell-in 450ms var(--ease-house) both;
+  --animate-rise: rise 600ms var(--ease-house) both;
+  @keyframes tick-in {
+    from {
+      opacity: 0;
+      transform: scaleY(0.3);
+    }
+  }
+  @keyframes cell-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
   /* Figma Home card drawings: the window peeking in from the right, and the framed windows. */
   --shadow-illustration-float:
     -5px 0 24.5px 0 rgb(0 0 0 / 0.3), 0 1px 5px 0 rgb(61 59 53 / 0.05),
@@ -1661,6 +1685,28 @@
       var(--cols, 5),
       minmax(0, 158fr)
     );
+}
+
+/* A dotted rule (Clearlook's KPI baselines and chart grid, D159): round 1.5 px dots 6 px apart in
+   Heading-01 at 16 %, drawn as a background so it costs no border. Give it a height of 2 px. */
+@utility rule-dotted {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-heading-01) 16%, transparent) 0.75px,
+    transparent 1px
+  );
+  background-size: 6px 2px;
+  background-repeat: repeat-x;
+  background-position: left center;
+}
+
+/* Diagonal hatching over a filled bar (Clearlook's funnel, D159): thin light stripes at 135°. */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--base-white) 24%, transparent) 0 1.5px,
+    transparent 1.5px 6px
+  );
 }
 
 /* A page's regions arriving once its data is ready (Clearlook's entrance, D157): each child rises

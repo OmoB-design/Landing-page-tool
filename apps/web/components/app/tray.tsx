@@ -45,7 +45,7 @@ export function Tray({
         </h2>
         {action}
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-1 flex-col gap-1">
         <div
           className={cn(
             "overflow-hidden rounded-lg bg-surface-primary shadow-panel ring-half ring-stroke-strong",
