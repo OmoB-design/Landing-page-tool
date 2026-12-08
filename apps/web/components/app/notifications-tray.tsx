@@ -2,6 +2,7 @@
 
 import { formatDistanceToNowStrict } from "date-fns";
 import {
+  AnimatePresence,
   LayoutGroup,
   motion,
   useAnimate,
@@ -11,6 +12,7 @@ import Link from "next/link";
 import {
   type ComponentType,
   type KeyboardEvent,
+  type Ref,
   type SVGProps,
   useId,
   useRef,
@@ -33,9 +35,16 @@ import {
   type NotificationTab,
   onTab,
 } from "@/lib/notifications/groups";
+import {
+  EASE_HOUSE,
+  EASE_IN_OUT,
+  EASE_OUT,
+  SPRING_INDICATOR,
+} from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/lib/validators/jobs";
 
+import { AutoHeight } from "./auto-height";
 import { PopoverScroll } from "./header-popover";
 import { SkeletonMark, SkeletonText } from "./skeletons";
 
@@ -44,11 +53,12 @@ import { SkeletonMark, SkeletonText } from "./skeletons";
 // group of notifications, rows that open what they're about, and Archive on each row.
 
 /**
- * The tray: 420 px on Surface-Modal, 20 px corners, the float shadow and hairline (Clearlook's
- * panel in Lander's tokens, D154).
+ * The tray: 420 px on Surface-Modal, 20 px corners (Clearlook's panel in Lander's tokens, D154),
+ * edged like the sidebar's current page (owner, 2026-12-08): a 0.9 px Stroke-Strong stroke and
+ * the panel shadow, over the float shadow that lifts it off the page (`shadow-tray`, D158).
  */
 export const TRAY_SHELL =
-  "flex w-notifications max-w-full flex-col overflow-hidden rounded-tray bg-surface-modal text-type-caption-1 shadow-float edge-hairline";
+  "flex w-notifications max-w-full flex-col overflow-hidden rounded-tray bg-surface-modal text-type-caption-1 shadow-tray ring-card ring-stroke-strong";
 
 const GROUPS: Record<
   NotificationGroup,
@@ -71,9 +81,20 @@ const EMPTY: Record<NotificationTab, string> = {
   archived: "Nothing archived",
 };
 
-// Emil: ease-out for things leaving, ease-in-out for rows closing up on screen.
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
+/** A state of the list (loading, empty, the rows) coming in, and the one before it leaving. */
+const SWAP = {
+  initial: { opacity: 0, filter: "blur(3px)" },
+  animate: {
+    opacity: 1,
+    filter: "blur(0px)",
+    transition: { duration: 0.2, ease: EASE_HOUSE },
+  },
+  exit: {
+    opacity: 0,
+    filter: "blur(4px)",
+    transition: { duration: 0.12, ease: EASE_OUT },
+  },
+} as const;
 
 export type NotificationsPanelProps = {
   /** Undefined while loading. */
@@ -201,7 +222,7 @@ export function NotificationsPanel({
                     <motion.span
                       layoutId="notifications-tab"
                       aria-hidden
-                      transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+                      transition={SPRING_INDICATOR}
                       className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-heading-01"
                     />
                   ) : null}
@@ -210,42 +231,60 @@ export function NotificationsPanel({
             );
           })}
         </div>
+        {/* Moving between tabs (Clearlook's tray, owner 2026-12-08): rows the two tabs share glide
+            to their new places, the others blur away as the new ones rise in, and the tray's
+            height eases to the new list. */}
         <div
           role="tabpanel"
           id={`${groupId}-panel`}
           aria-labelledby={`${groupId}-${tab}`}
           className="flex min-h-0 flex-col"
         >
-          {notifications === undefined ? (
-            <NotificationsSkeleton />
-          ) : visible.length === 0 ? (
-            <p className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05">
-              {EMPTY[tab]}
-            </p>
-          ) : (
-            <PopoverScroll className="max-h-110">
-              <ul role="list" className="flex flex-col">
-                {visible.map((note) => (
-                  <NotificationRow
-                    key={note.id}
-                    note={note}
-                    onOpen={() => onOpen(note)}
-                    onLeave={async (archived, play) => {
-                      setLeaving((ids) => new Set(ids).add(note.id));
-                      onArchive([note.id], archived);
-                      await play();
-                      onSettle([note.id], archived);
-                      setLeaving((ids) => {
-                        const next = new Set(ids);
-                        next.delete(note.id);
-                        return next;
-                      });
-                    }}
-                  />
-                ))}
-              </ul>
-            </PopoverScroll>
-          )}
+          <AutoHeight className="min-h-0">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {notifications === undefined ? (
+                <motion.div key="loading" {...SWAP}>
+                  <NotificationsSkeleton />
+                </motion.div>
+              ) : visible.length === 0 ? (
+                <motion.p
+                  key={`empty-${tab}`}
+                  {...SWAP}
+                  className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05"
+                >
+                  {EMPTY[tab]}
+                </motion.p>
+              ) : (
+                <motion.div key="list" {...SWAP}>
+                  <PopoverScroll className="max-h-110">
+                    <ul role="list" className="relative flex flex-col">
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {visible.map((note, index) => (
+                          <NotificationRow
+                            key={note.id}
+                            note={note}
+                            index={index}
+                            onOpen={() => onOpen(note)}
+                            onLeave={async (archived, play) => {
+                              setLeaving((ids) => new Set(ids).add(note.id));
+                              onArchive([note.id], archived);
+                              await play();
+                              onSettle([note.id], archived);
+                              setLeaving((ids) => {
+                                const next = new Set(ids);
+                                next.delete(note.id);
+                                return next;
+                              });
+                            }}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                  </PopoverScroll>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </AutoHeight>
         </div>
       </div>
     </LayoutGroup>
@@ -256,18 +295,27 @@ export function NotificationsPanel({
  * One notification: a blue dot while unread, its group's icon in a tile (a red cross on it when
  * the job failed), the title, what it was about, the error if any, then when and its group. The
  * whole row opens what it's about; Archive fades in on hover (150 ms). Archiving slides the row
- * 24 px right as it fades (200 ms), holds the gap 400 ms, then the rows below close up.
+ * 24 px right as it fades (200 ms), holds the gap 400 ms, then the rows below close up. Moving
+ * between tabs, a row that stays glides to its new place (a spring with no bounce), one that
+ * arrives rises 6 px out of a blur (240 ms, 25 ms after the row above), one that goes blurs away
+ * (120 ms).
  */
 function NotificationRow({
+  ref,
   note,
+  index,
   onOpen,
   onLeave,
 }: {
+  /** AnimatePresence's popLayout measures the leaving row through it. */
+  ref?: Ref<HTMLLIElement>;
   note: Notification;
+  index: number;
   onOpen: () => void;
   onLeave: (archived: boolean, play: () => Promise<void>) => Promise<void>;
 }) {
   const [scope, animate] = useAnimate<HTMLLIElement>();
+  const body = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
   const group = GROUPS[note.group];
@@ -279,26 +327,29 @@ function NotificationRow({
     addSuffix: true,
   });
 
+  // The slide and fade play on the row's content, the closing up on the row itself, so they
+  // never meet the row's own glide between tabs.
   async function play() {
     const row = scope.current;
-    if (!row) return;
+    const content = body.current;
+    if (!row || !content) return;
     if (reduced) {
-      await animate(row, { opacity: 0 }, { duration: 0.15, ease: EASE_OUT });
       await animate(
-        row,
-        { height: 0, paddingTop: 0, paddingBottom: 0 },
-        { duration: 0 },
+        content,
+        { opacity: 0 },
+        { duration: 0.15, ease: EASE_OUT },
       );
+      await animate(row, { height: 0 }, { duration: 0 });
       return;
     }
     await animate(
-      row,
+      content,
       { x: 24, opacity: 0 },
       { duration: 0.2, ease: EASE_OUT },
     );
     await animate(
       row,
-      { height: 0, paddingTop: 0, paddingBottom: 0 },
+      { height: 0 },
       { duration: 0.22, delay: 0.4, ease: EASE_IN_OUT },
     );
   }
@@ -312,91 +363,118 @@ function NotificationRow({
   const stretch = "outline-none after:absolute after:inset-0";
 
   return (
-    <li
-      ref={scope}
-      className="group/note relative flex gap-2.5 overflow-hidden py-3 pr-11 pl-4 not-last:divider-b-half hover:bg-foreground-01 has-focus-visible:bg-foreground-01 dark:hover:bg-foreground-02 dark:has-focus-visible:bg-foreground-02"
+    <motion.li
+      ref={(node: HTMLLIElement | null) => {
+        Object.assign(scope, { current: node });
+        if (typeof ref === "function") ref(node);
+        else if (ref) Object.assign(ref, { current: node });
+      }}
+      layout="position"
+      initial={{ opacity: 0, y: 6, filter: "blur(3px)" }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        filter: "blur(0px)",
+        transition: {
+          duration: 0.24,
+          ease: EASE_HOUSE,
+          delay: Math.min(index, 8) * 0.025,
+        },
+      }}
+      exit={{
+        opacity: 0,
+        filter: "blur(4px)",
+        transition: { duration: 0.12, ease: EASE_OUT },
+      }}
+      transition={{ layout: SPRING_INDICATOR }}
+      className="relative overflow-hidden not-last:divider-b-half"
     >
-      {unread ? (
-        <span
-          aria-hidden
-          className="absolute top-5.25 left-1.5 size-1.5 rounded-full bg-spot-500-blue"
-        />
-      ) : null}
-      <span className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground-01 text-heading-02 group-hover/note:bg-surface-modal dark:bg-foreground-02 dark:text-icon-system">
-        <GroupIcon aria-hidden className="size-3.5" />
-        {failed ? (
-          <span className="absolute -right-1 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-surface-modal">
-            <StatusFailedIcon
-              aria-hidden
-              className="size-3 text-spot-500-red"
-            />
-          </span>
-        ) : null}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {note.href ? (
-          <Link
-            href={note.href}
-            onClick={onOpen}
-            className={cn(
-              "text-type-caption-1 font-medium text-heading-01",
-              stretch,
-            )}
-          >
-            {content}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={onOpen}
-            className={cn(
-              "text-left text-type-caption-1 font-medium text-heading-01",
-              stretch,
-            )}
-          >
-            {content}
-          </button>
-        )}
-        {note.subject ? (
-          <span className="truncate text-type-caption-1 text-heading-03">
-            {note.subject}
-          </span>
-        ) : null}
-        {note.body ? (
-          <span
-            className={cn(
-              "line-clamp-2 text-type-caption-1",
-              failed ? "text-text-danger" : "text-heading-05",
-            )}
-          >
-            {note.body}
-          </span>
-        ) : null}
-        <span className="text-type-caption-2 text-heading-05">
-          <time dateTime={note.created_at}>{time}</time>
-          {group.label ? ` · ${group.label}` : ""}
-        </span>
-      </span>
-      <button
-        type="button"
-        disabled={busy}
-        aria-label={
-          archived ? `Move to inbox: ${note.title}` : `Archive: ${note.title}`
-        }
-        title={archived ? "Move to inbox" : "Archive"}
-        onClick={() => {
-          setBusy(true);
-          void onLeave(!archived, play);
-        }}
-        className="absolute top-2.5 right-3 z-10 flex size-6 items-center justify-center rounded-sm text-icon-system opacity-0 transition-opacity duration-150 ease-out outline-none group-hover/note:opacity-100 hover:bg-foreground-02 hover:text-heading-01 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:hover:bg-foreground-03 pointer-coarse:opacity-100"
+      <div
+        ref={body}
+        className="group/note relative flex gap-2.5 py-3 pr-11 pl-4 hover:bg-foreground-01 has-focus-visible:bg-foreground-01 dark:hover:bg-foreground-02 dark:has-focus-visible:bg-foreground-02"
       >
-        {archived ? (
-          <UnarchiveIcon aria-hidden className="size-3.5" />
-        ) : (
-          <ArchiveIcon aria-hidden className="size-3.5" />
-        )}
-      </button>
-    </li>
+        {unread ? (
+          <span
+            aria-hidden
+            className="absolute top-5.25 left-1.5 size-1.5 rounded-full bg-spot-500-blue"
+          />
+        ) : null}
+        <span className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground-01 text-heading-02 group-hover/note:bg-surface-modal dark:bg-foreground-02 dark:text-icon-system">
+          <GroupIcon aria-hidden className="size-3.5" />
+          {failed ? (
+            <span className="absolute -right-1 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-surface-modal">
+              <StatusFailedIcon
+                aria-hidden
+                className="size-3 text-spot-500-red"
+              />
+            </span>
+          ) : null}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {note.href ? (
+            <Link
+              href={note.href}
+              onClick={onOpen}
+              className={cn(
+                "text-type-caption-1 font-medium text-heading-01",
+                stretch,
+              )}
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpen}
+              className={cn(
+                "text-left text-type-caption-1 font-medium text-heading-01",
+                stretch,
+              )}
+            >
+              {content}
+            </button>
+          )}
+          {note.subject ? (
+            <span className="truncate text-type-caption-1 text-heading-03">
+              {note.subject}
+            </span>
+          ) : null}
+          {note.body ? (
+            <span
+              className={cn(
+                "line-clamp-2 text-type-caption-1",
+                failed ? "text-text-danger" : "text-heading-05",
+              )}
+            >
+              {note.body}
+            </span>
+          ) : null}
+          <span className="text-type-caption-2 text-heading-05">
+            <time dateTime={note.created_at}>{time}</time>
+            {group.label ? ` · ${group.label}` : ""}
+          </span>
+        </span>
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={
+            archived ? `Move to inbox: ${note.title}` : `Archive: ${note.title}`
+          }
+          title={archived ? "Move to inbox" : "Archive"}
+          onClick={() => {
+            setBusy(true);
+            void onLeave(!archived, play);
+          }}
+          className="absolute top-2.5 right-3 z-10 flex size-6 items-center justify-center rounded-sm text-icon-system opacity-0 transition-opacity duration-150 ease-out outline-none group-hover/note:opacity-100 hover:bg-foreground-02 hover:text-heading-01 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:hover:bg-foreground-03 pointer-coarse:opacity-100"
+        >
+          {archived ? (
+            <UnarchiveIcon aria-hidden className="size-3.5" />
+          ) : (
+            <ArchiveIcon aria-hidden className="size-3.5" />
+          )}
+        </button>
+      </div>
+    </motion.li>
   );
 }
 

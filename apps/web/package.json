@@ -23,6 +23,7 @@
     "cn": "^0.4.0",
     "date-fns": "^4.4.0",
     "dialkit": "2.0.2",
+    "liveline": "0.0.7",
     "lucide-react": "^1.53.0",
     "motion": "12.23.24",
     "next": "16.4.6",

@@ -28,7 +28,7 @@ import { NotificationsPanel, TRAY_SHELL } from "./notifications-tray";
 /** The tray in its popover: grows from the bell, never taller or wider than the window allows. */
 const TRAY = cn(
   TRAY_SHELL,
-  "max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) gap-0 p-0 ring-0 data-open:animate-tray-in data-closed:animate-tray-out motion-reduce:data-open:animate-tray-fade-in motion-reduce:data-closed:animate-tray-fade-out",
+  "max-h-(--radix-popover-content-available-height) max-w-(--radix-popover-content-available-width) gap-0 p-0 data-open:animate-tray-in data-closed:animate-tray-out motion-reduce:data-open:animate-tray-fade-in motion-reduce:data-closed:animate-tray-fade-out",
 );
 
 /**

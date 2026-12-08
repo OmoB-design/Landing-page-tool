@@ -79,7 +79,7 @@ function SelectContent({
         data-slot="select-content"
         data-align-trigger={placed === "item-aligned"}
         className={cn(
-          "relative z-50 max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto duration-150 ease-out data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-100 data-closed:fade-out-0 data-closed:zoom-out-95",
+          "relative z-50 max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto duration-150 ease-out data-[align-trigger=true]:animate-none data-open:animate-menu-in motion-reduce:data-open:animate-reveal-fade data-closed:animate-menu-out motion-reduce:data-closed:animate-tray-fade-out",
           placed === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           menu

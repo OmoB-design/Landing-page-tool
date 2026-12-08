@@ -5,6 +5,7 @@ import { getOrgBrands } from "@/lib/brands/queries";
 import { getSetupProgress } from "@/lib/onboarding/setup";
 
 import { JobToasts } from "./job-toasts";
+import { NavIndicator } from "./nav-indicator";
 import { BrandNavMark } from "./mark";
 import { OrgSwitcher } from "./org-switcher";
 import { railIndex } from "./rail";
@@ -130,8 +131,10 @@ function SidebarFrame({
           // Only up and down: the headings keep their width in the rail (D97), and an
           // overflow-y scroller scrolls sideways too, which showed a bar where scroll bars
           // always show (macOS with a mouse, or "Show scroll bars: Always").
-          className="flex min-h-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-2"
+          className="relative flex min-h-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-2"
         >
+          {/* The current page's card, sliding behind the rows (D158). */}
+          <NavIndicator />
           <NavItem href="/home" icon="home" label="Home" index={1} />
           <NavItem
             href="/pages/new"

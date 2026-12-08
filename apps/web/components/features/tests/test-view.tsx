@@ -2,39 +2,52 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNowStrict } from "date-fns";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  type ReactNode,
+  type ComponentProps,
+  type CSSProperties,
   useEffect,
   useEffectEvent,
+  useId,
   useRef,
   useState,
 } from "react";
 import { z } from "zod";
 
+import { CountUp } from "@/components/app/count-up";
 import { JobSteps } from "@/components/app/job-steps";
+import { LIST_BAND, LIST_TRAY } from "@/components/app/list-classes";
 import { PageBody } from "@/components/app/page-body";
 import { PageHeader } from "@/components/app/page-header";
-import { SkeletonText } from "@/components/app/skeletons";
+import { SegmentedControl } from "@/components/app/segmented-control";
+import {
+  SkeletonButton,
+  SkeletonMark,
+  SkeletonStatus,
+  SkeletonText,
+} from "@/components/app/skeletons";
 import { toast } from "@/components/app/toaster";
+import {
+  SHEET_HEAD,
+  SHEET_ROW,
+  SHEET_SCROLL,
+  SHEET_TABLE,
+  Tray,
+} from "@/components/app/tray";
 import { Button } from "@/components/ui/button";
 import {
+  CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
   SplitTestIcon,
 } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { MorphText } from "@/components/ui/text-morph";
 import { apiFetch } from "@/lib/api/client";
 import type { StepDefinition } from "@/lib/jobs/steps";
+import { LOADER_DELAY_MS, STILL_WORKING_MS } from "@/lib/motion";
 import { useFollowedJob } from "@/lib/queries/jobs";
 import { verdictLine, versionLetter } from "@/lib/tests/verdict";
 import { cn } from "@/lib/utils";
@@ -93,6 +106,13 @@ const chance = (version: SplitVersion) =>
   version.chance_best === null
     ? "—"
     : `${Math.round(version.chance_best * 100)}%`;
+
+const whole = (value: number) => Math.round(value).toLocaleString();
+const percent1 = (value: number) => `${value.toFixed(1)}%`;
+const percent0 = (value: number) => `${Math.round(value)}%`;
+
+/** A sheet table's column count (`grid-sheet` reads it). */
+const cols = (count: number) => ({ "--cols": count }) as CSSProperties;
 
 /**
  * A split test (B8.1a, D151; B8.1b, D152): who's ahead (one line), its link (to copy into
@@ -155,7 +175,7 @@ export function TestView({ testId }: { testId: string }) {
     return (
       <>
         <PageHeader title="Split test" crumb={TESTS} />
-        <PageBody width="lg">
+        <PageBody width="pages">
           <p className="text-type-body-small text-heading-05">
             {query.error.message}
           </p>
@@ -177,9 +197,9 @@ export function TestView({ testId }: { testId: string }) {
               variant="outline"
               size="compact"
               onClick={() => setEnding(true)}
-              className="h-7 px-2.5 text-type-caption-1"
+              className="px-3"
             >
-              End test…
+              End test
             </Button>
           ) : test.status === "failed" ? (
             <span className="flex items-center gap-1.5">
@@ -188,7 +208,7 @@ export function TestView({ testId }: { testId: string }) {
                 size="compact"
                 disabled={busy}
                 onClick={() => void remove()}
-                className="h-7 px-2.5 text-type-caption-1"
+                className="px-3"
               >
                 Delete
               </Button>
@@ -196,7 +216,7 @@ export function TestView({ testId }: { testId: string }) {
                 size="compact"
                 disabled={busy}
                 onClick={() => void retry()}
-                className="h-7 px-2.5 text-type-caption-1"
+                className="px-3"
               >
                 {busy ? <Spinner className="size-3.5" /> : null}
                 Try again
@@ -205,7 +225,7 @@ export function TestView({ testId }: { testId: string }) {
           ) : null
         }
       />
-      <PageBody width="lg">
+      <PageBody width="pages" className="reveal-children gap-6.25">
         <ResultSection test={test} />
         <LinkSection test={test} job={followed.job ?? null} />
         <VersionsSection test={test} />
@@ -245,19 +265,12 @@ function StatusPill({ status }: { status: SplitStatus }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-type-body-small font-medium text-heading-01">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** Who's ahead (D152), or how it ended. */
+/**
+ * Who's ahead (D152), or how it ended: a list tray with the Result band (owner's Figma,
+ * Tests/Running - winning 1109:26059), the line in 14 px and what it's judged on under it.
+ */
 function ResultSection({ test }: { test: SplitTestState }) {
+  const id = useId();
   const winner = test.versions.find((v) => v.letter === test.winner_letter);
   const line =
     test.status === "running"
@@ -267,17 +280,27 @@ function ResultSection({ test }: { test: SplitTestState }) {
         : null;
   if (!line) return null;
   return (
-    <Section title="Result">
-      <p className="text-type-body-small font-medium text-heading-01">{line}</p>
-      {test.status === "running" ? (
-        <p className="text-type-caption-1 text-heading-05">
-          {basisLine(test)} Chance to win: how likely each page is to get the
-          most{" "}
-          {test.verdict.basis === "purchases" ? "purchases" : "store clicks"},
-          given the visitors so far.
+    <section
+      aria-labelledby={id}
+      className={cn(LIST_TRAY, "flex flex-col gap-2")}
+    >
+      <h2 id={id} className={LIST_BAND}>
+        Result
+      </h2>
+      <div className="flex flex-col gap-2 px-4 pt-0.5">
+        <p className="text-type-body-large leading-5 font-medium text-heading-01">
+          {line}
         </p>
-      ) : null}
-    </Section>
+        {test.status === "running" ? (
+          <p className="text-type-caption-1 text-heading-05">
+            {basisLine(test)} Chance to win: how likely each page is to get the
+            most{" "}
+            {test.verdict.basis === "purchases" ? "purchases" : "store clicks"},
+            given the visitors so far.
+          </p>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
@@ -292,37 +315,30 @@ function basisLine(test: SplitTestState): string {
 }
 
 function DaysSection({ test }: { test: SplitTestState }) {
+  const id = useId();
   const [metric, setMetric] = useState<Metric>("rate");
+  const options: { id: Metric; label: string }[] = [
+    { id: "rate", label: "Click rate" },
+    { id: "visitors", label: "Visitors" },
+    ...(test.purchases.counting
+      ? [{ id: "orders" as const, label: "Orders" }]
+      : []),
+  ];
   return (
-    <section className="flex flex-col gap-2">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-type-body-small font-medium text-heading-01">
+        <h2
+          id={id}
+          className="text-type-body-small font-medium text-heading-01"
+        >
           By day
         </h2>
-        <div role="group" aria-label="Show" className="flex items-center gap-1">
-          {(
-            [
-              ["rate", "Click rate"],
-              ["visitors", "Visitors"],
-              ...(test.purchases.counting ? [["orders", "Orders"]] : []),
-            ] as [Metric, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={metric === id}
-              onClick={() => setMetric(id)}
-              className={cn(
-                "flex h-7 items-center rounded-sm px-2.5 text-type-caption-1 outline-none hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring",
-                metric === id
-                  ? "bg-foreground-02 font-medium text-heading-01"
-                  : "text-sub-text",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Show"
+          options={options}
+          value={metric}
+          onChange={setMetric}
+        />
       </div>
       <DailyChart days={test.days} versions={test.versions} metric={metric} />
     </section>
@@ -398,109 +414,118 @@ function PurchasesSection({
     () => checkOnOpen(),
     [],
   );
+  const checkedLine = purchases.checked_at
+    ? `Checked ${formatDistanceToNowStrict(new Date(purchases.checked_at), { addSuffix: true })}`
+    : null;
   return (
-    <Section title="Purchases">
+    <Tray
+      title="Purchases"
+      action={
+        !noStore ? (
+          <span className="flex shrink-0 items-center gap-2 text-type-caption-1 text-sub-text">
+            {checkedLine}
+            <SheetButton disabled={checking.running} onClick={check}>
+              {checking.running ? <Spinner className="size-3" /> : null}
+              Check now
+            </SheetButton>
+          </span>
+        ) : null
+      }
+      note={
+        purchases.counting || error ? (
+          <>
+            {purchases.counting && purchases.pending > 0 ? (
+              <p>
+                {purchases.pending} recent{" "}
+                {purchases.pending === 1 ? "order is" : "orders are"} waiting
+                for Shopify to trace the visit (up to 2 days).
+              </p>
+            ) : null}
+            {purchases.counting && purchases.reason ? (
+              <p>{purchases.reason}</p>
+            ) : null}
+            {purchases.counting ? (
+              <p>
+                An order counts when Shopify traces its visit to this test’s
+                link. Visitors who declined tracking can’t be traced.
+              </p>
+            ) : null}
+            {error ? (
+              <p role="alert" className="font-medium text-text-danger">
+                {error}
+              </p>
+            ) : null}
+          </>
+        ) : null
+      }
+    >
       {purchases.counting ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-1/4">Page</TableHead>
-              <TableHead className="text-right whitespace-nowrap">
-                Orders
-              </TableHead>
-              <TableHead className="text-right whitespace-nowrap">
-                Revenue
-              </TableHead>
-              <TableHead className="text-right whitespace-nowrap">
-                Conversion
-              </TableHead>
-              <TableHead className="text-right whitespace-nowrap">
-                Per visitor
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className={SHEET_SCROLL}>
+          <div role="table" aria-label="Purchases" className={SHEET_TABLE}>
+            <div role="row" className={SHEET_HEAD} style={cols(4)}>
+              <span role="columnheader">Page</span>
+              <span role="columnheader">Orders</span>
+              <span role="columnheader">Revenue</span>
+              <span role="columnheader">Conversion</span>
+              <span role="columnheader">Per visitor</span>
+            </div>
             {test.versions.map((v) => (
-              <TableRow key={v.letter}>
-                <TableCell>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-03 text-type-caption-1 font-medium text-heading-02">
-                      {letter(v.letter)}
-                    </span>
-                    <span className="shrink-0 font-medium">{v.key}</span>
+              <div
+                key={v.letter}
+                role="row"
+                className={SHEET_ROW}
+                style={cols(4)}
+              >
+                <span
+                  role="rowheader"
+                  className="flex min-w-0 items-center gap-2 pr-4 normal-nums"
+                >
+                  <LetterChip letter={v.letter} />
+                  <span className="truncate text-type-body-small leading-5 font-medium text-heading-01">
+                    {v.key}
                   </span>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {v.orders.toLocaleString()}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {money(v.revenue)}
-                </TableCell>
-                <TableCell className="text-right font-medium tabular-nums">
-                  {v.visitors > 0
-                    ? `${((v.orders / v.visitors) * 100).toFixed(1)}%`
-                    : "—"}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {v.visitors > 0 ? money(v.revenue / v.visitors) : "—"}
-                </TableCell>
-              </TableRow>
+                </span>
+                <span role="cell">
+                  <CountUp value={v.orders} format={whole} />
+                </span>
+                <span role="cell">
+                  <CountUp value={v.revenue} format={money} />
+                </span>
+                <span role="cell">
+                  {v.visitors > 0 ? (
+                    <CountUp
+                      value={(v.orders / v.visitors) * 100}
+                      format={percent1}
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </span>
+                <span role="cell">
+                  {v.visitors > 0 ? (
+                    <CountUp value={v.revenue / v.visitors} format={money} />
+                  ) : (
+                    "—"
+                  )}
+                </span>
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+        </div>
       ) : (
-        <p className="text-type-body-small text-heading-02">
-          {purchases.reason ?? "Purchases aren’t counted for this test."}
-        </p>
+        // Figma 1117:27010: why purchases aren't counted, centred, and the way to fix it.
+        <div className="flex flex-col items-center gap-4 px-6 py-7.25 text-center">
+          <p className="text-type-body-small text-heading-02">
+            {purchases.reason ?? "Purchases aren’t counted for this test."}
+          </p>
+          {noStore ? (
+            <Button asChild variant="outline" size="compact" className="px-3">
+              <Link href="/settings/connections">Connect</Link>
+            </Button>
+          ) : null}
+        </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-type-caption-1 text-heading-05">
-        {purchases.checked_at ? (
-          <span>
-            Checked{" "}
-            {formatDistanceToNowStrict(new Date(purchases.checked_at), {
-              addSuffix: true,
-            })}
-            .
-          </span>
-        ) : null}
-        {purchases.counting && purchases.pending > 0 ? (
-          <span>
-            {purchases.pending} recent{" "}
-            {purchases.pending === 1 ? "order is" : "orders are"} waiting for
-            Shopify to trace the visit (up to 2 days).
-          </span>
-        ) : null}
-        {purchases.counting && purchases.reason ? (
-          <span>{purchases.reason}</span>
-        ) : null}
-        {!noStore ? (
-          <Button
-            variant="ghost"
-            size="compact"
-            disabled={checking.running}
-            onClick={check}
-            className="h-6 px-1.5 text-type-caption-1"
-          >
-            {checking.running ? <Spinner className="size-3" /> : null}
-            Check now
-          </Button>
-        ) : null}
-      </div>
-      {error ? (
-        <p
-          role="alert"
-          className="text-type-caption-1 font-medium text-text-danger"
-        >
-          {error}
-        </p>
-      ) : null}
-      {purchases.counting ? (
-        <p className="text-type-caption-1 text-heading-05">
-          An order counts when Shopify traces its visit to this test’s link.
-          Visitors who declined tracking can’t be traced.
-        </p>
-      ) : null}
-    </Section>
+    </Tray>
   );
 }
 
@@ -514,7 +539,7 @@ function LinkSection({
   const winner = test.versions.find((v) => v.letter === test.winner_letter);
   if (test.status === "starting" || test.status === "ending") {
     return (
-      <Section title="Test link">
+      <Tray title="Test link" sheetClassName="bg-brief-row p-3">
         <JobSteps
           title={
             test.status === "starting"
@@ -525,167 +550,250 @@ function LinkSection({
           job={job}
           className="max-w-xl"
         />
-      </Section>
+      </Tray>
     );
   }
   if (test.status === "failed") {
     return (
-      <Section title="Test link">
+      <Tray
+        title="Test link"
+        sheetClassName="bg-brief-row px-3 py-2.5"
+        note={<p>Nothing changed on the site.</p>}
+      >
         <p
           role="alert"
           className="text-type-body-small font-medium text-text-danger"
         >
           {test.error ?? "The test didn’t start."}
         </p>
-        <p className="text-type-caption-1 text-heading-05">
-          Nothing changed on the site.
-        </p>
-      </Section>
+      </Tray>
     );
   }
   return (
-    <Section title="Test link">
-      <div className="flex items-center gap-2 rounded-md bg-surface-primary px-3 py-2 ring-thin ring-stroke">
-        <SplitTestIcon aria-hidden className="size-4 shrink-0 text-sub-text" />
+    <Tray
+      title="Test link"
+      note={
+        test.status === "running" ? (
+          <>
+            <p>
+              Use it in your ads. Each visitor sees one version and keeps it.
+              Running since{" "}
+              {test.started_at
+                ? format(new Date(test.started_at), "d MMM, HH:mm")
+                : "now"}
+              .
+            </p>
+            {test.error ? (
+              <p role="alert" className="font-medium text-text-danger">
+                Couldn’t end the test: {test.error} It’s still running.
+              </p>
+            ) : null}
+          </>
+        ) : null
+      }
+    >
+      {/* Figma 1109:26763: the chip, the link, then Copy and Open. */}
+      <div className="flex h-9.75 items-center gap-2 bg-brief-row px-2">
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-03 text-heading-02">
+          <SplitTestIcon aria-hidden className="size-3" />
+        </span>
         <span className="min-w-0 flex-1 truncate text-type-body-small text-heading-01">
           {test.url}
         </span>
-        <Button
-          variant="ghost"
-          size="compact"
-          onClick={() => {
-            if (!test.url) return;
-            void navigator.clipboard?.writeText(test.url);
-            toast.success("Link copied");
-          }}
-          className="h-7 gap-1 px-2 text-type-caption-1"
-        >
-          <CopyIcon aria-hidden className="size-3.5" />
-          Copy
-        </Button>
-        {test.url ? (
-          <Button
-            asChild
-            variant="ghost"
-            size="compact"
-            className="h-7 gap-1 px-2 text-type-caption-1"
-          >
-            <a href={test.url} target="_blank" rel="noreferrer">
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
-              Open
-            </a>
-          </Button>
-        ) : null}
+        <span className="flex shrink-0 items-center gap-1">
+          {test.url ? <CopyButton text={test.url} /> : null}
+          {test.url ? (
+            <SheetButton asChild>
+              <a href={test.url} target="_blank" rel="noreferrer">
+                <ExternalLinkIcon aria-hidden className="size-3" />
+                Open
+              </a>
+            </SheetButton>
+          ) : null}
+        </span>
       </div>
-      {test.status === "running" ? (
-        <p className="text-type-caption-1 text-heading-05">
-          Use it in your ads. Each visitor sees one version and keeps it.
-          Running since{" "}
-          {test.started_at
-            ? format(new Date(test.started_at), "d MMM, HH:mm")
-            : "now"}
-          .
-        </p>
-      ) : null}
-      {test.status === "running" && test.error ? (
-        <p
-          role="alert"
-          className="text-type-caption-1 font-medium text-text-danger"
-        >
-          Couldn’t end the test: {test.error} It’s still running.
-        </p>
-      ) : null}
-    </Section>
+    </Tray>
   );
 }
 
+/**
+ * The small buttons on a sheet (Figma 1109:26969: Copy, Open): 22 px, Surface/Dashboard, a 0.5 px
+ * Stroke-Strong edge, 8 px corners, a 12 px icon and a 12 px medium label.
+ */
+function SheetButton({ className, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="outline"
+      size="compact"
+      className={cn(
+        "h-5.5 gap-1 bg-dashboard px-2 text-heading-02 shadow-none",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * Copy, confirmed in place (Clearlook §8): the icon turns into a tick and the label into
+ * "Copied" for 1.6 s; screen readers hear "Link copied". No toast.
+ */
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error("Couldn’t copy the link. Select it and copy it instead.");
+      return;
+    }
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <SheetButton onClick={() => void copy()} aria-label="Copy the link">
+      <span aria-hidden className="relative size-3">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span
+            key={copied ? "copied" : "copy"}
+            initial={{ opacity: 0, scale: 0.5, filter: "blur(2px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, scale: 0.5, filter: "blur(2px)" }}
+            transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+            className="absolute inset-0"
+          >
+            {copied ? (
+              <CheckIcon className="size-3" />
+            ) : (
+              <CopyIcon className="size-3" />
+            )}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+      <MorphText aria-hidden>{copied ? "Copied" : "Copy"}</MorphText>
+      <span role="status" className="sr-only">
+        {copied ? "Link copied" : ""}
+      </span>
+    </SheetButton>
+  );
+}
+
+/** A version's letter in its 20 px chip (Figma 1109:26642). */
+function LetterChip({ letter: value }: { letter: SplitLetter }) {
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-03 text-type-caption-1 font-medium text-heading-02">
+      {letter(value)}
+    </span>
+  );
+}
+
+/**
+ * Each version's numbers (Figma 1109:26318): visitors who came through the link, views, store
+ * clicks, click rate and, while running, the chance to win. Numbers count to their new values
+ * when the test refreshes.
+ */
 function VersionsSection({ test }: { test: SplitTestState }) {
   const changed = test.versions.filter((v) => v.changed);
+  const running = test.status === "running";
+  const columns = running ? 5 : 4;
   return (
-    <Section title="Versions">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-1/4">Page</TableHead>
-            <TableHead className="text-right whitespace-nowrap">
-              Visitors
-            </TableHead>
-            <TableHead className="text-right whitespace-nowrap">
-              Views
-            </TableHead>
-            <TableHead className="text-right whitespace-nowrap">
-              Store clicks
-            </TableHead>
-            <TableHead className="text-right whitespace-nowrap">
-              Click rate
-            </TableHead>
-            {test.status === "running" ? (
-              <TableHead className="text-right whitespace-nowrap">
-                Chance to win
-              </TableHead>
-            ) : null}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <Tray
+      title="Versions"
+      note={
+        changed.length > 0 ? (
+          <p>
+            {changed.map((v) => v.key).join(" and ")} changed mid-test, so{" "}
+            {changed.length === 1 ? "its" : "their"} numbers mix both versions.
+          </p>
+        ) : null
+      }
+    >
+      <div className={SHEET_SCROLL}>
+        <div role="table" aria-label="Versions" className={SHEET_TABLE}>
+          <div role="row" className={SHEET_HEAD} style={cols(columns)}>
+            <span role="columnheader">Page</span>
+            <span role="columnheader">Visitors</span>
+            <span role="columnheader">Views</span>
+            <span role="columnheader">Store clicks</span>
+            <span role="columnheader">Click rate</span>
+            {running ? <span role="columnheader">Chance to win</span> : null}
+          </div>
           {test.versions.map((version) => (
-            <TableRow key={version.letter}>
-              <TableCell>
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-xsm bg-foreground-03 text-type-caption-1 font-medium text-heading-02">
-                    {letter(version.letter)}
+            <div
+              key={version.letter}
+              role="row"
+              className={SHEET_ROW}
+              style={cols(columns)}
+            >
+              <span
+                role="rowheader"
+                className="flex min-w-0 items-center gap-2 pr-4 normal-nums"
+              >
+                <LetterChip letter={version.letter} />
+                {version.build_id ? (
+                  <Link
+                    href={`/pages/${version.build_id}`}
+                    className="shrink-0 text-type-body-small leading-5 font-medium text-heading-01 hover:underline"
+                  >
+                    {version.key}
+                  </Link>
+                ) : (
+                  <span className="shrink-0 text-type-body-small leading-5 font-medium text-heading-01">
+                    {version.key}
                   </span>
-                  {version.build_id ? (
-                    <Link
-                      href={`/pages/${version.build_id}`}
-                      className="shrink-0 font-medium hover:underline"
-                    >
-                      {version.key}
-                    </Link>
-                  ) : (
-                    <span className="shrink-0 font-medium">{version.key}</span>
-                  )}
-                  <span className="min-w-0 truncate text-sub-text">
-                    {version.title}
-                  </span>
-                  {test.winner_letter === version.letter ? (
-                    <span className="shrink-0 rounded-sm px-1.5 text-type-caption-1 text-heading-03 ring-thin ring-stroke">
-                      Winner
-                    </span>
-                  ) : !version.live && test.status !== "ended" ? (
-                    <span className="shrink-0 rounded-sm px-1.5 text-type-caption-1 text-text-danger ring-thin ring-stroke">
-                      Not live
-                    </span>
-                  ) : null}
+                )}
+                <span className="min-w-0 truncate text-type-body-small font-normal text-sub-text">
+                  {version.title}
                 </span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {version.visitors.toLocaleString()}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {version.views.toLocaleString()}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {version.clickers.toLocaleString()}
-              </TableCell>
-              <TableCell className="text-right font-medium tabular-nums">
-                {rate(version)}
-              </TableCell>
-              {test.status === "running" ? (
-                <TableCell className="text-right tabular-nums">
-                  {chance(version)}
-                </TableCell>
+                {test.winner_letter === version.letter ? (
+                  <span className="shrink-0 rounded-sm px-1.5 font-normal text-heading-03 ring-thin ring-stroke">
+                    Winner
+                  </span>
+                ) : !version.live && test.status !== "ended" ? (
+                  <span className="shrink-0 rounded-sm px-1.5 font-normal text-text-danger ring-thin ring-stroke">
+                    Not live
+                  </span>
+                ) : null}
+              </span>
+              <span role="cell">
+                <CountUp value={version.visitors} format={whole} />
+              </span>
+              <span role="cell">
+                <CountUp value={version.views} format={whole} />
+              </span>
+              <span role="cell">
+                <CountUp value={version.clickers} format={whole} />
+              </span>
+              <span role="cell">
+                {version.visitors > 0 ? (
+                  <CountUp
+                    value={(version.clickers / version.visitors) * 100}
+                    format={percent1}
+                  />
+                ) : (
+                  "—"
+                )}
+              </span>
+              {running ? (
+                <span role="cell">
+                  {version.chance_best !== null ? (
+                    <CountUp
+                      value={version.chance_best * 100}
+                      format={percent0}
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </span>
               ) : null}
-            </TableRow>
+            </div>
           ))}
-        </TableBody>
-      </Table>
-      {changed.length > 0 ? (
-        <p className="text-type-caption-1 text-heading-05">
-          {changed.map((v) => v.key).join(" and ")} changed mid-test, so{" "}
-          {changed.length === 1 ? "its" : "their"} numbers mix both versions.
-        </p>
-      ) : null}
-    </Section>
+        </div>
+      </div>
+    </Tray>
   );
 }
 
@@ -803,20 +911,101 @@ function EndTestDialog({
   );
 }
 
+/**
+ * The test while it loads, in the shape of the trays (owner's Figma, Tests/Running - winning):
+ * nothing for the first 180 ms (a quick load never flashes a skeleton), then the trays with their
+ * own titles and shimmering lines; after 4 s, a line that it's still loading (Clearlook §8).
+ */
 export function TestViewSkeleton() {
+  const [shown, setShown] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const show = window.setTimeout(() => setShown(true), LOADER_DELAY_MS);
+    const late = window.setTimeout(() => setSlow(true), STILL_WORKING_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(late);
+    };
+  }, []);
   return (
     <>
       <PageHeader title="Split test" crumb={TESTS} />
-      <PageBody width="lg">
-        <div className="flex flex-col gap-2">
-          <SkeletonText className="text-type-body-small" width={64} />
-          <SkeletonText className="text-type-body-small" width="100%" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <SkeletonText className="text-type-body-small" width={56} />
-          <SkeletonText className="text-type-body-small" width="100%" />
-          <SkeletonText className="text-type-body-small" width="100%" />
-        </div>
+      <PageBody width="pages" className="gap-6.25">
+        <SkeletonStatus label="Loading the test" />
+        {shown ? (
+          <>
+            <div aria-hidden className={cn(LIST_TRAY, "flex flex-col gap-2")}>
+              <div className={LIST_BAND}>Result</div>
+              <div className="flex flex-col gap-2 px-4 pt-0.5">
+                <SkeletonText
+                  className="text-type-body-large leading-5"
+                  width={360}
+                />
+                <SkeletonText className="text-type-caption-1" width="70%" />
+              </div>
+            </div>
+            <div aria-hidden className="contents">
+              <Tray title="Test link">
+                <div className="flex items-center gap-2 bg-brief-row p-2">
+                  <SkeletonMark size={20} />
+                  <span className="min-w-0 flex-1">
+                    <SkeletonText
+                      className="text-type-body-small"
+                      width={200}
+                    />
+                  </span>
+                  <SkeletonButton
+                    width={62}
+                    height={22}
+                    radius="var(--radius-md)"
+                  />
+                  <SkeletonButton
+                    width={63}
+                    height={22}
+                    radius="var(--radius-md)"
+                  />
+                </div>
+              </Tray>
+              <Tray title="Versions">
+                <div className={SHEET_HEAD} style={cols(5)}>
+                  {[
+                    "Page",
+                    "Visitors",
+                    "Views",
+                    "Store clicks",
+                    "Click rate",
+                    "Chance to win",
+                  ].map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+                {[0, 1].map((row) => (
+                  <div key={row} className={SHEET_ROW} style={cols(5)}>
+                    <span className="flex items-center gap-2">
+                      <SkeletonMark size={20} />
+                      <SkeletonText
+                        className="text-type-body-small"
+                        width={56}
+                      />
+                    </span>
+                    {[0, 1, 2, 3, 4].map((cell) => (
+                      <SkeletonText
+                        key={cell}
+                        className="text-type-caption-1"
+                        width={28}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </Tray>
+            </div>
+            {slow ? (
+              <p className="animate-reveal-fade text-type-caption-1 text-heading-05">
+                Still loading the test…
+              </p>
+            ) : null}
+          </>
+        ) : null}
       </PageBody>
     </>
   );

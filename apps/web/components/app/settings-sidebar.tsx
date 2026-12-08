@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 import { noteNavClick, useNavPath } from "./pending-nav";
 import { railIndex } from "./rail";
 import { lastAppPage } from "./remember-path";
-import { NAV_ICON, NAV_ROW, NavPill, RailTooltip } from "./sidebar-parts";
+import { NavIndicator } from "./nav-indicator";
+import { NAV_ICON, NAV_ROW, RailTooltip } from "./sidebar-parts";
 import { WithPathname } from "./with-pathname";
 
 type SettingsItem = {
@@ -70,7 +71,7 @@ export const SETTINGS_GROUPS: { label: string; items: SettingsItem[] }[] = [
 const noSubscribe = () => () => {};
 
 const ROW =
-  "flex w-full items-center gap-1.5 rounded-sm px-1.5 py-1 text-type-body-small leading-5 font-medium outline-none";
+  "flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1 text-type-body-small leading-5 font-medium outline-none";
 
 /**
  * The settings sidebar (D88; Quality's settings layout): in place of the app's sidebar while a
@@ -88,7 +89,9 @@ export function SettingsSidebar() {
   let place = 0;
   return (
     // 17 px down, so Back to app sits on the page header's line, level with its title (owner, B6.6).
-    <div className="flex h-full w-full flex-col gap-5 px-2 pt-4.25 pb-3">
+    <div className="relative flex h-full w-full flex-col gap-5 px-2 pt-4.25 pb-3">
+      {/* The current setting's card, sliding behind the rows (D158). */}
+      <NavIndicator />
       <RailTooltip label="Back to app">
         <Link
           href={back}
@@ -182,6 +185,7 @@ function SettingsRow({
         href={item.href}
         onClick={(event) => noteNavClick(event, item.href, pathname)}
         aria-current={active ? "page" : undefined}
+        data-nav-row=""
         style={railIndex(index)}
         className={cn(
           NAV_ROW,
@@ -189,8 +193,6 @@ function SettingsRow({
           active ? "text-heading-03" : "text-heading-04 hover:bg-foreground-02",
         )}
       >
-        {/* Its own pill: going into Settings swaps the sidebar rather than moving the row. */}
-        {active ? <NavPill id="settings-nav-pill" /> : null}
         <ItemIcon
           aria-hidden
           className={cn(

@@ -262,7 +262,7 @@ describe("A split test's screen", () => {
 
   it("ends the test on the chosen version, the best click rate first", async () => {
     wrap(<TestView testId={TEST} />);
-    fireEvent.click(await screen.findByRole("button", { name: "End test…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "End test" }));
     const send = await screen.findByRole("button", {
       name: "Send everyone to B",
     });

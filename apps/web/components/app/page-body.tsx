@@ -11,6 +11,8 @@ const WIDTHS = {
   xl: "max-w-5xl",
   /** Three-column tools (the create wizard). */
   "2xl": "max-w-6xl",
+  /** The 1100 px column of the list pages, for a page of trays (a split test, D157). */
+  pages: "max-w-pages-body",
 };
 
 /**

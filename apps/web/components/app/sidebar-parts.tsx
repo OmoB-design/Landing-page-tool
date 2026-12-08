@@ -1,6 +1,5 @@
 "use client";
 
-import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
@@ -68,48 +67,22 @@ export function isCurrent(pathname: string, href: string, exact = false) {
   return !(href === "/pages" && pathname.startsWith("/pages/new"));
 }
 
-/** A sidebar row: relative and isolated, so the current page's pill sits behind its icon and label. */
+/**
+ * A sidebar row (owner's Figma, 8 Dec 2026: Nav, 10 px corners): relative, so it paints over the
+ * current page's card (NavIndicator), which slides behind the rows. `data-nav-row` lets the card
+ * find it.
+ */
 export const NAV_ROW =
-  "relative isolate flex w-full items-center gap-1.5 rounded-sm py-1 text-type-body-small leading-5 font-medium outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring";
-/** A row's icon: its colour eases with the label's as the pill arrives. */
+  "relative flex w-full items-center gap-1.5 rounded-lg py-1 text-type-body-small leading-5 font-medium outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring";
+/** A row's icon: its colour eases with the label's as the card arrives. */
 export const NAV_ICON =
   "size-4 shrink-0 transition-colors duration-150 ease-out";
 
 /**
- * The current page's fill (Figma: Side nav, Foreground-02 in a 6 px-rounded row) as one element that
- * slides to the new row when the page changes (Clearlook's nav pill, D156): a spring with no bounce
- * over about 0.3 s, no fade or scale, and a click mid-slide turns it from where it is. The label
- * and icon colours change as it leaves, over 150 ms. With reduced motion it jumps.
- */
-export function NavPill({ id = "nav-pill" }: { id?: string }) {
-  return (
-    <motion.span
-      layoutId={id}
-      aria-hidden
-      transition={{ type: "spring", duration: 0.32, bounce: 0 }}
-      className="absolute inset-0 -z-10 rounded-sm bg-foreground-02"
-    />
-  );
-}
-
-/**
- * Keeps one sidebar's pill to itself: the desktop column and the phone sheet render the same rows,
- * and without a scope the sheet's pill would fly in from the hidden column's.
- */
-export function NavPillScope({
-  id,
-  children,
-}: {
-  id: string;
-  children: ReactNode;
-}) {
-  return <LayoutGroup id={id}>{children}</LayoutGroup>;
-}
-
-/**
- * A sidebar link (Figma: Side nav — Default and Hover): 16 px icon, 6 px gap, 13 px medium label
- * on a 20 px line; 6 px across and 4 px down inside a 6 px-rounded row. Hover and the current page fill the row
- * with foreground-02; the current page's icon turns from icon-system to icon-nav-active.
+ * A sidebar link (Figma: Side nav — Default and Hover; Nav and Link · Tests, 8 Dec 2026): 16 px
+ * icon, 6 px gap, 13 px medium label on a 20 px line; 6 px across and 4 px down inside a
+ * 10 px-rounded row. Hover fills the row with foreground-02; the current page sits on the sliding
+ * white card (NavIndicator, D158), its label heading-03 and its icon icon-nav-active.
  * Brand rows (with a `leading` mark) sit 8 px in, as in the design. In the icon rail (D97) the row
  * is the 28 px square around its icon, the label fades out but still names the link, and the
  * label shows in a tooltip; a row with no icon or mark leaves the rail.
@@ -140,6 +113,7 @@ function NavLink({
       href={href}
       onClick={(event) => noteNavClick(event, href, pathname)}
       aria-current={active ? "page" : undefined}
+      data-nav-row=""
       style={railIndex(index)}
       className={cn(
         NAV_ROW,
@@ -148,7 +122,6 @@ function NavLink({
         !leading && !ItemIcon && "rail-gone rail-label",
       )}
     >
-      {active ? <NavPill /> : null}
       {leading ??
         (ItemIcon ? (
           <ItemIcon

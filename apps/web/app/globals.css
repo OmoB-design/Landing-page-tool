@@ -261,6 +261,15 @@
   --color-foreground-02: var(--grey-100);
   --color-foreground-03: var(--grey-150);
   --color-dashboard: var(--grey-10);
+  --color-brief-card: var(
+    --grey-50
+  ); /* Figma Surface/Brief-Card: a tray around a white sheet (D157) */
+  --color-brief-row: var(
+    --base-white
+  ); /* Figma Surface/Brief-Row: a sheet's rows */
+  --color-chart-tip: var(
+    --grey-950
+  ); /* a chart's tooltip card: near-black in light, raised in dark (D157) */
   --color-surface-modal: var(--base-white);
   --color-letter-paper: var(--base-white);
   --color-overlay: var(--base-black);
@@ -462,6 +471,9 @@
   --spacing-menu-header: 280px; /* Figma: Jobs, Notification (w-menu-header) */
   --spacing-notifications: 420px; /* the notification tray (w-notifications; Clearlook's width, D154) */
   --spacing-pages: 1100px; /* Figma All Pages: the content column (max-w-pages) */
+  --spacing-pages-body: calc(
+    var(--spacing-pages) + 3rem
+  ); /* PageBody width="pages": the 1100 px column and its 24 px sides (Figma Tests/Running, D157) */
   --spacing-brands: 871px; /* Figma Brands: the column inside the 1100 px one (max-w-brands) */
   --spacing-settings: 544px; /* Settings pages: Quality's settings column (max-w-settings, D88) */
   --spacing-settings-wide: 929px; /* Settings → Trash: Quality's wider column for a table (max-w-settings-wide, D92) */
@@ -490,6 +502,74 @@
     0.3,
     1
   ); /* the sidebar rail's labels fading in (D97) */
+  /* Clearlook's house curve (D157; docs/reference/clearlook-study.md §0): one strong ease-out for
+     entrances, menus and anything arriving. Same values as --ease-drawer, named for its use. */
+  --ease-house: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A critically damped spring as a CSS curve (D157): Clearlook's nav pill (spring 0.32 s, no
+     bounce) measured 77 % of the way at 100 ms, 92 % at 150 and 98 % at 200; this is ω = 28 rad/s
+     over 320 ms. Run as a CSS transition it's drawn by the compositor, so it stays smooth while
+     the next page renders. */
+  --ease-spring: linear(
+    0,
+    0.055 4.2%,
+    0.172 8.3%,
+    0.308 12.5%,
+    0.44 16.7%,
+    0.557 20.8%,
+    0.655 25%,
+    0.735 29.2%,
+    0.799 33.3%,
+    0.849 37.5%,
+    0.887 41.7%,
+    0.916 45.8%,
+    0.938 50%,
+    0.954 54.2%,
+    0.967 58.3%,
+    0.976 62.5%,
+    0.982 66.7%,
+    0.987 70.8%,
+    0.991 75%,
+    0.993 79.2%,
+    0.995 83.3%,
+    0.997 87.5%,
+    0.998 91.7%,
+    1
+  );
+  /* A region arriving when its data is ready (D157; Clearlook's entrance, shortened for Emil's
+     300 ms): a 6 px rise, a fade and a 3 px blur clearing in 240 ms. Under reduced motion only
+     the fade. */
+  --animate-reveal: reveal 240ms var(--ease-house) both;
+  --animate-reveal-fade: reveal-fade 240ms var(--ease-out) both;
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+      filter: blur(3px);
+    }
+  }
+  @keyframes reveal-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Menus and popovers grow from the control that opened them (Radix's transform origin): 240 ms
+     in from 97 % and a 4 px blur, 140 ms out to 98 % (D157; Clearlook §8). Fade only under reduced
+     motion. */
+  --animate-menu-in: menu-in 240ms var(--ease-house) both;
+  --animate-menu-out: menu-out 140ms var(--ease-out) both;
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+      filter: blur(4px);
+    }
+  }
+  @keyframes menu-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
   --animate-spin: spin 0.7s linear infinite; /* a fast spinner reads as a fast app */
   --animate-spin-slow: spin 1.6s linear infinite; /* reduced motion: slower, not stopped */
   /* Figma Build, Stepper: the eight-dash loader turns smoothly (a transform at a constant speed,
@@ -524,6 +604,19 @@
     0 20px 12px -3px rgb(10 10 11 / calc(0.03 * var(--float-intensity))),
     0 9px 9px -2px rgb(10 10 11 / calc(0.04 * var(--float-intensity))),
     0 2px 5px -1px rgb(10 10 11 / calc(0.05 * var(--float-intensity)));
+  /* The notification tray (owner, 2026-12-08: edged like the sidebar's current page): the panel
+     shadow (Figma Shadow/Panel) over the float shadow; its stroke is ring-card (D158). */
+  --shadow-tray:
+    0 0 0 0.5px rgb(61 59 53 / 0.04), 0 1px 2px rgb(0 0 0 / 0.03),
+    0 0.5px 0 0 rgb(10 10 11 / calc(0.03 * var(--float-intensity))),
+    0 36px 15px -4px rgb(10 10 11 / calc(0.01 * var(--float-intensity))),
+    0 20px 12px -3px rgb(10 10 11 / calc(0.03 * var(--float-intensity))),
+    0 9px 9px -2px rgb(10 10 11 / calc(0.04 * var(--float-intensity))),
+    0 2px 5px -1px rgb(10 10 11 / calc(0.05 * var(--float-intensity)));
+  /* A chart's tooltip card (Clearlook's, D157): a dark ring, a faint top highlight, a soft drop. */
+  --shadow-chart-tip:
+    0 0 0 1px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 16px 32px -12px rgb(0 0 0 / 0.45);
   /* Buddy's part chip (owner, 2026-11-06: a subtle shadow all around): a soft glow with no
      offset, stronger in dark (--float-intensity); its stroke is ring-thin. */
   --shadow-chip: 0 0 3px 0 rgb(10 10 11 / calc(0.06 * var(--float-intensity)));
@@ -659,6 +752,15 @@
   --color-foreground-02: var(--grey-850);
   --color-foreground-03: var(--grey-700);
   --color-dashboard: var(--base-black);
+  --color-brief-card: var(
+    --base-black
+  ); /* Figma Surface/Brief-Card: a tray around a white sheet (D157) */
+  --color-brief-row: var(
+    --grey-900
+  ); /* Figma Surface/Brief-Row: a sheet's rows */
+  --color-chart-tip: var(
+    --grey-850
+  ); /* a chart's tooltip card: near-black in light, raised in dark (D157) */
   --color-surface-modal: var(--grey-900);
   --color-letter-paper: var(--base-black);
   --color-stroke: var(--grey-850);
@@ -761,6 +863,15 @@
   --color-foreground-02: var(--grey-100);
   --color-foreground-03: var(--grey-150);
   --color-dashboard: var(--grey-10);
+  --color-brief-card: var(
+    --grey-50
+  ); /* Figma Surface/Brief-Card: a tray around a white sheet (D157) */
+  --color-brief-row: var(
+    --base-white
+  ); /* Figma Surface/Brief-Row: a sheet's rows */
+  --color-chart-tip: var(
+    --grey-950
+  ); /* a chart's tooltip card: near-black in light, raised in dark (D157) */
   --color-surface-modal: var(--base-white);
   --color-letter-paper: var(--base-white);
   --color-stroke: var(--grey-100);
@@ -1532,6 +1643,80 @@
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+/* Liveline's own series chips and window buttons come before its canvas: screens draw their own
+   legend (D157), so only the canvas shows. Liveline styles them inline, hence !important. */
+@utility live-chart-host {
+  & > :not(:last-child) {
+    display: none !important;
+  }
+}
+
+/* A sheet's table in a tray (owner's Figma, Tests/Running - winning 1109:26337; D157): the page
+   column, then equal number columns (`--cols`, 5 by default), in Figma's 289 : 158 ratio. */
+@utility grid-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 289fr) repeat(
+      var(--cols, 5),
+      minmax(0, 158fr)
+    );
+}
+
+/* A page's regions arriving once its data is ready (Clearlook's entrance, D157): each child rises
+   6 px out of a 3 px blur over 240 ms on the house curve, 40 ms after the one before; under reduced
+   motion they only fade. A child added later (a section that appears) plays on its own. */
+@utility reveal-children {
+  & > * {
+    animation: var(--animate-reveal);
+  }
+  & > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  & > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      animation: var(--animate-reveal-fade);
+    }
+  }
+}
+
+/* The selected card's 0.9 px stroke (owner's Figma, 8 Dec 2026: the sidebar's current page,
+   Link · Tests 1084:18505, and the notification tray): `ring-card ring-inset ring-stroke-strong`
+   with `shadow-panel` (D158). */
+@utility ring-card {
+  --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 0.9px
+    var(--tw-ring-color, currentcolor);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+/* The sidebar's current-page card (D158): one element per nav that slides to the current row on
+   the compositor (--ease-spring, 320 ms). A click mid-slide turns it from where it is; placed
+   without a slide the first time; under reduced motion it jumps. */
+@utility nav-indicator {
+  transition:
+    transform 320ms var(--ease-spring),
+    opacity 150ms var(--ease-out);
+  will-change: transform;
+  &[data-instant] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 150ms var(--ease-out);
+  }
 }
 
 /* A 0.5 px ring (Figma's 0.5 px strokes on chips) in the ring colour; `ring-inset` draws it inside:

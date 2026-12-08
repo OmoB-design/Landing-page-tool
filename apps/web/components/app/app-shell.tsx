@@ -4,7 +4,6 @@ import { MobileSidebar } from "./mobile-sidebar";
 import { RememberPath } from "./remember-path";
 import { ShellSidebar } from "./settings-sidebar";
 import { SidebarNav, SidebarSkeleton } from "./sidebar";
-import { NavPillScope } from "./sidebar-parts";
 import { SidebarProvider } from "./sidebar-state";
 import { PAGE_ASIDE } from "./page-aside";
 
@@ -40,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           data-sidebar-desktop=""
           className="hidden w-sidebar shrink-0 overflow-hidden transition-rail lg:flex lg:sidebar-collapsed:w-rail"
         >
-          <NavPillScope id="sidebar-desktop">{sidebar}</NavPillScope>
+          {sidebar}
         </aside>
         <div className="flex min-w-0 flex-1 p-1.5">
           {/* relative: absolutely placed children (sr-only text in long tables) stay inside the
@@ -57,9 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div id={PAGE_ASIDE} className="flex shrink-0" />
         </div>
       </div>
-      <MobileSidebar>
-        <NavPillScope id="sidebar-sheet">{sidebar}</NavPillScope>
-      </MobileSidebar>
+      <MobileSidebar>{sidebar}</MobileSidebar>
       <RememberPath />
     </SidebarProvider>
   );

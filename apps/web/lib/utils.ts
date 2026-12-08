@@ -23,6 +23,7 @@ export const cn = createCn({
         "menu-header",
         "notifications",
         "pages",
+        "pages-body",
         "brands",
         "menu-row",
         "menu-display",
@@ -53,6 +54,8 @@ export const cn = createCn({
         "illustration-window",
         "lift",
         "float",
+        "tray",
+        "chart-tip",
         "light",
         "focus",
         "wizard-footer",
@@ -63,7 +66,7 @@ export const cn = createCn({
     classGroups: {
       // Figma's 0.7 px outline (@utility in globals.css): a ring width, so it replaces shadcn's
       // ring-1 and isn't read as a ring colour.
-      "ring-w": [{ ring: ["thin", "half", "hair"] }],
+      "ring-w": [{ ring: ["thin", "half", "hair", "card"] }],
       // The Figma type scale (D68); without this, text-type-* would read as a text colour.
       "font-size": [
         {

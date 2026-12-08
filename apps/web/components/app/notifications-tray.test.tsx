@@ -14,10 +14,12 @@ import {
 } from "@/components/app/notifications-tray";
 import type { Notification } from "@/lib/validators/jobs";
 
-// jsdom can't measure or play the archive exit: it ends at once here (the browser plays it).
+// jsdom can't measure or play the archive exit: it ends at once here (the browser plays it), and so
+// do the tab transition's exits (D157).
 vi.mock("motion/react", async (original) => {
   const motion = await original<typeof import("motion/react")>();
   const { useRef } = await import("react");
+  motion.MotionGlobalConfig.skipAnimations = true;
   return {
     ...motion,
     useAnimate: () => [useRef(null), async () => {}],
@@ -92,18 +94,20 @@ describe("NotificationsPanel", () => {
     expect(titles().some((text) => text.includes("Brand fetch"))).toBe(false);
   });
 
-  it("shows one group on its tab; spend alerts stay under All", () => {
+  // Rows of the tab left blur out before they go (D157): these wait for the exit.
+  it("shows one group on its tab; spend alerts stay under All", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("tab", { name: /^Pages/ }));
-    const shown = titles();
-    expect(shown).toHaveLength(2);
-    expect(shown.every((text) => /Page build|Redraft/.test(text))).toBe(true);
+    await waitFor(() => expect(titles()).toHaveLength(2));
+    expect(titles().every((text) => /Page build|Redraft/.test(text))).toBe(
+      true,
+    );
   });
 
-  it("shows only archived rows under Archived", () => {
+  it("shows only archived rows under Archived", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("tab", { name: /^Archived/ }));
-    expect(titles()).toHaveLength(1);
+    await waitFor(() => expect(titles()).toHaveLength(1));
     expect(titles()[0]).toContain("Brand fetch finished");
   });
 
