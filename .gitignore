@@ -41,3 +41,6 @@ supabase/.branches/
 
 # pnpm e2e server logs
 .e2e-logs/
+
+# Clearlook study clips: local reference only, never committed (videos are too big for the repo)
+docs/reference/clearlook/clips/

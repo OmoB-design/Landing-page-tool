@@ -14,3 +14,4 @@ Never edit this file.
 
 - `sidekick-study.md`: Shopify Sidekick and other composers, for Buddy (the page editor's composer).
 - `shopify-editor-study.md`: Shopify's theme editor (its section tree, selecting and editing a block), from the owner's recording, for LP's section tree.
+- `clearlook-study.md`: Clearlook's analytics dashboard (nav pill, charts and tooltips, card frames, the two globes, number counts, page loads, dot-art empty states that scatter on hover), measured in the owner's account, for Lander. Key frames in `clearlook/`.
