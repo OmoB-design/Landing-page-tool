@@ -25,7 +25,13 @@ LIMIT_GROUPS: dict[str, tuple[tuple[str, ...], str]] = {
         "brand and product fetches",
     ),
     "publishes": (
-        ("publish_vercel", "publish_shopify_page", "unpublish_vercel", "unpublish_shopify_page"),
+        (
+            "publish_vercel",
+            "publish_shopify_page",
+            "publish_shopify_editable",
+            "unpublish_vercel",
+            "unpublish_shopify_page",
+        ),
         "publishes",
     ),
     "exports": (("export",), "exports"),
@@ -33,6 +39,9 @@ LIMIT_GROUPS: dict[str, tuple[tuple[str, ...], str]] = {
     "analyses": (("template_analyze",), "page analyses"),
     # B3.2b: $0.15 each once live, so a workspace makes at most 30 an hour ($4.50).
     "images": (("image_generate", "image_edit"), "AI pictures"),
+    # B15.0 (D161): Buddy's requests, and the page-wide rewrites a click starts.
+    "agent": (("agent_turn",), "Buddy requests"),
+    "page_fixes": (("mobile_optimize", "offer_apply"), "phone fixes and offer changes"),
 }
 
 
@@ -45,9 +54,26 @@ class RateLimitedError(Exception):
         self.retry_after_seconds = retry_after_seconds
 
 
-def check_limit(conn: Connection[DictRow], org_id: UUID, kind: str) -> None:
-    """Refuses a new job when the workspace started its cap of this group in the last hour; says
-    when the oldest of those leaves the hour."""
+class WaitlistedError(Exception):
+    """The workspace is on the waitlist (B15.0, D161): it starts no work until it's let in. The
+    API answers 403."""
+
+    message = "This workspace is on the waitlist. We'll email you when it's open."
+
+
+def check_open(conn: Connection[DictRow], org_id: UUID) -> None:
+    """Refuses any job for a workspace still on the waitlist (orgs.waitlisted_at set when it
+    signed up while sign-up was closed). The web app shows the waitlist screen; this is the lock."""
+    row = conn.execute(
+        "select waitlisted_at is not null as waiting from orgs where id = %(o)s", {"o": org_id}
+    ).fetchone()
+    if row is not None and row["waiting"]:
+        raise WaitlistedError(WaitlistedError.message)
+
+
+def check_limit(conn: Connection[DictRow], org_id: UUID, kind: str, count: int = 1) -> None:
+    """Refuses new jobs when the workspace can't start `count` more of this group in the coming
+    hour; says when the oldest of those leaves the hour."""
     group = next(((name, spec) for name, spec in LIMIT_GROUPS.items() if kind in spec[0]), None)
     if group is None:
         return
@@ -55,6 +81,10 @@ def check_limit(conn: Connection[DictRow], org_id: UUID, kind: str) -> None:
     limit: int = getattr(get_settings(), f"lp_limit_{name}_per_hour")
     if limit <= 0:
         return
+    if count > limit:
+        raise RateLimitedError(
+            f"A workspace can start at most {limit} {noun} an hour. Choose fewer.", 3600
+        )
     row = conn.execute(
         """
         select ceil(extract(epoch from created_at + interval '1 hour' - now()))::int as wait
@@ -62,7 +92,7 @@ def check_limit(conn: Connection[DictRow], org_id: UUID, kind: str) -> None:
         where org_id = %(o)s and kind = any(%(k)s) and created_at > now() - interval '1 hour'
         order by created_at desc offset %(skip)s limit 1
         """,
-        {"o": org_id, "k": list(kinds), "skip": limit - 1},
+        {"o": org_id, "k": list(kinds), "skip": limit - count},
     ).fetchone()
     if row is None:
         return
@@ -118,6 +148,7 @@ def enqueue(
     start, so jobs queued together keep their order (a batch's pages, B3.5)."""
     job_queue = get_settings().lp_job_queue
     if conn is not None:
+        check_open(conn, org_id)
         check_limit(conn, org_id, kind)
         row = conn.execute(
             """
@@ -146,6 +177,7 @@ def enqueue(
             else None
         )
         if reused is None:  # an identical job running already is returned, not counted
+            check_open(conn, org_id)
             check_limit(conn, org_id, kind)
         row = conn.execute(
             """

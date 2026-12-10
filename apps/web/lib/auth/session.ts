@@ -10,6 +10,8 @@ export type SessionOrg = {
   id: string;
   name: string;
   role: Database["public"]["Enums"]["member_role"];
+  /** Made while sign-up was closed and not let in yet (B15.0, D161): only /waitlist opens. */
+  waitlisted: boolean;
 };
 
 export type SessionContext = {
@@ -37,7 +39,7 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
       .maybeSingle(),
     supabase
       .from("org_members")
-      .select("role, orgs(id, name)")
+      .select("role, orgs(id, name, waitlisted_at)")
       .eq("user_id", userId),
   ]);
   if (profileResult.error)
@@ -52,7 +54,16 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
 
   const orgs: SessionOrg[] = membershipsResult.data
     .flatMap((m) =>
-      m.orgs ? [{ id: m.orgs.id, name: m.orgs.name, role: m.role }] : [],
+      m.orgs
+        ? [
+            {
+              id: m.orgs.id,
+              name: m.orgs.name,
+              role: m.role,
+              waitlisted: m.orgs.waitlisted_at !== null,
+            },
+          ]
+        : [],
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const currentOrg =
@@ -69,10 +80,10 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
 }
 
 /**
- * The signed-in user, their orgs and their current org. Request-time only, and loaded once per
- * request however many components ask for it. Redirects to /sign-in when there is no session.
+ * The signed-in user, their orgs and their current org, waitlisted or not: only the waitlist
+ * screen reads it directly. Everything else uses getSessionContext.
  */
-export const getSessionContext = cache(async (): Promise<SessionContext> => {
+export const getWaitlistSession = cache(async (): Promise<SessionContext> => {
   // The Supabase client checks token expiry against the clock, which Cache Components does not
   // allow during prerendering.
   await connection();
@@ -96,4 +107,15 @@ export const getSessionContext = cache(async (): Promise<SessionContext> => {
     orgs,
     currentOrg,
   };
+});
+
+/**
+ * The signed-in user, their orgs and their current org. Request-time only, and loaded once per
+ * request however many components ask for it. Redirects to /sign-in when there is no session,
+ * and to /waitlist while the current workspace is on the waitlist (B15.0, D161).
+ */
+export const getSessionContext = cache(async (): Promise<SessionContext> => {
+  const session = await getWaitlistSession();
+  if (session.currentOrg.waitlisted) redirect("/waitlist");
+  return session;
 });

@@ -245,6 +245,13 @@ supabase migration new <name> < /dev/null   # create an empty migration (without
 pnpm db:push                     # apply new migrations to the cloud dev project (lists them and asks first)
 pnpm test:db                     # pgTAP tests in supabase/tests on the cloud project, run by pytest (tenant isolation; rolls back; `supabase test db` needs Docker)
 pnpm gen:types                   # regenerate apps/web/types/database.ts from the cloud project after schema changes
+# Waitlist and limits (B15.0, D161), in the dashboard's SQL editor (service role):
+#   update platform_settings set signup_open = false;   -- new sign-ups wait (true opens it again)
+#   select o.name, u.email, o.waitlisted_at from orgs o join org_members m on m.org_id = o.id
+#     join auth.users u on u.id = m.user_id where o.waitlisted_at is not null order by 3;
+#   update orgs set waitlisted_at = null where id = '<org id>';   -- let a workspace in
+#   update orgs set settings = settings || '{"daily_ai_limit_usd": "50"}' where id = '<org id>';
+#                                    -- one workspace's daily AI ceiling (default $20; "0" = none)
 # Dashboard: https://supabase.com/dashboard/project/vfwzbivlkwkcbdjoqezg (Table editor, Auth users,
 # Storage, logs). Free plan: pauses after 7 days idle (Restore in the dashboard). Never reset the
 # cloud database without the owner's go; it wipes accounts and builds.

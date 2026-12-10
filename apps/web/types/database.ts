@@ -1213,6 +1213,7 @@ export type Database = {
           settings: NonNullable<Json>
           slug: string
           updated_at: string
+          waitlisted_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1225,6 +1226,7 @@ export type Database = {
           settings?: NonNullable<Json>
           slug: string
           updated_at?: string
+          waitlisted_at?: string | null
         }
         Update: {
           allow_placeholder_publish?: boolean
@@ -1235,6 +1237,26 @@ export type Database = {
           name?: string
           settings?: NonNullable<Json>
           slug?: string
+          updated_at?: string
+          waitlisted_at?: string | null
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          id: boolean
+          signup_open: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          signup_open?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          signup_open?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -2129,6 +2151,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      signup_open: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       build_status:

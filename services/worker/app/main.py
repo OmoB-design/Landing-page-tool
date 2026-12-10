@@ -121,6 +121,12 @@ def _rate_limited(_request: Request, exc: queue.RateLimitedError) -> JSONRespons
     )
 
 
+@app.exception_handler(queue.WaitlistedError)
+def _waitlisted(_request: Request, exc: queue.WaitlistedError) -> JSONResponse:
+    """A workspace still on the waitlist (B15.0, D161) starts no work: 403."""
+    return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"detail": exc.message})
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}

@@ -7,6 +7,11 @@ Brand budgets (BUILD_SPEC §6.5, D54): before a paid call for a brand, `check_bu
 spend this calendar month (UTC) with its monthly budget; over it, the call is refused and nothing
 is charged. After each recorded call, crossing 80 % or 100 % notifies the org's owners and
 admins, once each per month. Two calls running at once can both pass just under the cap.
+
+The daily ceiling (B15.0, D161): every paid call, brand or not, first checks the workspace's AI
+spend today (UTC) against its ceiling (orgs.settings.daily_ai_limit_usd, else
+LP_DAILY_AI_LIMIT_USD; 0 = none). At the ceiling paid steps stop until midnight UTC and the
+owners and admins are told once that day. Customers see no amounts (D160).
 """
 
 from collections.abc import Iterator
@@ -17,6 +22,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
+from app.config import get_settings
 from app.db import transaction
 from app.jobs.errors import UserFacingError
 
@@ -142,12 +148,44 @@ def record(
             },
         )
 
+    if cost_usd:
+        _notify_daily(ctx.org_id)
     if ctx.brand_id is not None and cost_usd:
         _notify_thresholds(ctx.org_id, ctx.brand_id)
 
 
 # This calendar month in UTC, as Postgres sees it.
 MONTH_START = "date_trunc('month', now() at time zone 'utc') at time zone 'utc'"
+# Today in UTC.
+DAY_START = "date_trunc('day', now() at time zone 'utc') at time zone 'utc'"
+
+
+def _daily(conn: Any, org_id: UUID) -> tuple[Decimal | None, Decimal, int]:
+    """(the workspace's daily ceiling or None, its AI spend today, whole hours to midnight UTC)."""
+    row = conn.execute(
+        f"""
+        select o.settings->>'daily_ai_limit_usd' as own,
+               (select coalesce(sum(l.cost_usd), 0) from ledger_entries l
+                where l.org_id = o.id and l.created_at >= {DAY_START}) as spent,
+               ceil(extract(epoch from {DAY_START} + interval '1 day' - now()) / 3600)::int
+                 as hours
+        from orgs o where o.id = %(o)s
+        """,
+        {"o": org_id},
+    ).fetchone()
+    if row is None:
+        return None, Decimal(0), 0
+    try:
+        limit = Decimal(row["own"]) if row["own"] is not None else None
+    except ArithmeticError:  # not a number: the default applies
+        limit = None
+    if limit is None:
+        limit = Decimal(str(get_settings().lp_daily_ai_limit_usd))
+    return (limit if limit > 0 else None), Decimal(row["spent"]), max(int(row["hours"]), 1)
+
+
+def _hours(hours: int) -> str:
+    return f"{hours} hour{'' if hours == 1 else 's'}"
 
 
 def _budget(conn: Any, org_id: UUID, brand_id: UUID) -> tuple[str, Decimal | None, Decimal]:
@@ -174,14 +212,46 @@ def _money(value: Decimal) -> str:
 def check_budget() -> None:
     """Before a paid call: refuses it when the brand has spent its monthly budget."""
     ctx = require_context()
-    if ctx.brand_id is None:
-        return
     with transaction() as conn:
+        limit, today, hours = _daily(conn, ctx.org_id)
+        if limit is not None and today >= limit:
+            raise BudgetExceededError(
+                "This workspace has reached today's AI limit, so paid steps are paused. They "
+                f"start again at midnight UTC, in about {_hours(hours)}."
+            )
+        if ctx.brand_id is None:
+            return
         name, budget, spent = _budget(conn, ctx.org_id, ctx.brand_id)
     if budget is not None and spent >= budget:
         raise BudgetExceededError(
             f"{name} has reached its {_money(budget)} monthly AI budget "
             f"({_money(spent)} spent this month). Raise it in the brand's DNA to continue."
+        )
+
+
+def _notify_daily(org_id: UUID) -> None:
+    """After a paid call: reaching the daily ceiling tells the owners and admins, once that day."""
+    with transaction() as conn:
+        limit, today, hours = _daily(conn, org_id)
+        if limit is None or today < limit:
+            return
+        conn.execute(
+            f"""
+            insert into notifications (org_id, user_id, kind, title, body)
+            select %(o)s, m.user_id, 'budget_daily', %(t)s, %(body)s
+            from org_members m
+            where m.org_id = %(o)s and m.role in ('owner', 'admin')
+              and not exists (
+                select 1 from notifications n
+                where n.org_id = %(o)s and n.kind = 'budget_daily' and n.created_at >= {DAY_START}
+              )
+            """,
+            {
+                "o": org_id,
+                "t": "Your workspace reached today's AI limit",
+                "body": "Paid steps (writing, Buddy, pictures) are paused until midnight UTC, in "
+                f"about {_hours(hours)}. Everything else keeps working.",
+            },
         )
 
 

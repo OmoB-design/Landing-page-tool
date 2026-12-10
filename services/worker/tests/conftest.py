@@ -95,7 +95,9 @@ def user() -> Iterator[DbUser]:
         row = conn.execute(
             "select org_id from org_members where user_id = %(id)s", {"id": user_id}
         ).fetchone()
-    assert row is not None, "sign-up trigger did not create an org"
+        assert row is not None, "sign-up trigger did not create an org"
+        # Open even while sign-up is closed (B15.0, D161): a waitlisted org starts no work.
+        conn.execute("update orgs set waitlisted_at = null where id = %(o)s", {"o": row["org_id"]})
     yield DbUser(id=user_id, email=email, org_id=row["org_id"])
     with transaction() as conn:
         conn.execute("delete from orgs where id = %(id)s", {"id": row["org_id"]})

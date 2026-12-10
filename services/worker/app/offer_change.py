@@ -158,7 +158,10 @@ def _start_each(
                     raise OfferChangeError("It's up to date.")
                 job_id = _enqueue(conn, org_id, build, user_id, offer_id)
             started.append({"build_id": row["id"], "key": row["key"], "job_id": job_id})
-        except (OfferChangeError, desk.DeskEditError, desk.DeskNotFoundError) as exc:
+        except (
+            OfferChangeError, desk.DeskEditError, desk.DeskNotFoundError,
+            queue.RateLimitedError,  # the hourly cap (D161)
+        ) as exc:  # fmt: skip
             reason = str(exc) or "It can't be changed now."
             started.append({"build_id": row["id"], "key": row["key"], "error": reason})
     return started
@@ -300,6 +303,8 @@ def variants(
             raise builds.BuildNotFoundError
         for offer_id in offer_ids:
             _offer(conn, org_id, brand["brand_id"], offer_id)
+        # Room for every copy's change in the hourly cap (D161), before any copy is made.
+        queue.check_limit(conn, org_id, KIND, count=len(dict.fromkeys(offer_ids)))
     made: list[dict[str, Any]] = []
     for offer_id in dict.fromkeys(offer_ids):
         copy = builds.duplicate_build(org_id=org_id, build_id=build_id, created_by=user_id)

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { AuthFrame, authLinkClass } from "@/components/app/auth-frame";
 import { SignUpForm } from "@/components/features/auth/sign-up-form";
+import { WaitlistNote } from "@/components/features/auth/waitlist-note";
 
 export const metadata: Metadata = { title: "Sign up" };
 
@@ -19,6 +21,9 @@ export default function SignUpPage() {
         </>
       }
     >
+      <Suspense fallback={null}>
+        <WaitlistNote />
+      </Suspense>
       <SignUpForm />
     </AuthFrame>
   );

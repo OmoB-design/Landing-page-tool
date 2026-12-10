@@ -24,6 +24,7 @@ export async function getApiSession(): Promise<ApiSession | null> {
   } = await supabase.auth.getSession();
   if (!session) return null;
   const { currentOrg } = await loadMembership(supabase, claims.sub);
+  if (currentOrg.waitlisted) return null; // on the waitlist (D161): nothing to act on yet
   return {
     supabase,
     userId: claims.sub,

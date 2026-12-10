@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from app import desk, publishing
 from app.db import transaction
+from app.jobs import queue
 from app.models.publishing import GateBlocker
 
 Action = Literal["approve_and_publish", "approve", "publish", "none", "skip"]
@@ -252,14 +253,22 @@ def start(
                 )
                 if state.job_id:
                     result.jobs[destination] = state.job_id
-            except (publishing.PublishError, publishing.PublishConflictError) as exc:
+            except (
+                publishing.PublishError,
+                publishing.PublishConflictError,
+                queue.RateLimitedError,
+            ) as exc:
                 result.error = str(exc) or "It changed in the meantime."
     if vercel:
         try:
             job_id = publishing.start_vercel_many(org_id, vercel, user_id, override)
             for build_id, _ in vercel:
                 results[build_id].jobs["vercel"] = job_id
-        except (publishing.PublishError, publishing.PublishConflictError) as exc:
+        except (
+            publishing.PublishError,
+            publishing.PublishConflictError,
+            queue.RateLimitedError,
+        ) as exc:
             for build_id, _ in vercel:
                 results[build_id].error = str(exc) or "It changed in the meantime."
     return PublishAllStarted(pages=[results[p.build_id] for p in pages])

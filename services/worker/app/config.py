@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     lp_limit_clones_per_hour: int = 30
     lp_limit_analyses_per_hour: int = 30
     lp_limit_images_per_hour: int = 30
+    lp_limit_agent_per_hour: int = 40  # Buddy requests (B15.0, D161)
+    lp_limit_page_fixes_per_hour: int = 100  # phone fixes and offer changes (B15.0, D161)
+    # The most a workspace spends on AI in a day (UTC) before paid steps stop (B15.0, D161);
+    # orgs.settings.daily_ai_limit_usd overrides it for one workspace. 0 = no ceiling.
+    lp_daily_ai_limit_usd: float = 20.0
 
     log_level: str = "info"
 
