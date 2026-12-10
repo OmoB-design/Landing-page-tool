@@ -239,6 +239,9 @@
   --text-type-dialog-title: 1rem; /* 16px Inter Tight Medium: dialog titles (published modal) */
   --text-type-dialog-title--line-height: 1.21;
   --text-type-dialog-title--letter-spacing: -0.01em;
+  --text-type-auth-title: 1.25rem; /* 20px: the sign-in and sign-up card titles (Clearlook's form, 2026-12-10) */
+  --text-type-auth-title--line-height: 1.225;
+  --text-type-auth-title--letter-spacing: -0.01em;
   --text-type-h5: 1.375rem; /* 22px H5: titles in empty states */
   --text-type-h5--line-height: calc(1.75 / 1.25);
   --text-type-title: 1.75rem; /* 28px Title: list page titles (Pages); not a Figma text style yet */
@@ -1011,6 +1014,27 @@
   * {
     @apply border-stroke;
   }
+  /* Autofill (owner, 2026-12-10: "make it standard"): a field the browser or a password manager
+     fills looks the same as one the person typed in, in both themes. Chromium and Safari paint an
+     autofilled input pale blue with black text (!important, so it can't be overridden), and only
+     the inner box, not the field's icon or eye; the long transition keeps that paint from arriving
+     and text-fill-color keeps our text colour. Firefox tints autofilled fields with a filter. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--color-heading-02);
+    caret-color: var(--color-heading-02);
+    transition:
+      background-color 600000s 0s,
+      color 600000s 0s;
+  }
+  input:autofill,
+  textarea:autofill,
+  select:autofill {
+    filter: none;
+  }
   /* Scrollbars (owner, 2026-11-04; Shopify's admin): thin and quiet everywhere, a soft rounded
      thumb about 6 px wide in a 10 px lane on a clear track, darker on hover. Chromium and Safari
      take the -webkit- parts (setting scrollbar-width there would switch them off); Firefox takes
@@ -1326,6 +1350,19 @@
    bottom edge. They compose with shadow-* like Tailwind's own rings, and take no layout space. */
 /* Buddy on an ink tile (the signed-out pages' mark, D162): his body in the surface colour and his
    eyes in the tile's, so he reads on bg-body in light and dark. */
+/* A dotted rule (Clearlook's "or" divider on the sign-in card): 1 px dots, 5 px apart, in
+   Stroke-Strong. Give it a height of 2 px and a width. */
+@utility dotted-rule {
+  background-image: radial-gradient(
+    circle,
+    var(--color-stroke-strong) 0.75px,
+    transparent 1px
+  );
+  background-size: 5px 2px;
+  background-repeat: repeat-x;
+  background-position: left center;
+}
+
 @utility buddy-inverse {
   --color-buddy-body: var(--color-surface-primary);
   --color-buddy-eye: var(--color-body);

@@ -75,17 +75,21 @@ describe("SignInForm", () => {
     expect(formData.get("password")).toBe("wrong-password");
   });
 
-  it("confirms when a sign-in link was sent", async () => {
+  it("turns into the link view, carrying the email over, and confirms when a link was sent", async () => {
     magicLinkMock.mockResolvedValue({
       message: "Check your email for a sign-in link.",
     });
     render(<SignInForm />);
-    fireEvent.change(
-      within(linkForm()).getByLabelText("Email me a sign-in link"),
-      {
-        target: { value: "ada@example.com" },
-      },
+    fireEvent.change(within(passwordForm()).getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Email me a sign-in link" }),
     );
+    expect(screen.getByRole("heading", { name: "Sign in with a link" }));
+    expect(
+      (within(linkForm()).getByLabelText("Email") as HTMLInputElement).value,
+    ).toBe("ada@example.com");
     fireEvent.click(
       within(linkForm()).getByRole("button", { name: "Email me a link" }),
     );
@@ -93,5 +97,20 @@ describe("SignInForm", () => {
     const status = await within(linkForm()).findByRole("status");
     expect(status.textContent).toBe("Check your email for a sign-in link.");
     expect(magicLinkMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByRole("heading", { name: "Sign in to Lander" }));
+  });
+
+  it("shows and hides the password", () => {
+    render(<SignInForm />);
+    const field = within(passwordForm()).getByLabelText(
+      "Password",
+    ) as HTMLInputElement;
+    expect(field.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(field.type).toBe("text");
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(field.type).toBe("password");
   });
 });

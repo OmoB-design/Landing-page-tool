@@ -78,6 +78,7 @@ export const cn = createCn({
             "type-body-small",
             "type-body-large",
             "type-h6",
+            "type-auth-title",
             "type-h5",
             "type-h4",
             "type-h3",

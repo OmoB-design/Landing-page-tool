@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AuthFrame, authLinkClass } from "@/components/app/auth-frame";
+import { AuthFrame, authFooterLinkClass } from "@/components/app/auth-frame";
 import { SignInForm } from "@/components/features/auth/sign-in-form";
 import { safeNext } from "@/lib/auth/next";
 
@@ -11,13 +11,11 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <AuthFrame
-      title="Sign in"
-      description="Welcome back."
       footer={
         <>
-          No account yet?{" "}
-          <Link href="/sign-up" className={authLinkClass}>
-            Sign up
+          New here?{" "}
+          <Link href="/sign-up" className={authFooterLinkClass}>
+            Create an account
           </Link>
         </>
       }

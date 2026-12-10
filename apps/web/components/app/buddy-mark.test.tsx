@@ -18,17 +18,27 @@ function rightEyeTilts() {
   });
 }
 
-describe("Buddy roaming in his frame (B3.1j)", () => {
-  it("turns the big Buddy's face toward the pointer inside his frame, and home when it leaves", async () => {
+/** Each Buddy's right eye's offset from where it's drawn, in px. */
+function rightEyeShifts() {
+  return [...document.querySelectorAll("[data-buddy]")].map((buddy) => {
+    const eyes = buddy.querySelectorAll<HTMLElement>(".bg-buddy-eye");
+    const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(
+      eyes[1]?.style.transform ?? "",
+    );
+    return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
+  });
+}
+
+describe("Buddy's face roams freely (owner, 2026-12-10)", () => {
+  it("follows the pointer anywhere on the page, and goes home when it leaves the window", async () => {
     const { getByTestId } = render(
-      <div data-buddy-frame="" data-testid="frame">
-        <BuddyMark size="lg" roam />
-        <span data-testid="inside" />
+      <div>
+        <BuddyMark size="lg" />
+        <span data-testid="anywhere" />
       </div>,
     );
-    const frame = getByTestId("frame");
-    // jsdom puts him at 0, 0: far to his left.
-    fireEvent.pointerMove(getByTestId("inside"), {
+    // jsdom puts him at 0, 0: far to his left, his face crosses to his left.
+    fireEvent.pointerMove(getByTestId("anywhere"), {
       clientX: -2000,
       clientY: 0,
     });
@@ -36,39 +46,57 @@ describe("Buddy roaming in his frame (B3.1j)", () => {
       timeout: 3000,
     });
     // Far to his right: back on his right.
-    fireEvent.pointerMove(getByTestId("inside"), { clientX: 2000, clientY: 0 });
+    fireEvent.pointerMove(getByTestId("anywhere"), {
+      clientX: 2000,
+      clientY: 0,
+    });
     await waitFor(() => expect(rightEyeTilts()[0]).toBeLessThan(-28), {
       timeout: 3000,
     });
-    // Left again, then the pointer leaves the frame: his face settles home.
-    fireEvent.pointerMove(getByTestId("inside"), {
+    // Straight below him: the face drops and the eyes stand upright.
+    fireEvent.pointerMove(getByTestId("anywhere"), {
+      clientX: 0,
+      clientY: 2000,
+    });
+    await waitFor(
+      () => {
+        expect(Math.abs(rightEyeTilts()[0]!)).toBeLessThan(3);
+        expect(rightEyeShifts()[0]!.y).toBeGreaterThan(6);
+      },
+      { timeout: 3000 },
+    );
+    // Left, then the pointer leaves the window: his face settles home.
+    fireEvent.pointerMove(getByTestId("anywhere"), {
       clientX: -2000,
       clientY: 0,
     });
     await waitFor(() => expect(rightEyeTilts()[0]).toBeGreaterThan(26), {
       timeout: 3000,
     });
-    fireEvent.pointerLeave(frame);
+    fireEvent.mouseOut(document, { relatedTarget: null });
     await waitFor(() => expect(rightEyeTilts()[0]).toBeLessThan(-28), {
       timeout: 3000,
     });
   });
 
-  it("leaves the small Buddies' faces where they are", async () => {
+  it("moves every Buddy, small ones too", async () => {
     const { getByTestId } = render(
-      <div data-buddy-frame="">
-        <BuddyMark size="lg" roam />
-        <BuddyMark />
-        <span data-testid="inside" />
+      <div>
+        <BuddyMark size="lg" />
+        <BuddyMark size="xs" />
+        <span data-testid="anywhere" />
       </div>,
     );
-    fireEvent.pointerMove(getByTestId("inside"), {
+    fireEvent.pointerMove(getByTestId("anywhere"), {
       clientX: -2000,
       clientY: 0,
     });
-    await waitFor(() => expect(rightEyeTilts()[0]).toBeGreaterThan(26), {
-      timeout: 3000,
-    });
-    expect(rightEyeTilts()[1]).toBeLessThan(-28);
+    await waitFor(
+      () => {
+        expect(rightEyeTilts()[0]).toBeGreaterThan(26);
+        expect(rightEyeTilts()[1]).toBeGreaterThan(26);
+      },
+      { timeout: 3000 },
+    );
   });
 });

@@ -1919,3 +1919,16 @@ as new entries.
 - **Verification:** web typecheck, eslint, token check, Prettier; vitest 374 passed. Worker ruff, format, mypy (233 files) clean; pytest 571 passed and 2 failed in the full run (both in `test_split.py`, still expecting the old "LP_PUBLIC_API_URL" setup message); fixed, then `test_split.py` and the analysis tests 30 passed. In the browser (local web on :3007, throwaway account, deleted afterwards): "Sign in · Lander", "Home · Lander" and "New page · Lander" tab titles; Buddy in the mark's tile in light (ink tile) and dark (light tile); no Search in the sidebar.
 - **Owner confirmed:** no
 - **Next:** B15.2 (costs out of sight), plan first.
+
+### Design pass — Sign-in shaped like Clearlook's, Buddy roams, Light / Dark before sign-in (D163)
+- **Status:** complete (awaiting owner confirmation; uncommitted)
+- **Date:** 2026-12-10
+- **Summary:** the signed-out pages (sign-in, sign-up, invite, waitlist, link error) take Clearlook's sign-in form inside our grid: a grey tray holding a white card with Buddy, a 20 px title, icon fields, a main button that turns blue once filled, a dotted "or" and "Email me a sign-in link" (which swaps the card and carries the email over), the footer in the tray. Passwords get a show / hide eye. Every Buddy in the app now follows the pointer anywhere and goes home when it leaves the window. A Light / Dark switch sits 80 px from the bottom right of signed-out pages and sets the preference the dashboard uses.
+- **Key files:** web `components/app/{auth-frame,auth-theme-toggle,buddy-mark}.tsx`, `components/features/auth/{sign-in-form,sign-up-form,invite-forms,auth-text-field,form-status}.tsx`, `app/(auth)/{sign-in,sign-up}/page.tsx`, `app/invite/[token]/page.tsx`, `app/globals.css` (`text-type-auth-title`, `dotted-rule`), `lib/utils.ts`; Buddy callers `buddy-panel.tsx`, `buddy-thread.tsx`, `page-editor.tsx`, `dev/buddy-lab.tsx`.
+- **Schema changes:** none.
+- **New dependencies:** none.
+- **Deviations:** no Google, passkey, Forgot password, Terms / Privacy or Beta chip (nothing behind them yet); fields are 36 px in our input styling; the background stays our grid. The theme switch is on every signed-out page, not only sign-up. Fixed on the way: Buddy's springs blew up on slow frames (the eyes left the body), now stepped at 4 ms.
+- **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 375 passed (74 files; new tests for Buddy following the pointer, the link view carrying the email, show / hide password). Playwright on :3007: sign-in light, dark and filled; the link view; sign-up switched to Dark (stored `dark`, class on html); 390 px width; invite and link-error pages; Buddy's face moves toward the pointer in every corner.
+- **Owner confirmed:** no
+- **Follow-up (owner's screenshot, same day):** an autofilled field showed the browser's pale blue with black text on the inner box only. `globals.css` now makes autofilled fields everywhere look like typed ones (transparent, Heading-02 text and caret; Firefox's tint off). Checked in Playwright with the autofill state forced, light and dark.
+- **Next:** owner's review; B15.2 (costs out of sight) still waits for the owner's go, its decision now D164.

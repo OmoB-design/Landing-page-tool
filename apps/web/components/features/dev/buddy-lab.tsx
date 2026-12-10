@@ -32,12 +32,11 @@ export function BuddyLab() {
           {listening ? "Stop" : "Record"}
         </Button>
         <span className="text-type-caption-1 text-sub-text">
-          Point at the panel on the left; click into a bar.
+          Move the pointer anywhere; click into a bar.
         </span>
       </div>
       <div className="flex gap-6">
         <div
-          data-buddy-look="left"
           data-testid="buddy-sections"
           className="flex w-60 shrink-0 flex-col gap-1 rounded-lg bg-foreground-01 p-3 edge"
         >
@@ -102,19 +101,19 @@ export function BuddyLab() {
               onOpen={() => {}}
             />
           </div>
-          {/* The big ones roam (B3.1j): their faces travel toward the pointer inside this row. */}
-          <div data-buddy-frame="" className="flex items-center gap-8 p-6">
+          {/* Every Buddy's face roams toward the pointer, anywhere on the page. */}
+          <div className="flex items-center gap-8 p-6">
             <span
               data-testid="buddy-large"
               className="theme-light rounded-lg bg-surface-primary p-4"
             >
-              <BuddyMark size="lg" roam mouth={focused} listening={listening} />
+              <BuddyMark size="lg" mouth={focused} listening={listening} />
             </span>
             <span
               data-testid="buddy-large-dark"
               className="theme-dark rounded-lg bg-surface-primary p-4"
             >
-              <BuddyMark size="lg" roam mouth={focused} listening={listening} />
+              <BuddyMark size="lg" mouth={focused} listening={listening} />
             </span>
           </div>
         </div>

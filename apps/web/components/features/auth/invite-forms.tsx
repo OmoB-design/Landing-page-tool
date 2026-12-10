@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { AccountIcon, LockIcon } from "@/components/ui/icons";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { signOutToInvite, signUpWithInvite } from "@/lib/auth/actions";
@@ -43,6 +44,8 @@ export function InviteSignUpForm({
         <AuthTextField
           id="fullName"
           label="Your name"
+          placeholder="Your name"
+          icon={AccountIcon}
           autoComplete="name"
           registration={form.register("fullName")}
           error={errors.fullName?.message ?? state.fieldErrors?.fullName?.[0]}
@@ -50,6 +53,8 @@ export function InviteSignUpForm({
         <AuthTextField
           id="password"
           label="Password"
+          placeholder="Password"
+          icon={LockIcon}
           type="password"
           autoComplete="new-password"
           description="At least 8 characters."

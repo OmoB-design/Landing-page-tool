@@ -793,6 +793,13 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* outside users meet one product name and one assistant name; Claude is the model underneath, not a name customers need, and internal words (worker, attempt, build) made failures read like stack traces.
 
+**D163: Sign-in shaped like Clearlook's, Buddy follows the pointer anywhere, Light / Dark before sign-in (design pass).** Experiment (owner, 2026-12-10: "use the same signin screen as clearlook … maintain the grid on the background … reshape ours in that form"; "buddy to be super reactive, eyes move inside the body freely … follows it freely"; "put a light mode and dark mode on the sign up to the right side, 80px to the right and bottom … the toggle from there determines what their dashboard looks like"). Uncommitted until the owner approves.
+- **The form.** Clearlook's signed-out sign-in, measured in Playwright: a 400 px grey tray (18 px corners, 3.5 px inset) holding a white card (14 px corners), Buddy over a 20 px semibold title and a muted line, 36 px fields with an icon in front and the label for screen readers only, a quiet main button that turns primary once every field is filled, a dotted "or", a second way in (our magic link, as their code sign-in), and the footer line inside the tray under the card. Kept ours: the grid on the grey canvas, the Buddy tile and "Lander" top left, our input styling. Left out until there is something behind them: Google and passkey sign-in, Forgot password (B15.3), Terms and Privacy links, a Beta chip.
+- **Buddy roams.** Every Buddy's face follows the pointer anywhere in the window (the face slides inside the body, the body leans) and goes home when the pointer leaves the window; reduced motion keeps him still. This replaces the editor's fixed look to the left. The springs now take 4 ms steps, so a slow frame can no longer throw the eyes out of the body.
+- **Light / Dark before sign-in.** A two-way switch 80 px from the bottom right of every signed-out page (16 px on phones) sets the same `lp-theme` preference the dashboard reads, so the choice carries into the app.
+
+*Why:* the owner wants the sign-in to feel as calm and finished as Clearlook's; Buddy pinned to one side read as stiff; people choose their theme before they ever see the dashboard.
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

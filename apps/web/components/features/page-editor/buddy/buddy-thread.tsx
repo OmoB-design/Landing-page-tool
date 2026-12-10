@@ -283,8 +283,8 @@ function Empty({
         transition={arrive}
         className="flex flex-col items-center gap-3 text-center"
       >
-        {/* His face roams toward the pointer anywhere in the chat panel (B3.1j). */}
-        <BuddyMark size="lg" roam />
+        {/* His face roams toward the pointer, as every Buddy's does. */}
+        <BuddyMark size="lg" />
         <h2 className="text-type-h5 font-medium tracking-tight text-heading-01">
           What should we change?
         </h2>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { AuthFrame, authLinkClass } from "@/components/app/auth-frame";
+import { AuthFrame, authFooterLinkClass } from "@/components/app/auth-frame";
 import {
   InviteSignUpForm,
   JoinForm,
@@ -95,9 +95,9 @@ async function Invite({
         footer={
           <Link
             href={signedInAs ? "/home" : "/sign-in"}
-            className={authLinkClass}
+            className={authFooterLinkClass}
           >
-            {signedInAs ? "Open LP" : "Sign in"}
+            {signedInAs ? "Open Lander" : "Sign in"}
           </Link>
         }
       >
@@ -140,7 +140,7 @@ async function Invite({
           Already have an account with this email?{" "}
           <Link
             href={`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`}
-            className={authLinkClass}
+            className={authFooterLinkClass}
           >
             Sign in
           </Link>

@@ -33,6 +33,15 @@ import { cn } from "@/lib/utils";
  * across his body toward it, as the bar's does over Sections: on his left when the pointer is to
  * his left, on his right when it's to his right, up and down too, and everything between, the
  * eyes' tilt mirroring exactly as it crosses. Leaving the frame, his face settles home.
+ *
+ * Free (owner, 2026-12-10: "super reactive, eyes move inside the body freely … follows it
+ * freely"): every Buddy now does that anywhere on the page, not only in a frame, and quicker. His
+ * face travels across his whole body toward the pointer, by direction and by how far it is (left,
+ * right, up, down and everything between, never past his edge), the eyes' tilt mirroring as it
+ * crosses, on a spring of about 0.3 s, while the eyes still dart and pursue inside it. Over the
+ * editor's page the canvas relays the pointer (BUDDY_POINTER). When the pointer leaves the window
+ * his face settles home on his right. This replaces the frame (B3.1j) and the turn over Sections
+ * (B3.1h): pointing at Sections, his face is on his left anyway.
  */
 const EYE = { w: 0.17, h: 0.46, gap: 0.35 }; // width, height, centre to centre
 const FACE = { x: 0.2, y: -0.1 }; // the eyes' midpoint from the body's centre
@@ -45,17 +54,17 @@ const REACH = 4; // pointer distance, in radii, for the whole travel
 const SACCADE_MIN = 0.05;
 const PURSUIT = 0.08;
 const SPRING = 1600;
+const SLICE = 0.004; // s: the springs' longest step (see the loop)
 const WIDE = 0.8; // the portfolio's eyes.wide
 const BLINK_MIN = 2.5;
 const BLINK_MAX = 6;
-// The face turning across the body (a soft, critically damped spring: about 0.7 s).
-const TURN_SPRING = 70;
-// Roaming in his frame (B3.1j): a quicker spring (about 0.5 s) so the face keeps up with the
-// pointer; how far away, in radii, the face is most of the way to a side; how far it rises or
-// drops, in radii.
-const ROAM = { spring: 120, reach: 2.5, lift: 0.2 } as const;
-/** Where a roaming Buddy's frame is marked. */
-const FRAME = "[data-buddy-frame]";
+// The face roaming his body (owner, 2026-12-10): a quick, critically damped spring (about 0.3 s);
+// how far away, in radii, the pointer must be for the face to go most of the way; how far the face
+// travels sideways and up or down, in radii; and where its travel is centred (a little above his
+// middle, so the mouth has room).
+const ROAM = { spring: 300, reach: 3, x: 0.3, y: 0.28, centre: -0.05 } as const;
+// Home, when the pointer has left the window: the spring back (about 0.6 s).
+const HOME_SPRING = 90;
 // Listening: the morph's springs (about 0.55 s, no overshoot; the body, then the eyes, then the
 // outer bars, a beat apart, reversed on the way back), the bars' layout in body radii, their
 // resting heights (outer to middle), and how they rise and fall once the morph has settled.
@@ -69,10 +78,8 @@ const BAR_SPAN = 1.84; // the five bars, outer edge to outer edge
 const BAR_H = [0.62, 1.0, 1.36, 1.0, 0.62] as const;
 const BAR_PERIOD = 900; // ms, one rise and fall
 const BAR_PHASE = [0, 2.1, 0.9, 3.2, 1.6] as const;
-/** Where the Sections panel is marked, for the face to turn to it. */
-const LOOK_LEFT = '[data-buddy-look="left"]';
 
-const SIZES = { xs: 16, sm: 24, md: 28, lg: 44 } as const;
+const SIZES = { xs: 16, sm: 24, md: 28, lg: 44, xl: 72 } as const;
 /** The pointer over the page in the canvas's frame, as the editor relays it (page-canvas.tsx):
  * a window event with `{ x, y }` in the editor's px, since the frame keeps its own pointer moves. */
 export const BUDDY_POINTER = "buddy-pointer";
@@ -98,13 +105,9 @@ export function BuddyMark({
   mouth = false,
   listening = false,
   shake = 0,
-  roam = false,
   className,
 }: {
-  size?: "xs" | "sm" | "md" | "lg";
-  /** His face travels across his body toward the pointer while it's in his frame (the closest
-   * `data-buddy-frame`; B3.1j). The chat's big empty-state Buddy. */
-  roam?: boolean;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   working?: boolean;
   /** Dictation is on (B3.1h): he becomes the recording signal until it stops. */
   listening?: boolean;
@@ -191,10 +194,9 @@ export function BuddyMark({
       glance: null as { until: number; x: number; y: number } | null,
       seen: false,
       moved: 0,
-      turn: 1, turnV: 0, // the face's side: 1 on his right (as drawn), -1 mirrored on his left
-      focus: false, // the pointer is over the Sections panel
-      lift: 0, liftV: 0, // the face raised (−) or lowered (+), in radii (roaming)
-      inFrame: false, rx: 0, ry: 0, // roaming: the pointer is in his frame, and where (px from his centre)
+      turn: 1, turnV: 0, // the eyes' tilt: 1 as drawn (face on his right), -1 mirrored, 0 upright
+      fx: FACE.x, fxV: 0, fy: 0, fyV: 0, // the face's place: across, and up (−) or down (+) from home, in radii
+      here: false, rx: 0, ry: 0, // the pointer is in the window, and where (px from his centre)
       // The morph, face 0 → recording signal 1, in three parts: body, eyes, outer bars.
       lb: live.current.listening ? 1 : 0, lbV: 0,
       le: live.current.listening ? 1 : 0, leV: 0,
@@ -235,8 +237,8 @@ export function BuddyMark({
       // The face's side: its anchor and its tilt mirror as it turns (the eyes travel across).
       const t = s.turn;
       const tiltNow = tilt * t;
-      const fxNow = r + FACE.x * r * t;
-      const fyNow = fy + s.lift * r;
+      const fxNow = r + s.fx * r;
+      const fyNow = fy + s.fy * r;
       // Turned away, an eye foreshortens a little (narrower looking sideways, shorter up or down).
       const nx = Math.min(1, Math.abs(s.ex) / span);
       const ny = Math.min(1, Math.abs(s.ey) / span);
@@ -331,7 +333,7 @@ export function BuddyMark({
         // right).
         const d = MOUTH.below * r;
         const mx = fxNow - Math.sin(tiltNow) * d - (fx + m.x);
-        const my = Math.cos(tiltNow) * d - m.y + s.lift * r;
+        const my = Math.cos(tiltNow) * d - m.y + s.fy * r;
         mouthEl.current.style.transform = `translate(${(s.ex * 0.6 + mx).toFixed(2)}px, ${(s.ey * 0.6 + my).toFixed(2)}px) rotate(${(tiltNow * 180) / Math.PI}deg) scale(1, ${open.toFixed(3)})`;
         // Shut, it's gone: a squashed path still paints a hairline.
         mouthEl.current.style.opacity = open > 0.02 ? "1" : "0";
@@ -376,45 +378,60 @@ export function BuddyMark({
         s.gy += (s.dy - s.gy) * ease;
       }
       // The eyes ride a stiff, critically damped spring to the fixation: a quick dart that lands.
-      const ax = SPRING * (s.gx - s.ex) - 2 * Math.sqrt(SPRING) * s.vx;
-      const ay = SPRING * (s.gy - s.ey) - 2 * Math.sqrt(SPRING) * s.vy;
-      s.vx += ax * dt;
-      s.vy += ay * dt;
-      s.ex += s.vx * dt;
-      s.ey += s.vy * dt;
+      // Stepped in slices of at most 4 ms: in one long frame (a busy page, a slow machine) a
+      // stiff spring stepped once overshoots further each frame and the eyes fly off his body.
+      const slices = Math.max(1, Math.ceil(dt / SLICE));
+      const h = dt / slices;
+      for (let k = 0; k < slices; k++) {
+        const ax = SPRING * (s.gx - s.ex) - 2 * Math.sqrt(SPRING) * s.vx;
+        const ay = SPRING * (s.gy - s.ey) - 2 * Math.sqrt(SPRING) * s.vy;
+        s.vx += ax * h;
+        s.vy += ay * h;
+        s.ex += s.vx * h;
+        s.ey += s.vy * h;
+      }
       const wideTo = live.current.excited && !reduced ? 1 : 0;
       s.wide += (wideTo - s.wide) * (1 - Math.pow(1 - 0.22, steps));
       if (Math.abs(wideTo - s.wide) < 0.004) s.wide = wideTo;
       const openTo = live.current.mouth ? 1 : 0;
       s.open += (openTo - s.open) * (1 - Math.pow(1 - 0.25, steps));
       if (Math.abs(openTo - s.open) < 0.004) s.open = openTo;
-      // The face's side and the morph ride critically damped springs (no overshoot).
-      // Roaming in his frame, the face goes toward the pointer: its side from how far left or
-      // right it is, its height from how far up or down (B3.1j).
-      const roaming = s.inFrame && !reduced;
-      const turnTo = roaming
-        ? Math.tanh(s.rx / (ROAM.reach * r))
-        : s.focus && !reduced
-          ? -1
-          : 1;
-      const liftTo = roaming
-        ? ROAM.lift * Math.tanh(s.ry / (ROAM.reach * r))
-        : 0;
-      const turnK = roaming ? ROAM.spring : TURN_SPRING;
+      // The face and the morph ride critically damped springs (no overshoot). While the pointer
+      // is in the window the face goes toward it: in its direction, further the further it is,
+      // the tilt mirroring with how far left or right it went.
+      const roaming = s.here && !reduced;
+      let fxTo: number = FACE.x;
+      let fyTo = 0;
+      let turnTo = 1;
+      if (roaming) {
+        const d = Math.hypot(s.rx, s.ry) || 1;
+        const reach = Math.tanh(d / (ROAM.reach * r));
+        fxTo = ROAM.x * reach * (s.rx / d);
+        fyTo = ROAM.centre - FACE.y + ROAM.y * reach * (s.ry / d);
+        turnTo = reach * (s.rx / d);
+      }
+      const turnK = roaming ? ROAM.spring : HOME_SPRING;
       const spring = (x: number, v: number, to: number, k: number) => {
-        const a = k * (to - x) - 2 * Math.sqrt(k) * v;
-        const nv = v + a * dt;
-        return [x + nv * dt, nv] as const;
+        for (let n = 0; n < slices; n++) {
+          v += (k * (to - x) - 2 * Math.sqrt(k) * v) * h;
+          x += v * h;
+        }
+        return [x, v] as const;
       };
       [s.turn, s.turnV] = spring(s.turn, s.turnV, turnTo, turnK);
       if (Math.abs(turnTo - s.turn) < 0.002 && Math.abs(s.turnV) < 0.01) {
         s.turn = turnTo;
         s.turnV = 0;
       }
-      [s.lift, s.liftV] = spring(s.lift, s.liftV, liftTo, turnK);
-      if (Math.abs(liftTo - s.lift) < 0.002 && Math.abs(s.liftV) < 0.01) {
-        s.lift = liftTo;
-        s.liftV = 0;
+      [s.fx, s.fxV] = spring(s.fx, s.fxV, fxTo, turnK);
+      if (Math.abs(fxTo - s.fx) < 0.002 && Math.abs(s.fxV) < 0.01) {
+        s.fx = fxTo;
+        s.fxV = 0;
+      }
+      [s.fy, s.fyV] = spring(s.fy, s.fyV, fyTo, turnK);
+      if (Math.abs(fyTo - s.fy) < 0.002 && Math.abs(s.fyV) < 0.01) {
+        s.fy = fyTo;
+        s.fyV = 0;
       }
       // The morph: each part springs to its side a beat after the last (reversed on the way back).
       const listening = live.current.listening;
@@ -477,7 +494,8 @@ export function BuddyMark({
         Math.abs(wideTo - s.wide) > 0.004 ||
         Math.abs(openTo - s.open) > 0.004 ||
         s.turn !== turnTo ||
-        s.lift !== liftTo ||
+        s.fx !== fxTo ||
+        s.fy !== fyTo ||
         unsettled ||
         // Listening, the bars never rest.
         s.amp > 0;
@@ -492,21 +510,10 @@ export function BuddyMark({
     };
     kick.current = wake;
 
-    const look = (
-      clientX: number,
-      clientY: number,
-      focus = false,
-      inFrame = false,
-    ) => {
+    const look = (clientX: number, clientY: number) => {
       if (reduced) return;
       const now = performance.now();
-      if (focus !== s.focus || inFrame !== s.inFrame) {
-        s.focus = focus;
-        s.inFrame = inFrame;
-        wake();
-      }
-      // Over the Sections panel his face is on his left; his eyes follow the pointer there as
-      // they do anywhere (owner, B3.1i).
+      s.here = true;
       if (!box || now - boxAt > 250) {
         box = el.getBoundingClientRect();
         boxAt = now;
@@ -526,21 +533,11 @@ export function BuddyMark({
       if (!s.glance) aim(s.dx, s.dy, now);
       wake();
     };
-    // Roaming, his frame: the pointer in it moves his face; leaving it (also into the page's
-    // frame, which keeps its own pointer moves) sends it home.
-    const home = roam ? el.closest(FRAME) : null;
-    const onMove = (event: PointerEvent) => {
-      const target = event.target as Element | null;
-      look(
-        event.clientX,
-        event.clientY,
-        Boolean(target?.closest?.(LOOK_LEFT)),
-        home !== null && target instanceof Node && home.contains(target),
-      );
-    };
-    const onLeave = () => {
-      if (!s.inFrame) return;
-      s.inFrame = false;
+    const onMove = (event: PointerEvent) => look(event.clientX, event.clientY);
+    // The pointer left the window (not into a frame on the page, which relays it): home.
+    const onOut = (event: MouseEvent) => {
+      if (event.relatedTarget || !s.here) return;
+      s.here = false;
       wake();
     };
     const onRelayed = (event: Event) => {
@@ -606,14 +603,14 @@ export function BuddyMark({
     draw(1, performance.now());
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener(BUDDY_POINTER, onRelayed);
-    home?.addEventListener("pointerleave", onLeave);
+    document.addEventListener("mouseout", onOut);
     blink();
     glance();
     drift();
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener(BUDDY_POINTER, onRelayed);
-      home?.removeEventListener("pointerleave", onLeave);
+      document.removeEventListener("mouseout", onOut);
       window.clearTimeout(blinkTimer);
       window.clearTimeout(glanceTimer);
       window.clearTimeout(driftTimer);
@@ -622,7 +619,7 @@ export function BuddyMark({
     };
     // The seats, eye size, face and mouth anchors are all worked out from r and the tilt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r, reduced, tilt, roam]);
+  }, [r, reduced, tilt]);
 
   return (
     <motion.span
@@ -633,6 +630,7 @@ export function BuddyMark({
         size === "sm" && "size-6",
         size === "md" && "size-7",
         size === "lg" && "size-11",
+        size === "xl" && "size-18",
         className,
       )}
       // While Buddy works he breathes (the old mark's slow scale), still with reduced motion.

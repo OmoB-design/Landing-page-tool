@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AuthFrame, authLinkClass } from "@/components/app/auth-frame";
+import { AuthFrame, authFooterLinkClass } from "@/components/app/auth-frame";
 import { SignUpForm } from "@/components/features/auth/sign-up-form";
 import { WaitlistNote } from "@/components/features/auth/waitlist-note";
 
@@ -14,8 +14,8 @@ export default function SignUpPage() {
       title="Create your account"
       footer={
         <>
-          Already have an account?{" "}
-          <Link href="/sign-in" className={authLinkClass}>
+          Have an account?{" "}
+          <Link href="/sign-in" className={authFooterLinkClass}>
             Sign in
           </Link>
         </>
