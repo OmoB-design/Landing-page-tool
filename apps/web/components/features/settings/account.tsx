@@ -59,7 +59,7 @@ import { SettingsDivider, SettingsPage } from "./settings-page";
 const TITLE = "Account";
 const DESCRIPTION = "Your name, your password, and how the app looks for you.";
 const NAME_HINT = "Shown in the sidebar, on Members and on invites you send.";
-const EMAIL_HINT = "You sign in with it. It can’t be changed yet.";
+const EMAIL_HINT = "You sign in with it.";
 const THEME_HINT = "For this browser. Also in the account menu.";
 const PASSWORD_HINT = "Change the password you sign in with.";
 const NEW_HINT = "At least 8 characters.";

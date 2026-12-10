@@ -127,7 +127,7 @@ class Runner:
             log.warning("ended unclaimed job", job=str(job.id), kind=job.kind)
         for job in queue.reap(self.settings.lp_stale_after_seconds):
             if job.status == "queued":
-                queue.add_event(job, "The worker stopped responding; retrying.", level="warn")
+                queue.add_event(job, "This stopped partway through; trying again.", level="warn")
                 log.warning("requeued lost job", job=str(job.id), kind=job.kind)
             else:
                 queue.add_event(job, queue.LOST_MESSAGE, level="error")
@@ -142,7 +142,7 @@ class Runner:
             kind = self.kinds.get(job.kind)
             if kind is None:
                 raise UserFacingError(f"Unknown job kind: {job.kind}.", code="unknown_kind")
-            queue.add_event(job, f"Started (attempt {job.attempts} of {job.max_attempts})")
+            queue.add_event(job, "Started" if job.attempts <= 1 else "Trying again")
             # Every provider call in the job is recorded against its org, job and build (D13).
             with cost_context(job.org_id, job_id=job.id, build_id=job.build_id):
                 result = kind.handler(JobContext(job=job, stopping=self.stopping))
@@ -153,7 +153,7 @@ class Runner:
                 log_.info("job succeeded")
         except JobInterrupted:
             if queue.release(job, self.worker_id):
-                queue.add_event(job, "Paused: the worker is restarting. It will resume shortly.")
+                queue.add_event(job, "Paused for a moment. It carries on shortly.")
             log_.info("job released on shutdown")
         except UserFacingError as exc:
             self._fail(job, code=exc.code, message=exc.message, user_facing=True)

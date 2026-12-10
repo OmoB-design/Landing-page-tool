@@ -72,7 +72,7 @@ def _run(ctx: JobContext, mode: image_ai.Mode) -> dict[str, Any]:
         raise UserFacingError(message, code="image_not_placed") from exc
     except fal.ImagesNotConfiguredError as exc:
         raise UserFacingError(
-            "Real pictures need a fal key on the worker (FAL_KEY).", code="images_not_configured"
+            "AI pictures aren't switched on yet.", code="images_not_configured"
         ) from exc
     return {
         "build_id": str(payload.build_id),

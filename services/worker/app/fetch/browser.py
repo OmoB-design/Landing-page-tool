@@ -27,7 +27,7 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 )
 NAV_TIMEOUT_MS = 30_000
-# Room around a part of a page Lander pictures (B3.1d), in CSS px.
+# Room around a part of a page Buddy pictures (B3.1d), in CSS px.
 MARGIN = 24
 
 
@@ -202,7 +202,7 @@ def screenshot_part(
     html: str, selector: str | None, *, width: int = 1280, max_height: int = 1400
 ) -> bytes:
     """A JPEG of one part of a page (`selector`, else its top) at `width` CSS px, at most
-    `max_height` tall and 1000 px wide, for Lander to look at what it changed (B3.1d). Our own
+    `max_height` tall and 1000 px wide, for Buddy to look at what it changed (B3.1d). Our own
     page, but it still loads its images and fonts through the SSRF guard. Raises NotShownError
     when the part isn't showing at that width (ALL-1's sticky shop bar, hidden until scrolled)."""
     from PIL import Image

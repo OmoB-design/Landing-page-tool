@@ -1,4 +1,4 @@
-"""Lander's styling (BUILD_SPEC §11.3, B3.1d, D107). Pure: HTML in, HTML out.
+"""Buddy's styling (BUILD_SPEC §11.3, B3.1d, D107). Pure: HTML in, HTML out.
 
 `describe` tells Claude about the element a line sits in and the boxes around it (up to its
 section): each by its tag and classes, a little of its text, and the CSS that styles it (the page's

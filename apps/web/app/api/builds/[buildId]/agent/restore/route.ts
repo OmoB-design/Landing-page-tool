@@ -15,7 +15,7 @@ const bodySchema = z.object({
 
 /**
  * POST /api/builds/[buildId]/agent/restore: Restore page to here (owner, 2026-11-05). The page goes
- * back to how it was when one of Lander's requests was sent, as one undoable change. Answers with
+ * back to how it was when one of Buddy's requests was sent, as one undoable change. Answers with
  * the new desk; 422 when the page is already as it was or that version isn't kept any more.
  */
 export async function POST(

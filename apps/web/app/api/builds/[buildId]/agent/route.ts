@@ -19,7 +19,7 @@ function workerError(error: unknown) {
 }
 
 /**
- * GET /api/builds/[buildId]/agent?thread=<id>: the conversation with Lander about the page (the
+ * GET /api/builds/[buildId]/agent?thread=<id>: the conversation with Buddy about the page (the
  * one named, or the newest), so the editor shows it again after a reload (B3.1c, D106).
  */
 export async function GET(
@@ -40,9 +40,9 @@ export async function GET(
 }
 
 /**
- * POST /api/builds/[buildId]/agent: a request to Lander. The worker checks the page version and
+ * POST /api/builds/[buildId]/agent: a request to Buddy. The worker checks the page version and
  * that nothing else is rewriting the page, saves the request in its conversation and queues the
- * job (a long job, never run here). Answers with the desk (showing Lander's job running), the
+ * job (a long job, never run here). Answers with the desk (showing Buddy's job running), the
  * conversation's id and the job's.
  */
 export async function POST(

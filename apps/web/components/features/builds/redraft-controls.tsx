@@ -136,7 +136,7 @@ export function RedraftStatus() {
           {step && redrafting.job?.status === "running"
             ? `${step}. `
             : redrafting.redraft.status === "queued"
-              ? "Waiting for a worker. "
+              ? "Waiting to start. "
               : ""}
           Other changes wait until it’s done.
         </span>

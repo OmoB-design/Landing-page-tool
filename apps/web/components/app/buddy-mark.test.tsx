@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { LanderMark } from "./lander-mark";
+import { BuddyMark } from "./buddy-mark";
 
 afterEach(cleanup);
 
@@ -22,7 +22,7 @@ describe("Buddy roaming in his frame (B3.1j)", () => {
   it("turns the big Buddy's face toward the pointer inside his frame, and home when it leaves", async () => {
     const { getByTestId } = render(
       <div data-buddy-frame="" data-testid="frame">
-        <LanderMark size="lg" roam />
+        <BuddyMark size="lg" roam />
         <span data-testid="inside" />
       </div>,
     );
@@ -57,8 +57,8 @@ describe("Buddy roaming in his frame (B3.1j)", () => {
   it("leaves the small Buddies' faces where they are", async () => {
     const { getByTestId } = render(
       <div data-buddy-frame="">
-        <LanderMark size="lg" roam />
-        <LanderMark />
+        <BuddyMark size="lg" roam />
+        <BuddyMark />
         <span data-testid="inside" />
       </div>,
     );

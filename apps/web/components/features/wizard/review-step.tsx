@@ -108,12 +108,10 @@ export function ReviewStep({
             ))}
           </ol>
           <p className="text-type-caption-2 font-medium text-heading-05">
-            Each page’s copy is written by Claude, about $0.05–0.35 a page
-            {state.ai
-              ? "; AI pictures are free placeholders until fal is set up, then $0.15 each"
-              : ""}
-            . They build two at a time; a batch counts towards the workspace’s
-            20 pages an hour.
+            Buddy writes each page’s copy
+            {state.ai ? "; AI pictures are placeholders for now" : ""}. They
+            build two at a time; a batch counts towards the workspace’s 20 pages
+            an hour.
           </p>
         </div>
       ) : null}

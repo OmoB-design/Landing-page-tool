@@ -9,7 +9,7 @@ from app.pipeline.runtime import PipelineContext, node, read_page, write_page
 from app.pipeline.state import BuildState
 from app.providers import fal, storage
 
-REAL_IMAGES_LATER = "Real AI images arrive in B1.3; scenes use the product's photos for now."
+REAL_IMAGES_LATER = "AI pictures aren't switched on yet; scenes use the product's photos for now."
 
 
 @node("image_pass", "Placed the images")

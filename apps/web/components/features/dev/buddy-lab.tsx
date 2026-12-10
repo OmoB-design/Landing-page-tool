@@ -7,9 +7,9 @@ import { ShimmerText } from "@/components/ui/shimmer-loader";
 import { MorphText } from "@/components/ui/text-morph";
 import { cn } from "@/lib/utils";
 
-import { MicButton } from "../page-editor/lander/composer-parts";
-import { FloatingComposer } from "../page-editor/lander/floating-composer";
-import { LanderMark } from "../page-editor/lander/lander-mark";
+import { MicButton } from "../page-editor/buddy/composer-parts";
+import { FloatingComposer } from "../page-editor/buddy/floating-composer";
+import { BuddyMark } from "@/components/app/buddy-mark";
 
 /**
  * Buddy on his own (development only, B3.1h): the bar's Buddy and a large one side by side, a mock
@@ -62,10 +62,10 @@ export function BuddyLab() {
               data-testid={`buddy-bar-${tone}`}
               className={cn(
                 tone,
-                "flex h-12.5 w-120 items-center gap-1.5 rounded-full bg-surface-primary pr-2.5 pl-3 shadow-lander-bar ring-thin ring-stroke",
+                "flex h-12.5 w-120 items-center gap-1.5 rounded-full bg-surface-primary pr-2.5 pl-3 shadow-buddy-bar ring-thin ring-stroke",
               )}
             >
-              <LanderMark mouth={focused} listening={listening} shake={shake} />
+              <BuddyMark mouth={focused} listening={listening} shake={shake} />
               <div className="relative flex h-full min-w-0 flex-1 items-center">
                 <input
                   aria-label={`Bar ${tone}`}
@@ -108,23 +108,13 @@ export function BuddyLab() {
               data-testid="buddy-large"
               className="theme-light rounded-lg bg-surface-primary p-4"
             >
-              <LanderMark
-                size="lg"
-                roam
-                mouth={focused}
-                listening={listening}
-              />
+              <BuddyMark size="lg" roam mouth={focused} listening={listening} />
             </span>
             <span
               data-testid="buddy-large-dark"
               className="theme-dark rounded-lg bg-surface-primary p-4"
             >
-              <LanderMark
-                size="lg"
-                roam
-                mouth={focused}
-                listening={listening}
-              />
+              <BuddyMark size="lg" roam mouth={focused} listening={listening} />
             </span>
           </div>
         </div>

@@ -105,7 +105,7 @@ export function AnalysisBar({
     );
   } else if (!template.analysis) {
     message =
-      "This clone hasn’t been analysed yet. Analysis finds its sections, colours and brand words (one Claude call, a few cents).";
+      "This clone hasn’t been analysed yet. Analysis finds its sections, colours and brand words.";
     actions = (
       <Button size="compact" onClick={onAnalyse}>
         Analyse
@@ -113,9 +113,7 @@ export function AnalysisBar({
     );
   } else {
     message = `Check the ${state.sections.length} sections and the rules, then confirm. Pages can be built from it after that.${
-      template.analysis.ai === "mock"
-        ? " This analysis ran in mock mode, without AI."
-        : ""
+      template.analysis.ai === "mock" ? " This analysis ran without AI." : ""
     }`;
     actions = (
       <>

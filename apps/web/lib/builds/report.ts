@@ -52,7 +52,7 @@ export function reportReminders(report: BuildReport): Reminder[] {
     reminders.push({
       title: "Placeholder images.",
       detail:
-        "Scenes and people are placeholders, so this page can’t be published. Real images arrive in B1.3.",
+        "Scenes and people are placeholders, so this page can’t be published yet. Replace them with your own pictures in the editor.",
     });
   }
   if (report.copy.error) {
@@ -69,9 +69,9 @@ export function reportReminders(report: BuildReport): Reminder[] {
     });
   } else if (report.copy.mock) {
     reminders.push({
-      title: "Copy written in mock mode.",
+      title: "Copy not rewritten by AI.",
       detail:
-        "Lines are marked [mock] instead of being rewritten, at no cost. Real copy needs mock mode off.",
+        "AI isn’t switched on, so lines are marked [mock] instead of being rewritten.",
     });
   }
   for (const finding of report.compliance.findings) {

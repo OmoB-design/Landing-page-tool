@@ -189,7 +189,7 @@ function ChangeOffer({
         ) : (
           <p className="flex items-center gap-2 text-type-caption-1 text-heading-02">
             <Spinner className="size-3.5" label="Changing the offer" />
-            {step ?? "Waiting for a worker"}…
+            {step ?? "Waiting to start"}…
           </p>
         )
       ) : null}

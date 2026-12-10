@@ -130,7 +130,7 @@ export function BuildSteps({
           is built (the preview shows it) or the build failed, the frame the batch panel draws
           (B3.5d, D140): the illustration settles into the card as the list folds away. */}
       <StepsFrame
-        title="Build steps"
+        title="Steps"
         steps={steps}
         done={done}
         folded={finished || failed}
@@ -324,7 +324,7 @@ export function BuildLog({
   return (
     <CollapsibleSection title="Details">
       <ol
-        aria-label="Build log"
+        aria-label="Log"
         className="flex flex-col gap-1 bg-foreground-01 px-1.5 py-1"
       >
         {messages.map((event) => (
@@ -351,7 +351,7 @@ export function BuildLog({
 export function BuildStepsCard({
   steps,
   done,
-  title = "Build steps",
+  title = "Steps",
 }: {
   steps: BuildStep[];
   done: number | null;

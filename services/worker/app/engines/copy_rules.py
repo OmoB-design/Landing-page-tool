@@ -202,7 +202,7 @@ def system_prompt(brief: CopyBrief) -> str:
 
 def brief_parts(brief: CopyBrief) -> list[str]:
     """The brief's blocks in BUILD_SPEC §10.3 order (brand and product, voice, targeting, fixed
-    rules, template type rules, template copy rules), shared by the copy pass and Lander."""
+    rules, template type rules, template copy rules), shared by the copy pass and Buddy."""
     facts = {k: v for k, v in brief.product_facts.items() if v}
     parts = [
         f"Brand: {brief.brand_name}. Product: {brief.product_name}.",

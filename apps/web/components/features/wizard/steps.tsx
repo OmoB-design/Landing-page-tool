@@ -278,7 +278,7 @@ export function TemplateStep({
           <p className="py-10 text-center text-type-caption-1 font-medium text-heading-05">
             {group === "Yours"
               ? "No templates of your own yet. Choose Use Template on a library template to add one."
-              : "The library is empty: load it with pnpm seed:library."}
+              : "No library templates are available yet."}
           </p>
         ) : (
           <div
@@ -712,7 +712,7 @@ export function ImageryStep({
               pick any
             </h3>
             <p className="text-type-caption-2 font-medium text-heading-05">
-              The desk picks the best style for each image and favours yours.
+              Buddy picks the best style for each image and favours yours.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -785,7 +785,7 @@ function BriefingWait({
     <div className="flex flex-col gap-3">
       <p className="text-type-caption-1 font-medium text-heading-05">
         Writing this product’s briefing (about 15 seconds, once per product).
-        You can continue with the desk’s pick in the meantime.
+        You can continue with Buddy’s pick in the meantime.
       </p>
       {briefing.job ? (
         <JobSteps
@@ -839,7 +839,7 @@ export function AudienceStep({
             <ImageOptionIcon />
           </IconTile>
           <span className="text-type-body-small font-medium text-heading-01">
-            Let the desk pick
+            Let Buddy pick
           </span>
           <span className="text-type-caption-2 font-medium text-heading-05">
             Writes for the brand’s usual audience.

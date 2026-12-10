@@ -21,7 +21,7 @@ export const getBuild = cache(async (orgId: string, buildId: string) => {
     .eq("org_id", orgId)
     .is("deleted_at", null)
     .maybeSingle();
-  if (error) throw new Error(`Could not load the build: ${error.message}`);
+  if (error) throw new Error(`Could not load the page: ${error.message}`);
   if (!build) return null;
   const { data: job, error: jobError } = await supabase
     .from("jobs")
@@ -32,8 +32,7 @@ export const getBuild = cache(async (orgId: string, buildId: string) => {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (jobError)
-    throw new Error(`Could not load the build: ${jobError.message}`);
+  if (jobError) throw new Error(`Could not load the page: ${jobError.message}`);
   const report = buildReportSchema.safeParse(build.report);
   return {
     ...build,

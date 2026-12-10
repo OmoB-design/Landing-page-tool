@@ -209,7 +209,7 @@ describe("DeskPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Redraft Hero" }));
     expect(
       screen.getByText(
-        /Claude writes new words for 1 line, in the brand’s voice/,
+        /Buddy writes new words for 1 line, in the brand’s voice/,
       ),
     ).toBeTruthy();
     fireEvent.change(
@@ -237,7 +237,7 @@ describe("DeskPanel", () => {
       },
     });
     expect(screen.getByText("Redrafting Hero…")).toBeTruthy();
-    expect(screen.getByText(/Waiting for a worker/)).toBeTruthy();
+    expect(screen.getByText(/Waiting to start/)).toBeTruthy();
     const row = screen.getByText("Glow in 7 days").closest("button");
     expect(row?.disabled).toBe(true);
     expect(row?.getAttribute("aria-busy")).toBe("true");

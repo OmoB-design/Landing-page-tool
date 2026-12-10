@@ -57,7 +57,8 @@ def test_without_the_secret_links_are_not_set_up(
 ) -> None:
     monkeypatch.setattr(get_settings(), "lp_share_secret", "")
     answer = link(client, user, finished)
-    assert answer.status_code == 503 and "LP_SHARE_SECRET" in answer.json()["detail"]
+    assert answer.status_code == 503
+    assert answer.json()["detail"] == "Client links aren't available yet."
 
 
 @needs_db

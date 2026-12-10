@@ -17,13 +17,13 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { useLanderMotion } from "../lander-motion";
+import { useBuddyMotion } from "../buddy-motion";
 
 /** A run of this many one-line change cards or more is stacked (owner, 2026-11-05). */
 export const STACK_FROM = 4;
 /** Sent up to the thread when a stack opens or closes, so the thread stops following the bottom
  * and the stack stays where it was clicked (the cards fan out below it). */
-export const UNPIN_EVENT = "lander-unpin";
+export const UNPIN_EVENT = "buddy-unpin";
 
 export type ChangeGroup =
   { kind: "single"; index: number } | { kind: "stack"; indices: number[] };
@@ -116,7 +116,7 @@ export function ChangeStack({
 }: {
   cards: { key: string; node: ReactNode }[];
 }) {
-  const { reduced } = useLanderMotion();
+  const { reduced } = useBuddyMotion();
   const [open, setOpen] = useState(false);
   const [spread, setSpread] = useState(false);
   const [heights, measure] = useHeights();

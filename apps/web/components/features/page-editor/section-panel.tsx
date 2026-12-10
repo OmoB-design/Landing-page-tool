@@ -243,7 +243,7 @@ export function SectionPanel({
   onType: (line: number, text: string, done: boolean, original: string) => void;
   expanded: string[];
   onExpand: (key: string, open: boolean) => void;
-  /** Buddy's panel motion (lander-motion.tsx): the card arrives and leaves as Buddy's panel. */
+  /** Buddy's panel motion (buddy-motion.tsx): the card arrives and leaves as Buddy's panel. */
   card: {
     enter: Transition;
     exit: Transition;

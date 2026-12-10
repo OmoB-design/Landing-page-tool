@@ -74,7 +74,7 @@ function BrandRow({ brand }: { brand: BrandSummary }) {
                   brand.spentUsd >= brand.budgetUsd &&
                   "text-text-danger",
               )}
-              title="AI spend this month (D54)"
+              title="AI spend this month"
             >
               {brand.budgetUsd !== null
                 ? `${money(brand.spentUsd)} of ${money(brand.budgetUsd)}`

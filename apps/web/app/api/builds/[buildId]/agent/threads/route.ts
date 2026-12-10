@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { WorkerError, getAgentThreads } from "@/lib/api/worker";
 import { getApiSession, unauthorized } from "@/lib/auth/api-session";
 
-/** GET /api/builds/[buildId]/agent/threads: the page's conversations with Lander (B3.1e). */
+/** GET /api/builds/[buildId]/agent/threads: the page's conversations with Buddy (B3.1e). */
 export async function GET(
   _request: Request,
   { params }: RouteContext<"/api/builds/[buildId]/agent/threads">,

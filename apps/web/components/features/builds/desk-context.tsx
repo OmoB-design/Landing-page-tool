@@ -47,7 +47,7 @@ export type DeskFocus = { block: number; nonce: number; scroll: boolean };
 /** A paragraph by its number, or by one of its fragments (a click in the preview, a claim). */
 export type DeskTarget = { block: number } | { fragment: string };
 
-/** A redraft that has finished, as the page editor's Lander keeps it (B3.1b): how it ended, its
+/** A redraft that has finished, as the page editor's Buddy keeps it (B3.1b): how it ended, its
  * result, and the page's lines afterwards (to show what changed). */
 export type SettledRedraft = {
   job: JobDetail;
@@ -102,12 +102,12 @@ type DeskContextValue = {
   frameVersion: number;
   /** Queues a redraft; the Copy tab shows it running and other changes wait until it's done. */
   redraft: (input: RedraftInput) => Promise<boolean>;
-  /** Queues a redraft and resolves to its job's id (null when refused): the page editor's Lander
+  /** Queues a redraft and resolves to its job's id (null when refused): the page editor's Buddy
    * follows that job in its thread (B3.1b). */
   startRedraft: (input: RedraftInput) => Promise<string | null>;
   /** Redrafts that finished while this desk was open, by job id (B3.1b). */
   settledRedrafts: Record<string, SettledRedraft>;
-  /** Sends a request to Lander (B3.1c): it runs as the page's job, so the desk follows it like a
+  /** Sends a request to Buddy (B3.1c): it runs as the page's job, so the desk follows it like a
    * redraft. Resolves to the conversation and the job (null when refused, with a toast). */
   startAgent: (request: {
     text: string;
@@ -116,7 +116,7 @@ type DeskContextValue = {
     thread_id: string | null;
     images?: string[];
   }) => Promise<AgentStart | null>;
-  /** Stop on Lander's running request: it keeps what it did by its next step. */
+  /** Stop on Buddy's running request: it keeps what it did by its next step. */
   stopAgent: () => Promise<void>;
   /** Recolours the page to these colours (undoable). */
   recolor: (colors: DeskPalette) => Promise<boolean>;
@@ -127,7 +127,7 @@ type DeskContextValue = {
     ranges: FormatRange[],
     format: TextFormat,
   ) => Promise<FormattedLine[] | null>;
-  /** Restore page to here: the page as it was when a request to Lander was sent (undoable). */
+  /** Restore page to here: the page as it was when a request to Buddy was sent (undoable). */
   restoreTo: (messageId: string) => Promise<boolean>;
   /** Replaces, crops or restores image `number` (the image studio, B3.2a; undoable). */
   changeImage: <A extends ImageAction>(
@@ -182,7 +182,7 @@ export function DeskProvider({
   initialTab?: DeskTab;
   /** A paragraph open for editing at first (the states page). */
   initialEditing?: number;
-  /** The page editor (B3.1b): a finished redraft is told in Lander's thread, not a toast. */
+  /** The page editor (B3.1b): a finished redraft is told in Buddy's thread, not a toast. */
   quietRedrafts?: boolean;
   /** Rebuild the route on the server after a change (the review desk's other parts read it).
    * The page editor turns it off (B4.5, D124): the change's answer already is the new desk. */
@@ -379,7 +379,7 @@ export function DeskProvider({
   );
 
   // A redraft's job: polled while it runs; when it ends, the desk catches up once.
-  // Lander's request is followed closely, so its steps arrive one at a time.
+  // Buddy's request is followed closely, so its steps arrive one at a time.
   const job = useJob(
     onChange ? null : (desk.redraft?.job_id ?? null),
     desk.redraft?.scope === "agent",

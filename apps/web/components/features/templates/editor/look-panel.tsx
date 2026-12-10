@@ -61,8 +61,8 @@ export function LookPanel({
         ) : (
           <p className="text-type-caption-1 text-sub-text">
             {analysis
-              ? "None declared: builds recolour this clone from the colours found on the source."
-              : "This template doesn’t declare brand colours (--lp-primary and friends), so builds can’t recolour it."}
+              ? "None marked: pages recolour this clone from the colours found on the source."
+              : "This template doesn’t mark its brand colours, so pages built from it keep its own colours."}
           </p>
         )}
       </section>

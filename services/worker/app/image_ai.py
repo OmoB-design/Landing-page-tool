@@ -5,7 +5,7 @@ picture is a free grey placeholder that names what was asked.
 
 A picture is a job (`image_generate` / `image_edit`, one at a time per image), so the page stays
 editable while it's made; when it's ready it goes onto the page as it is then, as one undoable
-desk change and a new version of the image. While Lander or a redraft works on the page it waits
+desk change and a new version of the image. While Buddy or a redraft works on the page it waits
 for them (their save would otherwise clash).
 """
 
@@ -173,7 +173,7 @@ def apply(
     wait: Callable[[float], None],
 ) -> int:
     """Puts the new picture on the page as it is now (one undoable change) and keeps it as the
-    image's newest version; returns the page's version. Waits while Lander or a redraft works on
+    image's newest version; returns the page's version. Waits while Buddy or a redraft works on
     the page. A placeholder marks the page as having one (the publish gate's)."""
     deadline = time.monotonic() + WAIT_SECONDS
     while True:

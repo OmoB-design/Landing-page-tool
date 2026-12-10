@@ -17,19 +17,19 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { REQUEST_MAX } from "@/lib/pages/lander";
+import { REQUEST_MAX } from "@/lib/pages/buddy";
 import { cn } from "@/lib/utils";
 
-import { useLanderMotion } from "../lander-motion";
+import { useBuddyMotion } from "../buddy-motion";
 
 const SHOWN = 4;
 
 export type UndoState = "can-undo" | "undone" | "later" | "none";
 
 /**
- * Lines Lander rewrote, as a card in the thread (the reference video's invoice card): the section
+ * Lines Buddy rewrote, as a card in the thread (the reference video's invoice card): the section
  * and how many lines, Show on page and fold in the header; then each line, the old words struck
- * through above the new ones, arriving one after another. The foot has **Ask Lander to edit** (a
+ * through above the new ones, arriving one after another. The foot has **Ask Buddy to edit** (a
  * small field for this card: a follow-up on the same section). Undo is the request's, under its
  * changes (B3.1c: one request, one undo step).
  */
@@ -44,7 +44,7 @@ export function ChangeCard({
   onShow: () => void;
   onRefine: (request: string) => void;
 }) {
-  const { arrive, reduced } = useLanderMotion();
+  const { arrive, reduced } = useBuddyMotion();
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
   const [refining, setRefining] = useState(false);

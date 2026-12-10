@@ -660,7 +660,7 @@ function BatchSheet({
           className="relative shrink-0"
           initial={{ width: 0 }}
           animate={{
-            width: `calc(var(--spacing-lander-panel) + ${SHEET_GAP}px)`,
+            width: `calc(var(--spacing-buddy-panel) + ${SHEET_GAP}px)`,
             transition: reduced
               ? { duration: 0 }
               : { duration: 0.36, ease: [0.2, 0.8, 0, 1] },
@@ -674,7 +674,7 @@ function BatchSheet({
         >
           <motion.aside
             aria-label="Builds"
-            className="absolute inset-y-0 right-0 flex w-lander-panel flex-col overflow-hidden rounded-panel bg-surface-primary edge"
+            className="absolute inset-y-0 right-0 flex w-buddy-panel flex-col overflow-hidden rounded-panel bg-surface-primary edge"
             initial={{ opacity: 0, scale: reduced ? 1 : 0.98 }}
             animate={{
               opacity: 1,

@@ -126,7 +126,7 @@ def remaining(conn: Connection[DictRow], org_id: UUID, kind: str) -> int | None:
 
 
 # Recorded on a job whose worker stopped heartbeating after its last allowed attempt.
-LOST_MESSAGE = "The worker stopped responding during this job. Try again."
+LOST_MESSAGE = "This stopped partway through. Try again."
 LOST_ERROR: dict[str, Any] = {"code": "worker_lost", "message": LOST_MESSAGE, "user_facing": True}
 
 
@@ -356,7 +356,7 @@ def reap(stale_after_seconds: float) -> list[Job]:
 
 
 # A page job no worker claimed (B5.2, D126): it ends instead of locking the page for ever.
-UNCLAIMED_MESSAGE = "No worker picked this up. Try again."
+UNCLAIMED_MESSAGE = "This didn't start. Try again."
 UNCLAIMED_ERROR = {"code": "unclaimed", "message": UNCLAIMED_MESSAGE, "user_facing": True}
 
 

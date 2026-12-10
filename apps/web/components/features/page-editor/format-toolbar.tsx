@@ -172,7 +172,7 @@ function Bar({
         role="toolbar"
         aria-label="Text formatting"
         className={cn(
-          "absolute left-0 flex -translate-x-1/2 items-center gap-0.5 rounded-xl bg-surface-primary p-1 shadow-lander-bar-lift ring-1 ring-stroke-strong dark:ring-foreground-03",
+          "absolute left-0 flex -translate-x-1/2 items-center gap-0.5 rounded-xl bg-surface-primary p-1 shadow-buddy-bar-lift ring-1 ring-stroke-strong dark:ring-foreground-03",
           above ? "bottom-0" : "top-0",
           busy && "opacity-70",
         )}

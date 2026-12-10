@@ -36,11 +36,11 @@ import {
   WarmIcon,
 } from "@/components/ui/icons";
 import {
-  type LanderSuggestion,
-  type LanderTarget,
+  type BuddySuggestion,
+  type BuddyTarget,
   plural,
   statusLabel,
-} from "@/lib/pages/lander";
+} from "@/lib/pages/buddy";
 import type {
   AgentChange,
   AgentFeedback,
@@ -48,15 +48,15 @@ import type {
 } from "@/lib/validators/agent";
 import { cn } from "@/lib/utils";
 
-import { useLanderMotion } from "../lander-motion";
+import { useBuddyMotion } from "../buddy-motion";
 import { ChangeCard, UndoControl, type UndoState } from "./change-card";
 import { TargetChip } from "./composer-parts";
 import { ReplyActions } from "./reply-actions";
-import { LanderMark } from "./lander-mark";
+import { BuddyMark } from "@/components/app/buddy-mark";
 import { RollingLabel } from "./rolling-label";
 import { ChangeStack, UNPIN_EVENT, groupChanges } from "./change-stack";
 import { StreamText, plainText } from "./stream-text";
-import type { TurnView } from "./use-lander";
+import type { TurnView } from "./use-buddy";
 
 const SUGGESTION_ICONS = {
   shorten: ShortenIcon,
@@ -67,12 +67,12 @@ const SUGGESTION_ICONS = {
 
 /** How near the bottom (px) still counts as following the conversation. */
 const FOLLOW_SLACK = 64;
-/** The fade above the composer, in px (matches `--lander-fade` in globals.css). */
+/** The fade above the composer, in px (matches `--buddy-fade` in globals.css). */
 const FADE = 24;
 
 /**
- * Lander's thread (B3.1b, D105). Empty, the mark over "What should we change?" and starting points
- * drawn from the page. Otherwise each request as a grey bubble on the right, and Lander's reply on
+ * Buddy's thread (B3.1b, D105). Empty, the mark over "What should we change?" and starting points
+ * drawn from the page. Otherwise each request as a grey bubble on the right, and Buddy's reply on
  * the panel: a status line (thinking with seconds, then what it's doing, rolling, then "Completed 3
  * steps", which unfolds them), the plan sentence arriving word by word, the steps as a thin
  * timeline that tick as they finish and fold away once done, the change card, and the closing line.
@@ -81,7 +81,7 @@ const FADE = 24;
  * over its foot, and the messages fade out over a short stretch just above it, so they read as
  * sliding in behind it (Stageshow's edge fade; owner, 2026-11-04).
  */
-export function LanderThread({
+export function BuddyThread({
   views,
   suggestions,
   undoFor,
@@ -98,20 +98,20 @@ export function LanderThread({
   composer,
 }: {
   views: TurnView[];
-  suggestions: LanderSuggestion[];
+  suggestions: BuddySuggestion[];
   undoFor: (view: TurnView) => UndoState;
-  onSuggestion: (suggestion: LanderSuggestion) => void;
+  onSuggestion: (suggestion: BuddySuggestion) => void;
   onUndo: () => void;
   onRedo: () => void;
   /** Show on page: flashes these lines (a change card's) and selects their section. */
   onShow: (lines: number[], section: string | null) => void;
-  onRefine: (target: LanderTarget, request: string) => void;
+  onRefine: (target: BuddyTarget, request: string) => void;
   onRetry: (view: TurnView) => void;
   /** Keep going: the newest request ran out of its budget; carry on in the same conversation. */
   onKeepGoing?: (view: TurnView) => void;
   /** Rates a reply (by its job), or takes the rating back (B3.1e). */
   onRate: (jobId: string, feedback: AgentFeedback | null) => void;
-  /** Opens an image Lander changed in the image studio (B3.2a). */
+  /** Opens an image Buddy changed in the image studio (B3.2a). */
   onImage?: (number: number) => void;
   /** Restore page to here: the page as it was when this request was sent. */
   onRestore?: (messageId: string) => void;
@@ -182,7 +182,7 @@ export function LanderThread({
 
   // A new request follows to the bottom wherever the reader was: smoothly as you send, at once
   // when the conversation loads.
-  const { reduced } = useLanderMotion();
+  const { reduced } = useBuddyMotion();
   const count = views.length;
   const shownCount = useRef(0);
   useEffect(() => {
@@ -201,12 +201,12 @@ export function LanderThread({
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
-        className="lander-thread-fade relative min-h-0 flex-1 overflow-y-auto"
+        className="buddy-thread-fade relative min-h-0 flex-1 overflow-y-auto"
         // The composer's height, for the fade; and room under anything scrolled into view (a
         // feedback form), so it rests above the composer and the fade (measured, not styling).
         style={
           {
-            "--lander-dock": `${dockHeight}px`,
+            "--buddy-dock": `${dockHeight}px`,
             scrollPaddingBottom: dockHeight + FADE,
           } as CSSProperties
         }
@@ -271,10 +271,10 @@ function Empty({
   suggestions,
   onSuggestion,
 }: {
-  suggestions: LanderSuggestion[];
-  onSuggestion: (suggestion: LanderSuggestion) => void;
+  suggestions: BuddySuggestion[];
+  onSuggestion: (suggestion: BuddySuggestion) => void;
 }) {
-  const { arrive, reduced } = useLanderMotion();
+  const { arrive, reduced } = useBuddyMotion();
   return (
     <div className="my-auto flex flex-col items-center gap-6 py-8">
       <motion.div
@@ -284,7 +284,7 @@ function Empty({
         className="flex flex-col items-center gap-3 text-center"
       >
         {/* His face roams toward the pointer anywhere in the chat panel (B3.1j). */}
-        <LanderMark size="lg" roam />
+        <BuddyMark size="lg" roam />
         <h2 className="text-type-h5 font-medium tracking-tight text-heading-01">
           What should we change?
         </h2>
@@ -334,12 +334,12 @@ function UserBubble({
   onRestore,
 }: {
   request: string;
-  target: LanderTarget;
+  target: BuddyTarget;
   images: string[];
   /** Restore page to here, when the page as it was then is still kept. */
   onRestore?: () => void;
 }) {
-  const { arrive, reduced } = useLanderMotion();
+  const { arrive, reduced } = useBuddyMotion();
   return (
     <motion.div
       initial={{ opacity: 0, y: reduced ? 0 : 6 }}
@@ -437,14 +437,14 @@ function Reply({
   onUndo: () => void;
   onRedo: () => void;
   onShow: (lines: number[], section: string | null) => void;
-  onRefine: (target: LanderTarget, request: string) => void;
+  onRefine: (target: BuddyTarget, request: string) => void;
   onImage?: (number: number) => void;
   onRetry: () => void;
   /** Shown on the newest reply that ran out of budget (B3.1f). */
   onKeepGoing?: () => void;
   onRate: (feedback: AgentFeedback | null) => void;
 }) {
-  const { reduced } = useLanderMotion();
+  const { reduced } = useBuddyMotion();
   const { state, steps, turn, changes } = view;
   const live = state === "starting" || state === "working";
   const seconds = useSeconds(turn.startedAt, live);
@@ -693,8 +693,8 @@ function Connector({
 }
 
 /**
- * One step Lander took: a dot on the line (red when it couldn't), its label and what it touched
- * under it. A step with a picture (what Lander looked at) is drawn as the overview's reminders: the
+ * One step Buddy took: a dot on the line (red when it couldn't), its label and what it touched
+ * under it. A step with a picture (what Buddy looked at) is drawn as the overview's reminders: the
  * label in a Surface-Primary chip with a thin stroke on a Dashboard-grey card with a thin stroke and
  * a light shadow, the
  * picture under it (owner, 2026-11-05).
@@ -708,7 +708,7 @@ function StepRow({
   first: boolean;
   last: boolean;
 }) {
-  const { arrive, reduced } = useLanderMotion();
+  const { arrive, reduced } = useBuddyMotion();
   const picture = Boolean(step.image_url);
   return (
     <motion.li
@@ -791,10 +791,10 @@ function Change({
 }: {
   change: AgentChange;
   onShow: (lines: number[], section: string | null) => void;
-  onRefine: (target: LanderTarget, request: string) => void;
+  onRefine: (target: BuddyTarget, request: string) => void;
   onImage?: (number: number) => void;
 }) {
-  const { arrive, reduced } = useLanderMotion();
+  const { arrive, reduced } = useBuddyMotion();
   if (change.kind === "lines") {
     const target =
       change.section && change.section_label
@@ -859,7 +859,7 @@ function Change({
           onClick={() => onImage?.(change.number)}
           className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-foreground-02 ring-thin ring-stroke outline-none ring-inset hover:ring-stroke-input-active focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- the picture Lander put on the page */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- the picture Buddy put on the page */}
           <img src={change.src} alt="" className="size-full object-cover" />
         </button>
       ) : null}

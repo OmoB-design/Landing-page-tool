@@ -1,4 +1,4 @@
-"""Lander, the page editor's agent (BUILD_SPEC §11.3, B3.1c, D106): its tools on a page, and a
+"""Buddy, the page editor's agent (BUILD_SPEC §11.3, B3.1c, D106): its tools on a page, and a
 request through the API and the job with a scripted model (D15: tests never call Claude)."""
 
 import uuid
@@ -45,7 +45,7 @@ def number(w: agent.Work, text: str) -> int:
 # ── the tools ─────────────────────────────────────────────────────────────────
 
 
-def test_lander_reads_the_page_by_section_with_numbered_lines() -> None:
+def test_buddy_reads_the_page_by_section_with_numbered_lines() -> None:
     outline = work().outline()
     assert "1. hero (Hero): can be copied" in outline
     assert "2. faq (Questions): can be removed" in outline
@@ -54,7 +54,7 @@ def test_lander_reads_the_page_by_section_with_numbered_lines() -> None:
     assert "(data) $29" in outline  # a line filled from data, marked so Claude leaves it
 
 
-def test_lander_edits_lines_by_the_desks_rules() -> None:
+def test_buddy_edits_lines_by_the_desks_rules() -> None:
     w = work()
     out, failed, step = w.run(
         "edit_lines",
@@ -81,7 +81,7 @@ def test_lander_edits_lines_by_the_desks_rules() -> None:
     assert failed and not step.ok and "no line 99" in out
 
 
-def test_lander_moves_copies_and_removes_sections_by_the_templates_rules() -> None:
+def test_buddy_moves_copies_and_removes_sections_by_the_templates_rules() -> None:
     w = work()
     out, failed, step = w.run("move_section", {"key": "faq", "position": 1})
     assert not failed and step.label == "Moved Questions up"
@@ -95,7 +95,7 @@ def test_lander_moves_copies_and_removes_sections_by_the_templates_rules() -> No
     assert w.reason() == "Buddy: moved Questions up and 1 more change"
 
 
-def test_lander_recolours_and_checks_claims() -> None:
+def test_buddy_recolours_and_checks_claims() -> None:
     w = work(PAGE.replace("<body>", '<body style="color:#112233">'))
     out, failed, step = w.run(
         "recolor_page",
@@ -120,7 +120,7 @@ RANKED = (
 )
 
 
-def test_lander_knows_which_colour_the_buttons_use_and_changes_only_that() -> None:
+def test_buddy_knows_which_colour_the_buttons_use_and_changes_only_that() -> None:
     """The owner's live case (ALL-5): buttons use the accent colour, primary and accent share
     a beige, and gold stars sit nearby. "Make the button black" must change the buttons and
     nothing else."""
@@ -164,7 +164,7 @@ BYLINE = (
 )
 
 
-def test_lander_inspects_styles_and_looks_at_a_box() -> None:
+def test_buddy_inspects_styles_and_looks_at_a_box() -> None:
     """The owner's live ask (ALL-1): the Verified frame should hug its text with even padding."""
     shots: list[tuple[str, int]] = []
 
@@ -204,7 +204,7 @@ def test_lander_inspects_styles_and_looks_at_a_box() -> None:
     assert failed and step.label == "Couldn't look at Hero"
 
 
-def test_a_part_that_isnt_showing_is_a_step_lander_reads_not_a_crash() -> None:
+def test_a_part_that_isnt_showing_is_a_step_buddy_reads_not_a_crash() -> None:
     """ALL-1, "is the phone layout good?": the sticky shop bar is hidden until the visitor
     scrolls, and looking at it used to fail the whole request."""
 
@@ -218,7 +218,7 @@ def test_a_part_that_isnt_showing_is_a_step_lander_reads_not_a_crash() -> None:
     assert "isn't showing at phone width (390 px)" in str(out) and "Carry on" in str(out)
 
 
-def test_lander_styles_every_element_alike_in_one_call() -> None:
+def test_buddy_styles_every_element_alike_in_one_call() -> None:
     """B3.1f: "darken all the item numbers" is one call and one card, not ten."""
     page = (
         '<html><body><section data-lp-section="faq">'
@@ -261,7 +261,7 @@ def test_a_requests_budget_is_rounds_money_and_time() -> None:
     assert agent.Budget(max_rounds=8, max_usd=Decimal(1), max_seconds=300).describe() == "8 rounds"
 
 
-def test_lander_says_what_it_is_doing_before_each_tool() -> None:
+def test_buddy_says_what_it_is_doing_before_each_tool() -> None:
     w = work()
     assert w.doing("read_page", {}) == ("Reading", "Reading the page…")
     hero = number(w, "Glow in 7 days")
@@ -378,7 +378,7 @@ def test_a_request_is_a_job_and_one_undoable_change(
     assert body["desk"]["redraft"]["scope"] == "agent"
     assert body["desk"]["redraft"]["section"] == "hero"
 
-    # While Lander works the page's other changes wait, and a second request is refused.
+    # While Buddy works the page's other changes wait, and a second request is refused.
     held = edit(client, user, finished, body["desk"], "Glow in 7 days", "Glow fast")
     assert held.status_code == 422
     again = ask(client, user, finished, version, "And the FAQ")
@@ -416,7 +416,7 @@ def test_a_request_is_a_job_and_one_undoable_change(
 
 
 @needs_db
-def test_stop_keeps_what_lander_did_and_follow_ups_see_the_conversation(
+def test_stop_keeps_what_buddy_did_and_follow_ups_see_the_conversation(
     client: TestClient, user: DbUser, finished: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     version = desk(client, user, finished)["build"]["page_version"]
@@ -462,7 +462,7 @@ def test_stop_keeps_what_lander_did_and_follow_ups_see_the_conversation(
 
 
 @needs_db
-def test_out_of_budget_lander_saves_what_it_did_and_offers_keep_going(
+def test_out_of_budget_buddy_saves_what_it_did_and_offers_keep_going(
     client: TestClient, user: DbUser, finished: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     version = desk(client, user, finished)["build"]["page_version"]

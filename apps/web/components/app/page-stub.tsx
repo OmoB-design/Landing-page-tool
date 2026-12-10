@@ -20,7 +20,7 @@ export function PageStub({
       <EmptyState icon={icon} title="Not built yet">
         {arrivesIn
           ? `This screen arrives in ${arrivesIn}.`
-          : "This screen arrives in a later build."}
+          : "This screen is coming soon."}
       </EmptyState>
     </>
   );

@@ -56,7 +56,7 @@ const PROBLEMS: Record<string, string> = {
 const QUIET_RESTARTS = 5;
 
 /**
- * Dictation for Lander's composers (owner: "some people may need to dictate"): press the mic and
+ * Dictation for Buddy's composers (owner: "some people may need to dictate"): press the mic and
  * speak; the words arrive in the field as you talk (`interim`, shown grey) and settle when a phrase
  * ends (`onFinal`). Press again, or Escape, to stop. The browser does the listening (Chrome sends
  * the audio to its own service); nothing is recorded by LP.

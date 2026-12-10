@@ -254,7 +254,7 @@ function StartedRow({
         ? `${result.changed.length} ${result.changed.length === 1 ? "line" : "lines"} rewritten${checks ? `, ${checks} to check on the page` : ""}`
         : done
           ? (done.error?.message ?? "Didn’t change")
-          : (job.data?.events.at(-1)?.message ?? "Waiting for a worker");
+          : (job.data?.events.at(-1)?.message ?? "Waiting to start");
   return (
     <li className={tile(false)}>
       {jobId && !done && !error ? (

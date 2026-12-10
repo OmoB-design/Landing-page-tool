@@ -88,7 +88,7 @@ async function Templates({
           >
             {view === "yours"
               ? "Choose Use Template on a library template, or clone a page, to add it here."
-              : "Library templates are loaded with pnpm seed:library."}
+              : "No library templates are available yet."}
           </EmptyState>
         ) : (
           <ul

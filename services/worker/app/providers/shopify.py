@@ -66,7 +66,7 @@ def shop_domain(value: str) -> str:
         text = f"{text}.myshopify.com"
     if not SHOP.match(text):
         raise ShopifyError(
-            "Use the store's myshopify address, like fouru.myshopify.com "
+            "Use the store's myshopify address, like your-store.myshopify.com "
             "(Shopify admin → Settings → Domains)."
         )
     return text

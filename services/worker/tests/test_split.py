@@ -13,7 +13,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import publishing
+from app import publishing, split_tests
 from app.config import get_settings
 from app.db import transaction
 from app.engines import split
@@ -327,7 +327,7 @@ def test_a_split_test_starts_counts_guards_its_pages_and_ends_on_the_winner(
     offered = client.get(f"/builds/{first}/split-candidates", params={"org_id": org},
                          headers=auth)  # fmt: skip
     assert offered.status_code == 200, offered.text
-    assert "LP_PUBLIC_API_URL" in offered.json()["reason"]
+    assert offered.json()["reason"] == split_tests.NO_ADDRESS
     assert [p["key"] for p in offered.json()["others"]] == ["LUM-2"]
     assert offered.json()["others"][0]["family"] is True  # its copy
 
@@ -423,7 +423,7 @@ def test_a_test_that_cant_deploy_fails_and_can_be_deleted(
     monkeypatch.setattr(get_settings(), "lp_public_api_url", "")  # gone before the job runs
     assert run_publish("split_test_deploy")["status"] == "failed"
     state = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth).json()
-    assert state["status"] == "failed" and "LP_PUBLIC_API_URL" in state["error"]
+    assert state["status"] == "failed" and state["error"] == split_tests.NO_ADDRESS
     gone = client.delete(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth)
     assert gone.status_code == 204
     missing = client.get(f"/split-tests/{test_id}", params={"org_id": org}, headers=auth)

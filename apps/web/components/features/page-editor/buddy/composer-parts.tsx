@@ -17,7 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { type LanderTarget, REQUEST_MAX } from "@/lib/pages/lander";
+import { type BuddyTarget, REQUEST_MAX } from "@/lib/pages/buddy";
 import { cn } from "@/lib/utils";
 
 import { PartKindIcon } from "../section-panel";
@@ -59,7 +59,7 @@ export function TargetChip({
   target,
   onClear,
 }: {
-  target: LanderTarget;
+  target: BuddyTarget;
   onClear?: () => void;
 }) {
   // The owner's section icon, 8 px (owner, 2026-11-06).
@@ -196,7 +196,7 @@ export function ListeningBars({ className }: { className?: string }) {
   );
 }
 
-/** Send: a dark disc with an arrow; a spinner while Lander works on the last request. */
+/** Send: a dark disc with an arrow; a spinner while Buddy works on the last request. */
 export function SendButton({
   label,
   disabled,
@@ -227,7 +227,7 @@ export function SendButton({
   );
 }
 
-/** Stop on Lander's running request (B3.1c): the send disc's place while it works; a spinner
+/** Stop on Buddy's running request (B3.1c): the send disc's place while it works; a spinner
  * ring once pressed, until the request has stopped. */
 export function StopButton({
   stopping,

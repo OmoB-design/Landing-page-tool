@@ -3,11 +3,11 @@ import { z } from "zod";
 import { deskStateSchema } from "@/lib/validators/desk";
 
 /**
- * Lander, the page editor's agent (B3.1c, D106; worker /builds/{id}/agent): a request, the
+ * Buddy, the page editor's agent (B3.1c, D106; worker /builds/{id}/agent): a request, the
  * conversation, and what a request did (its plan, steps and changes), as the worker sends them.
  */
 
-/** The longest request Lander takes (worker AgentRequest.text). */
+/** The longest request Buddy takes (worker AgentRequest.text). */
 export const AGENT_REQUEST_MAX = 500;
 /** Pictures a request can carry (worker AgentRequest.images, B3.1d). */
 export const AGENT_IMAGES_MAX = 3;
@@ -36,7 +36,7 @@ const palette = z.object({
   accent: z.string(),
 });
 
-/** One change Lander made: lines rewritten, a section moved / copied / removed, the colours. */
+/** One change Buddy made: lines rewritten, a section moved / copied / removed, the colours. */
 export const agentChangeSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("lines"),
@@ -63,14 +63,14 @@ export const agentChangeSchema = z.discriminatedUnion("kind", [
     before: palette.nullable(),
     after: palette,
   }),
-  /** CSS Lander set on one box (B3.1d): "Fitted the Verified box to its text". */
+  /** CSS Buddy set on one box (B3.1d): "Fitted the Verified box to its text". */
   z.object({
     kind: z.literal("style"),
     label: z.string(),
     section: z.string().nullable(),
     styles: z.record(z.string(), z.string()),
   }),
-  /** An image Lander swapped or adjusted (B3.2a): "Replaced image 3 in Hero with a product
+  /** An image Buddy swapped or adjusted (B3.2a): "Replaced image 3 in Hero with a product
    * photo"; `detail` lists what an adjustment set. */
   z.object({
     kind: z.literal("image"),
@@ -83,19 +83,19 @@ export const agentChangeSchema = z.discriminatedUnion("kind", [
 ]);
 export type AgentChange = z.infer<typeof agentChangeSchema>;
 
-/** One thing Lander did ("Rewrote 3 lines in Hero"); `ok` false when it couldn't. */
+/** One thing Buddy did ("Rewrote 3 lines in Hero"); `ok` false when it couldn't. */
 export const agentStepSchema = z.object({
   label: z.string(),
   ok: z.boolean(),
   change: agentChangeSchema.nullable().optional(),
-  /** What Lander looked at (B3.1d): a signed link to the picture, for an hour. */
+  /** What Buddy looked at (B3.1d): a signed link to the picture, for an hour. */
   image_url: z.string().nullable().optional(),
   /** What the step touched, under its label ("width fit-content · padding 10px"). */
   detail: z.string().nullable().optional(),
 });
 export type AgentStep = z.infer<typeof agentStepSchema>;
 
-/** Lander's reply: the job's result, or the conversation's saved reply. */
+/** Buddy's reply: the job's result, or the conversation's saved reply. */
 export const agentReplySchema = z.object({
   state: z.enum(["working", "done", "stopped", "failed"]),
   plan: z.string().nullable().optional(),
@@ -120,7 +120,7 @@ export const FEEDBACK_REASONS = [
 ] as const;
 export type FeedbackReason = (typeof FEEDBACK_REASONS)[number]["id"];
 
-/** A rating on one of Lander's replies (B3.1e). */
+/** A rating on one of Buddy's replies (B3.1e). */
 export const agentFeedbackSchema = z.object({
   rating: z.enum(["up", "down"]),
   reasons: z.array(z.string()).default([]),
@@ -171,7 +171,7 @@ export const agentStartSchema = z.object({
 });
 export type AgentStart = z.infer<typeof agentStartSchema>;
 
-/** POST /api/builds/[id]/agent: a request to Lander. */
+/** POST /api/builds/[id]/agent: a request to Buddy. */
 export const agentRequestSchema = z.object({
   base_version: z.number().int().min(1),
   text: z.string().trim().min(1).max(AGENT_REQUEST_MAX),
@@ -191,7 +191,7 @@ export const agentRequestSchema = z.object({
 });
 export type AgentRequestInput = z.infer<typeof agentRequestSchema>;
 
-/** A live job event from Lander (`data.agent`): its plan, what it's about to do (the phase for
+/** A live job event from Buddy (`data.agent`): its plan, what it's about to do (the phase for
  * the status line and the step in words), a step done, or its closing line. */
 export const agentEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("plan"), text: z.string() }),

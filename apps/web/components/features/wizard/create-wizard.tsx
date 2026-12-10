@@ -58,7 +58,7 @@ const HEADINGS: Record<StepId, { title: string; hint: string }> = {
   },
   emphasis: {
     title: "Emphasis",
-    hint: "Up to three of each for the copy to lead with. Leave empty for the desk’s pick.",
+    hint: "Up to three of each for the copy to lead with. Leave empty for Buddy’s pick.",
   },
   review: {
     title: "Review & build",
@@ -233,7 +233,7 @@ export function CreateWizard({ data }: { data: WizardData }) {
       setBuildError(null);
       const result = await createPage(payload);
       if (result.buildId) router.push(`/pages/${result.buildId}`);
-      else setBuildError(result.error ?? "Couldn't start the build.");
+      else setBuildError(result.error ?? "Couldn't start the page.");
     });
   };
 

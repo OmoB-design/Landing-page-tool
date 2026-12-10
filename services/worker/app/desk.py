@@ -194,13 +194,13 @@ def _next_seq(conn: Any, build_id: UUID) -> int:
     return int(row["seq"])
 
 
-# Jobs that rewrite the page while the desk waits: a redraft, or a request to Lander (B3.1c, D106).
-# Jobs that change the page itself, one at a time (a redraft, Lander, an offer change, B7.3a).
+# Jobs that rewrite the page while the desk waits: a redraft, or a request to Buddy (B3.1c, D106).
+# Jobs that change the page itself, one at a time (a redraft, Buddy, an offer change, B7.3a).
 PAGE_JOBS = ("redraft", "agent_turn", "offer_apply")
 
 
 def _redraft(conn: Any, build_id: UUID) -> dict[str, Any] | None:
-    """The redraft (or Lander's request, scope "agent") queued or running on this build, if any."""
+    """The redraft (or Buddy's request, scope "agent") queued or running on this build, if any."""
     row = conn.execute(
         """
         select id, status, kind, payload from jobs
@@ -877,7 +877,7 @@ def edit_sections(
 
 def section_change(html: str, layout: list[DeskSection], action: SectionAction) -> tuple[str, str]:
     """The page with a section moved, copied or removed by the template's rules (`layout`), and
-    what the change did ("Moved Hero up"). Shared by the editor and Lander (B3.1c)."""
+    what the change did ("Moved Hero up"). Shared by the editor and Buddy (B3.1c)."""
     keys = [s.key for s in layout]
     by_key = {s.key: s for s in layout}
     labels = {s.key: s.label for s in layout}
@@ -982,7 +982,7 @@ def recolor_change(
     html: str, current: DeskPalette | None, target: dict[str, str], *, literals: bool = True
 ) -> str:
     """The page recoloured from its colours now (`current`) to `target`. Shared by the desk and
-    Lander (B3.1c), which sets only the colour variables when the page has them
+    Buddy (B3.1c), which sets only the colour variables when the page has them
     (`literals=False`)."""
     if current is None:
         raise DeskEditError("This page's colours aren't known, so it can't be recoloured.")

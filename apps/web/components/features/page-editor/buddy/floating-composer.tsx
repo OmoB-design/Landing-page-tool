@@ -13,7 +13,7 @@ import { toast } from "@/components/app/toaster";
 import { ComposerOpenIcon } from "@/components/ui/icons";
 import { ShimmerText } from "@/components/ui/shimmer-loader";
 import { MorphText } from "@/components/ui/text-morph";
-import { REQUEST_MAX } from "@/lib/pages/lander";
+import { REQUEST_MAX } from "@/lib/pages/buddy";
 import { cn } from "@/lib/utils";
 
 import {
@@ -23,7 +23,7 @@ import {
   SWAP,
   useComposerText,
 } from "./composer-parts";
-import { LanderMark } from "./lander-mark";
+import { BuddyMark } from "@/components/app/buddy-mark";
 
 /** The bar's hints, in turn (owner, 2026-11-06): the shared " with Buddy" glides as they morph. */
 const HINTS = [
@@ -127,22 +127,22 @@ export function FloatingComposer({
       className={cn(
         tone === "light" && "theme-light",
         tone === "dark" && "theme-dark",
-        "lander-aura pointer-events-auto relative flex h-12.5 w-lander-bar max-w-full items-center gap-1.5 rounded-full bg-surface-primary pr-2.5 pl-3 shadow-lander-bar ring-thin ring-stroke transition-shadow duration-200 ease-out focus-within:shadow-lander-bar-lift",
+        "buddy-aura pointer-events-auto relative flex h-12.5 w-buddy-bar max-w-full items-center gap-1.5 rounded-full bg-surface-primary pr-2.5 pl-3 shadow-buddy-bar ring-thin ring-stroke transition-shadow duration-200 ease-out focus-within:shadow-buddy-bar-lift",
       )}
     >
-      <LanderMark
+      <BuddyMark
         working={working}
         excited={pointed}
         mouth={focused}
         listening={dictation.listening}
         shake={shake}
       />
-      <label className="sr-only" htmlFor="lander-bar">
+      <label className="sr-only" htmlFor="buddy-bar">
         Work with Buddy
       </label>
       <div className="relative flex h-full min-w-0 flex-1 items-center">
         <input
-          id="lander-bar"
+          id="buddy-bar"
           ref={field}
           value={shown}
           onScroll={(event) => setClipped(event.currentTarget.scrollLeft > 1)}
@@ -162,7 +162,7 @@ export function FloatingComposer({
           }}
           className={cn(
             "h-full w-full min-w-0 bg-transparent px-0.5 text-type-body-small text-heading-01 outline-none",
-            clipped && "lander-bar-fade",
+            clipped && "buddy-bar-fade",
           )}
         />
         {hinting ? (

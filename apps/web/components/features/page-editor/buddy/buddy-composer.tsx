@@ -8,7 +8,7 @@ import { AttachImageIcon, CloseIcon } from "@/components/ui/icons";
 import { ShimmerText } from "@/components/ui/shimmer-loader";
 import { MorphText } from "@/components/ui/text-morph";
 import { ATTACHABLE, attachable, shrink } from "@/lib/pages/attachments";
-import { type LanderTarget, REQUEST_MAX } from "@/lib/pages/lander";
+import { type BuddyTarget, REQUEST_MAX } from "@/lib/pages/buddy";
 import { cn } from "@/lib/utils";
 import { AGENT_IMAGES_MAX } from "@/lib/validators/agent";
 
@@ -24,15 +24,15 @@ import {
 } from "./composer-parts";
 
 /**
- * Lander's composer in its panel (B3.1b, D105; Sidekick's card, 20 px corners there, the app's card
+ * Buddy's composer in its panel (B3.1b, D105; Sidekick's card, 20 px corners there, the app's card
  * radius here): the request on top, growing with what you write; under it, what it's about (the
  * selected section, × for the whole page), the count as you near the limit, the mic and the send
- * disc. Enter sends, Shift+Enter starts a new line. While Lander works, a soft ring runs round it
+ * disc. Enter sends, Shift+Enter starts a new line. While Buddy works, a soft ring runs round it
  * and the send disc becomes Stop. Pictures (B3.1d, up to three, for reference) come from the
  * attach button, a paste or a drop, sized down in the browser, and show as thumbnails over the
  * field until sent.
  */
-export function LanderComposer({
+export function BuddyComposer({
   target,
   working,
   hasThread,
@@ -42,7 +42,7 @@ export function LanderComposer({
   onClearTarget,
   onSend,
 }: {
-  target: LanderTarget;
+  target: BuddyTarget;
   working: boolean;
   hasThread: boolean;
   /** Stop was pressed on the running request. */
@@ -122,7 +122,7 @@ export function LanderComposer({
         void attach(Array.from(event.dataTransfer.files));
       }}
       className={cn(
-        "lander-aura relative mx-3 mb-3 flex shrink-0 cursor-text flex-col gap-2 rounded-card bg-surface-primary p-3 shadow-pop ring-thin ring-stroke transition-shadow duration-200 ease-out focus-within:shadow-float",
+        "buddy-aura relative mx-3 mb-3 flex shrink-0 cursor-text flex-col gap-2 rounded-card bg-surface-primary p-3 shadow-pop ring-thin ring-stroke transition-shadow duration-200 ease-out focus-within:shadow-float",
         dropping && "ring-stroke-input-active",
       )}
     >
@@ -169,12 +169,12 @@ export function LanderComposer({
           </motion.ul>
         ) : null}
       </AnimatePresence>
-      <label className="sr-only" htmlFor="lander-composer">
+      <label className="sr-only" htmlFor="buddy-composer">
         Ask Buddy
       </label>
       <div className="relative flex flex-col">
         <textarea
-          id="lander-composer"
+          id="buddy-composer"
           ref={field}
           rows={2}
           value={text}
@@ -206,7 +206,7 @@ export function LanderComposer({
           className={cn(
             "field-sizing-content max-h-40 min-h-10 resize-none bg-transparent px-0.5 text-type-body-small text-heading-01 outline-none placeholder:text-caption-1",
             // Once it scrolls, its top edge fades rather than cutting a line in half.
-            scrolled && "lander-field-fade",
+            scrolled && "buddy-field-fade",
           )}
         />
         {dictation.listening && !text && !dictation.interim ? (

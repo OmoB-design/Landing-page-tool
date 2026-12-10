@@ -9,7 +9,7 @@ import {
 import { agentRateSchema } from "@/lib/validators/agent";
 
 /**
- * POST /api/builds/[buildId]/agent/feedback: a thumbs up or down on one of Lander's replies (by
+ * POST /api/builds/[buildId]/agent/feedback: a thumbs up or down on one of Buddy's replies (by
  * the job that wrote it), with quick reasons and a note for a thumbs down, or taking it back
  * (B3.1e).
  */

@@ -123,7 +123,7 @@ def run(ctx: JobContext) -> dict[str, Any]:
     }
     if not changed:
         raise UserFacingError(
-            "Claude couldn't redraft those lines, so they're as they were. Try again."
+            "Buddy couldn't rewrite those lines, so they're as they were. Try again."
             if result.failed
             else "The new words came back the same, so nothing changed.",
             code="redraft_empty",

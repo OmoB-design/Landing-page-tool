@@ -34,7 +34,7 @@ const DIAL = {
   replay: { type: "action" as const, label: "Replay (close, then open)" },
   slowMotion: [1, 1, 8, 0.5] as Range,
   bar: {
-    /** Where "Work with Lander" sits: px from the page panel's foot (owner's tuning, 2026-11-06;
+    /** Where "Work with Buddy" sits: px from the page panel's foot (owner's tuning, 2026-11-06;
      * Sidekick's is 16). */
     fromBottom: [32, 0, 96, 1] as Range,
     /** Opening the editor: the bar rises into place after this long (owner, 2026-11-05). */
@@ -108,7 +108,7 @@ export function asTransition(
   };
 }
 
-export type LanderMotion = {
+export type BuddyMotion = {
   reduced: boolean;
   /** The bar's place: px from the page panel's foot (a position, so reduced motion keeps it). */
   barFromBottom: number;
@@ -132,7 +132,7 @@ export type LanderMotion = {
 function resolve(
   dial: ResolvedValues<typeof DIAL>,
   reduced: boolean,
-): LanderMotion {
+): BuddyMotion {
   const slow = dial.slowMotion;
   const fade: Transition = { duration: 0.2 * slow, ease: "linear" };
   if (reduced) {
@@ -177,16 +177,16 @@ function resolve(
   };
 }
 
-const MotionContext = createContext<LanderMotion | null>(null);
+const MotionContext = createContext<BuddyMotion | null>(null);
 
-export function useLanderMotion(): LanderMotion {
+export function useBuddyMotion(): BuddyMotion {
   const motion = useContext(MotionContext);
-  if (!motion) throw new Error("useLanderMotion needs a LanderMotionProvider.");
+  if (!motion) throw new Error("useBuddyMotion needs a BuddyMotionProvider.");
   return motion;
 }
 
-/** Holds the editor's motion; `onReplay` closes Lander and opens it again (the dial's Replay). */
-export function LanderMotionProvider({
+/** Holds the editor's motion; `onReplay` closes Buddy and opens it again (the dial's Replay). */
+export function BuddyMotionProvider({
   onReplay,
   children,
 }: {
@@ -206,7 +206,7 @@ export function LanderMotionProvider({
   );
   // The dials in development; their defaults in production (components/ui/dial.tsx).
   return (
-    <Dial name="Lander motion" config={DIAL} options={options}>
+    <Dial name="Buddy motion" config={DIAL} options={options}>
       {(dial) => (
         <ProvideMotion dial={dial} reduced={reduced}>
           {children}

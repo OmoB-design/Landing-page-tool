@@ -5,21 +5,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { LanderMotionProvider } from "../lander-motion";
+import { BuddyMotionProvider } from "../buddy-motion";
 import { ChangeCard } from "./change-card";
 import { ChangeStack, groupChanges } from "./change-stack";
 import { FloatingComposer } from "./floating-composer";
-import { LanderComposer } from "./lander-composer";
-import { LanderRecents } from "./lander-recents";
-import { LanderThread } from "./lander-thread";
+import { BuddyComposer } from "./buddy-composer";
+import { BuddyRecents } from "./buddy-recents";
+import { BuddyThread } from "./buddy-thread";
 import { StreamText, formatted, plainText } from "./stream-text";
 import { ReplyActions } from "./reply-actions";
-import type { TurnView } from "./use-lander";
+import type { TurnView } from "./use-buddy";
 
 function wrap(ui: ReactNode) {
   return render(
     <TooltipProvider>
-      <LanderMotionProvider onReplay={() => {}}>{ui}</LanderMotionProvider>
+      <BuddyMotionProvider onReplay={() => {}}>{ui}</BuddyMotionProvider>
     </TooltipProvider>,
   );
 }
@@ -79,14 +79,14 @@ const done: TurnView = {
   more: false,
 };
 
-describe("Lander (B3.1b, B3.1c)", () => {
+describe("Buddy (B3.1b, B3.1c)", () => {
   it("sends from the floating bar, or opens the panel", () => {
     const onSend = vi.fn();
     const onOpen = vi.fn();
     wrap(<FloatingComposer working={false} onSend={onSend} onOpen={onOpen} />);
     const field = screen.getByLabelText("Work with Buddy");
     fireEvent.submit(field.closest("form") as HTMLFormElement);
-    expect(onOpen).toHaveBeenCalledTimes(1); // nothing typed: just opens Lander
+    expect(onOpen).toHaveBeenCalledTimes(1); // nothing typed: just opens Buddy
     fireEvent.change(field, { target: { value: "Make the hero punchier" } });
     expect(screen.getByRole("button", { name: "Send to Buddy" })).toBeTruthy();
     fireEvent.submit(field.closest("form") as HTMLFormElement);
@@ -108,9 +108,9 @@ describe("Lander (B3.1b, B3.1c)", () => {
     // Buddy is free again: the same words go.
     view.rerender(
       <TooltipProvider>
-        <LanderMotionProvider onReplay={() => {}}>
+        <BuddyMotionProvider onReplay={() => {}}>
           <FloatingComposer working={false} onSend={onSend} onOpen={vi.fn()} />
-        </LanderMotionProvider>
+        </BuddyMotionProvider>
       </TooltipProvider>,
     );
     fireEvent.submit(field.closest("form") as HTMLFormElement);
@@ -122,7 +122,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
     const onSend = vi.fn();
     const onClear = vi.fn();
     wrap(
-      <LanderComposer
+      <BuddyComposer
         target={HERO}
         working={false}
         hasThread={false}
@@ -151,7 +151,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
   it("offers starting points when the thread is empty", () => {
     const onSuggestion = vi.fn();
     wrap(
-      <LanderThread
+      <BuddyThread
         views={[]}
         suggestions={[
           {
@@ -184,7 +184,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
     const onShow = vi.fn();
     const onRestore = vi.fn();
     wrap(
-      <LanderThread
+      <BuddyThread
         views={[done]}
         suggestions={[]}
         undoFor={() => "can-undo"}
@@ -223,7 +223,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
     expect(screen.getByText("Read 2 lines in Hero")).toBeTruthy();
   });
 
-  it("shows the steps as they happen, and Stop while Lander works", async () => {
+  it("shows the steps as they happen, and Stop while Buddy works", async () => {
     const working: TurnView = {
       ...done,
       state: "working",
@@ -234,7 +234,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
       took: null,
     };
     wrap(
-      <LanderThread
+      <BuddyThread
         views={[working]}
         suggestions={[]}
         undoFor={() => "none"}
@@ -254,7 +254,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
     cleanup();
     const onStop = vi.fn();
     wrap(
-      <LanderComposer
+      <BuddyComposer
         target={HERO}
         working
         hasThread
@@ -271,7 +271,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
 
   it("offers Redo once the request is undone", async () => {
     wrap(
-      <LanderThread
+      <BuddyThread
         views={[done]}
         suggestions={[]}
         undoFor={() => "undone"}
@@ -315,13 +315,13 @@ describe("Lander (B3.1b, B3.1c)", () => {
     expect(onRate).toHaveBeenLastCalledWith({ rating: "up", reasons: [] });
     rerender(
       <TooltipProvider>
-        <LanderMotionProvider onReplay={() => {}}>
+        <BuddyMotionProvider onReplay={() => {}}>
           <ReplyActions
             text="Done."
             feedback={{ rating: "up", reasons: [] }}
             onRate={onRate}
           />
-        </LanderMotionProvider>
+        </BuddyMotionProvider>
       </TooltipProvider>,
     );
     fireEvent.click(
@@ -362,7 +362,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
       },
     ]);
     wrap(
-      <LanderRecents
+      <BuddyRecents
         current="t2"
         disabled={false}
         onList={onList}
@@ -383,7 +383,7 @@ describe("Lander (B3.1b, B3.1c)", () => {
   });
 });
 
-describe("Lander's text (owner, 2026-11-05)", () => {
+describe("Buddy's text (owner, 2026-11-05)", () => {
   it("keeps paragraphs and line breaks, and marks bold, code and bullets", () => {
     const paragraphs = formatted(
       "I fitted the **byline frame**.\n\nThe pill is an `img`:\n- cropped\n- rounded",
@@ -411,7 +411,7 @@ describe("Lander's text (owner, 2026-11-05)", () => {
     expect(document.querySelectorAll("p[aria-hidden]").length).toBe(2);
   });
 
-  it("numbers the points Lander lists, so they can be picked by number", () => {
+  it("numbers the points Buddy lists, so they can be picked by number", () => {
     const text =
       "Three things I'd flag:\n1. **Contrast:** the body text is pale.\n2. **Images:** too much space.\n3) **Indent:** a stray space.";
     const [lines] = formatted(text);
@@ -433,7 +433,7 @@ describe("Lander's text (owner, 2026-11-05)", () => {
   });
 });
 
-describe("Lander's change stack (owner, 2026-11-05)", () => {
+describe("Buddy's change stack (owner, 2026-11-05)", () => {
   it("stacks four or more one-line cards in a row, leaving line cards alone", () => {
     expect(
       groupChanges(["style", "style", "style", "style", "lines", "style"]),
@@ -474,7 +474,7 @@ describe("Lander's change stack (owner, 2026-11-05)", () => {
   });
 });
 
-describe("Lander's budget (B3.1f)", () => {
+describe("Buddy's budget (B3.1f)", () => {
   it("offers Keep going under the newest reply that ran out of budget", async () => {
     const onKeepGoing = vi.fn();
     const ranOut: TurnView = {
@@ -484,7 +484,7 @@ describe("Lander's budget (B3.1f)", () => {
       more: true,
     };
     wrap(
-      <LanderThread
+      <BuddyThread
         views={[ranOut]}
         suggestions={[]}
         undoFor={() => "can-undo"}

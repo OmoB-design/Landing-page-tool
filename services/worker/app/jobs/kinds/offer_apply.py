@@ -52,7 +52,7 @@ class OfferApplyPayload(BaseModel):
 
 
 def dedupe_key(payload: OfferApplyPayload) -> str:
-    return f"redraft:{payload.build_id}"  # one page job at a time (redrafts, Lander)
+    return f"redraft:{payload.build_id}"  # one page job at a time (redrafts, Buddy)
 
 
 def _record(

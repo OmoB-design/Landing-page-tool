@@ -43,7 +43,7 @@ describe("wizard steps", () => {
     expect(
       (
         screen.getByRole("radio", {
-          name: /Let the desk pick/,
+          name: /Let Buddy pick/,
         }) as HTMLInputElement
       ).checked,
     ).toBe(true);

@@ -77,7 +77,7 @@ describe("claims", () => {
     });
     expect(reportReminders(r).map((x) => x.title)).toEqual([
       "Placeholder images.",
-      "Copy written in mock mode.",
+      "Copy not rewritten by AI.",
       "Two images were too small.",
     ]);
   });

@@ -149,7 +149,7 @@ export function AddProduct({
               ...pulled.warnings,
               ...(pulled.ai === "mock"
                 ? [
-                    "The selling points are placeholders: AI calls are in mock mode.",
+                    "The selling points are placeholders because AI isn’t switched on.",
                   ]
                 : []),
             ]}

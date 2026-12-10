@@ -25,14 +25,13 @@ export async function switchOrg(orgId: string): Promise<void> {
     .maybeSingle();
   if (membershipError)
     throw new Error(`Could not check membership: ${membershipError.message}`);
-  if (!membership)
-    throw new Error("You are not a member of that organisation.");
+  if (!membership) throw new Error("You are not a member of that workspace.");
 
   const { error } = await supabase
     .from("profiles")
     .update({ default_org_id: targetOrg })
     .eq("user_id", userId);
-  if (error) throw new Error(`Could not switch organisation: ${error.message}`);
+  if (error) throw new Error(`Could not switch workspace: ${error.message}`);
 
   refresh();
 }

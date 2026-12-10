@@ -132,7 +132,7 @@ function PagesTitle({ sample = false }: { sample?: boolean }) {
         Pages
       </h1>
       <p className="text-type-body-small leading-5 font-medium text-sub-text">
-        Where all your content resides with your attention.
+        Every page in this workspace, by where it stands.
       </p>
       {sample ? (
         <p className="text-type-caption-1 font-medium text-text-warning">

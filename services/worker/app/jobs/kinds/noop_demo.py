@@ -40,7 +40,7 @@ def run(ctx: JobContext) -> dict[str, Any]:
             reply = anthropic.generate(
                 role="fast",
                 ledger_kind="other",
-                prompt="Say hello to the LP Platform owner in five words.",
+                prompt="Say hello to the Lander owner in five words.",
                 max_tokens=50,
                 mock=True,
             )

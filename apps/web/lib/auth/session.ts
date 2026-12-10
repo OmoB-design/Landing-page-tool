@@ -48,7 +48,7 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
     );
   if (membershipsResult.error) {
     throw new Error(
-      `Could not load your organisations: ${membershipsResult.error.message}`,
+      `Could not load your workspaces: ${membershipsResult.error.message}`,
     );
   }
 
@@ -70,7 +70,7 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
     orgs.find((org) => org.id === profileResult.data?.default_org_id) ??
     orgs[0];
   if (!currentOrg)
-    throw new Error("Your account does not belong to any organisation.");
+    throw new Error("Your account does not belong to any workspace.");
   return {
     displayName: profileResult.data?.display_name ?? null,
     avatarPath: profileResult.data?.avatar_url ?? null,

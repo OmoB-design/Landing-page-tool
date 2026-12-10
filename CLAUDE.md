@@ -1,6 +1,6 @@
 # CLAUDE.md — LP Platform
 
-You are building **LP Platform** (working name; the owner may rename it): a multi-tenant SaaS that produces direct-to-consumer (DTC) landing pages for a brand's product, either by **cloning a proven competitor landing page and rebranding it**, or by **rebranding a template the user owns** from a curated starter library. Both paths run through **one shared build pipeline** that forks only where the page skeleton comes from.
+You are building **Lander** (the repo and older docs say LP Platform, its working name; its AI assistant is **Buddy**, D162): a multi-tenant SaaS that produces direct-to-consumer (DTC) landing pages for a brand's product, either by **cloning a proven competitor landing page and rebranding it**, or by **rebranding a template the user owns** from a curated starter library. Both paths run through **one shared build pipeline** that forks only where the page skeleton comes from.
 
 The owner is **Bolaji**, a product designer and developer. He designs the UI in Figma and will replace the starter shadcn components with his own designs through the Figma MCP. He wants to understand every build, test it himself, and approve each step before the next one starts.
 
@@ -122,7 +122,7 @@ lp-platform/
 │       │   │   ├── analytics/
 │       │   │   └── settings/          ← account, org, members, integrations (Vercel, Shopify), trash
 │       │   ├── (editor)/templates/[templateId]/ ← full-screen section editor (no workspace shell)
-│       │   ├── (studio)/pages/[buildId]/editor/ ← full-screen page editor with Lander (B3.1a, B3.1b; canvas only)
+│       │   ├── (studio)/pages/[buildId]/editor/ ← full-screen page editor with Buddy (B3.1a, B3.1b; canvas only)
 │       │   ├── preview/[buildId]/route.ts ← serves built HTML into a sandboxed iframe
 │       │   ├── review/[token]/        ← the client review link (B3.6): no sign-in; html/route.ts serves the approved page sandboxed
 │       │   ├── invite/[token]/        ← an invite to a workspace (B6.1): no sign-in; sign up or sign in, then join

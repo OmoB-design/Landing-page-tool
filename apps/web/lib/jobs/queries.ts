@@ -20,7 +20,7 @@ export async function latestEventsByJob(
     .in("job_id", jobIds)
     .order("id", { ascending: false })
     .limit(200);
-  if (error) throw new Error(`Could not load job progress: ${error.message}`);
+  if (error) throw new Error(`Could not load the progress: ${error.message}`);
   for (const { job_id, ...event } of data) {
     if (!latest.has(job_id)) latest.set(job_id, event as JobEvent);
   }

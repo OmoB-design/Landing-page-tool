@@ -108,7 +108,7 @@ from app.publish import shopify_page
 
 configure_logging(get_settings().log_level)
 
-app = FastAPI(title="LP Platform worker", version="0.1.0")
+app = FastAPI(title="Lander worker", version="0.1.0")
 
 
 @app.exception_handler(queue.RateLimitedError)
@@ -303,7 +303,7 @@ def retry_build(build_id: UUID, body: RetryBuildRequest, user: CurrentUser) -> B
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That page isn't available.") from exc
     except builds.BuildNotFailedError as exc:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Only a failed build can be retried."
+            status.HTTP_409_CONFLICT, "Only a page that failed can be tried again."
         ) from exc
     return BuildCreated(build=BuildSummary.model_validate(build), job=job)
 
@@ -755,7 +755,7 @@ def _share_call(fn: Any, *args: Any) -> Any:
     except share.ShareUnavailableError as exc:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "Client links aren't set up yet: the worker needs LP_SHARE_SECRET.",
+            "Client links aren't available yet.",
         ) from exc
     except share.ShareRefusedError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
@@ -986,12 +986,12 @@ def image_restore(build_id: UUID, number: int, body: ImageRestore, user: Current
     return state
 
 
-# ── Lander, the page editor's agent (BUILD_SPEC §11.3, B3.1c, D106) ──────────
+# ── Buddy, the page editor's agent (BUILD_SPEC §11.3, B3.1c, D106) ──────────
 
 
 @app.post("/builds/{build_id}/agent")
 def agent_request(build_id: UUID, body: AgentRequest, user: CurrentUser) -> AgentStart:
-    """A request to Lander: saved in its conversation and queued as a job (one at a time per
+    """A request to Buddy: saved in its conversation and queued as a job (one at a time per
     page, shared with the redraft); the desk shows it running and pauses other changes."""
     require_org_member(user, body.org_id)
     started: AgentStart = _desk_call(agent.start, body.org_id, build_id, user.id, body)
@@ -1002,7 +1002,7 @@ def agent_request(build_id: UUID, body: AgentRequest, user: CurrentUser) -> Agen
 def agent_conversation(
     build_id: UUID, org_id: UUID, user: CurrentUser, thread_id: UUID | None = None
 ) -> AgentThread:
-    """A conversation with Lander about the page: the one named, or the newest."""
+    """A conversation with Buddy about the page: the one named, or the newest."""
     require_org_member(user, org_id)
     conversation: AgentThread = _desk_call(agent.thread, org_id, build_id, thread_id)
     return conversation
@@ -1010,7 +1010,7 @@ def agent_conversation(
 
 @app.post("/builds/{build_id}/agent/restore")
 def agent_restore(build_id: UUID, body: AgentRestore, user: CurrentUser) -> DeskState:
-    """Restore page to here: the page as it was when one of Lander's requests was sent (one
+    """Restore page to here: the page as it was when one of Buddy's requests was sent (one
     undoable change)."""
     require_org_member(user, body.org_id)
     state: DeskState = _desk_call(agent.restore_to, body.org_id, build_id, user.id, body)
@@ -1019,7 +1019,7 @@ def agent_restore(build_id: UUID, body: AgentRestore, user: CurrentUser) -> Desk
 
 @app.get("/builds/{build_id}/agent/threads")
 def agent_threads(build_id: UUID, org_id: UUID, user: CurrentUser) -> AgentThreads:
-    """The page's conversations with Lander, newest first (Recents, B3.1e)."""
+    """The page's conversations with Buddy, newest first (Recents, B3.1e)."""
     require_org_member(user, org_id)
     found: AgentThreads = _desk_call(agent.threads, org_id, build_id)
     return found
@@ -1027,7 +1027,7 @@ def agent_threads(build_id: UUID, org_id: UUID, user: CurrentUser) -> AgentThrea
 
 @app.post("/builds/{build_id}/agent/feedback")
 def agent_feedback(build_id: UUID, body: AgentRate, user: CurrentUser) -> dict[str, bool]:
-    """A rating on one of Lander's replies, or taking it back (B3.1e)."""
+    """A rating on one of Buddy's replies, or taking it back (B3.1e)."""
     require_org_member(user, body.org_id)
     _desk_call(agent.rate, body.org_id, build_id, body)
     return {"saved": True}
@@ -1035,7 +1035,7 @@ def agent_feedback(build_id: UUID, body: AgentRate, user: CurrentUser) -> dict[s
 
 @app.post("/builds/{build_id}/agent/stop")
 def agent_stop(build_id: UUID, body: AgentStop, user: CurrentUser) -> dict[str, bool]:
-    """Stop: Lander keeps what it did by its next step and finishes."""
+    """Stop: Buddy keeps what it did by its next step and finishes."""
     require_org_member(user, body.org_id)
     _desk_call(agent.stop, body.org_id, build_id)
     return {"stopping": True}
@@ -1079,7 +1079,7 @@ def _members_call(fn: Any, *args: Any) -> Any:
     except share.ShareUnavailableError as exc:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "Invites aren't set up yet: the worker needs LP_SHARE_SECRET.",
+            "Invites aren't available yet.",
         ) from exc
 
 

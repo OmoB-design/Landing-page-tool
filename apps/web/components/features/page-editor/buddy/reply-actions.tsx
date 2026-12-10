@@ -195,11 +195,11 @@ export function ReplyActions({
               })}
             </div>
             <div className="flex items-center gap-1.5">
-              <label className="sr-only" htmlFor="lander-feedback-note">
+              <label className="sr-only" htmlFor="buddy-feedback-note">
                 Anything else?
               </label>
               <input
-                id="lander-feedback-note"
+                id="buddy-feedback-note"
                 value={note}
                 maxLength={500}
                 placeholder="Anything else? (optional)"

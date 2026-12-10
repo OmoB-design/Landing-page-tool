@@ -35,7 +35,7 @@ def run(args: list[str], password: str, cwd: str) -> str:
     returns what it printed. Raises ThemeAccessError when it can't run or fails."""
     binary = get_settings().lp_shopify_cli
     if shutil.which(binary) is None:
-        raise ThemeAccessError("Shopify CLI isn't installed on the worker.")
+        raise ThemeAccessError("Publishing editable pages to Shopify isn't available right now.")
     env = {
         **os.environ,
         "SHOPIFY_CLI_THEME_TOKEN": password,

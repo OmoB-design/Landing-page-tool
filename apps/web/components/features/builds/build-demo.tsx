@@ -110,7 +110,7 @@ export function BuildDemo({
     phase === 0
       ? []
       : [
-          { id: "start", message: "Started (attempt 1 of 3)" },
+          { id: "start", message: "Started" },
           ...OWNED_BUILD_STEPS.slice(0, finished).map((step, index) => ({
             id: step.id,
             message: own(index + 1) ?? DONE_LINE[step.id] ?? step.label,

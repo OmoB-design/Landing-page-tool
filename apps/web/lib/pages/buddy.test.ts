@@ -11,12 +11,12 @@ import {
   statusLabel,
   suggestions,
   turnsFromThread,
-} from "./lander";
+} from "./buddy";
 
 const HERO = { key: "hero", label: "Hero" };
 const agent = (data: Record<string, unknown>) => ({ data: { agent: data } });
 
-describe("Lander's thread (B3.1b, B3.1c)", () => {
+describe("Buddy's thread (B3.1b, B3.1c)", () => {
   it("reads a running request's plan, steps and changes from its job's events", () => {
     const lines = {
       kind: "lines",
@@ -64,9 +64,7 @@ describe("Lander's thread (B3.1b, B3.1c)", () => {
       { label: "b", ok: true },
     ];
     expect(statusLabel("starting", [], 2)).toBe("Working on it… 2s");
-    expect(statusLabel("working", steps, 4, true)).toBe(
-      "Waiting for a worker… 4s",
-    );
+    expect(statusLabel("working", steps, 4, true)).toBe("Waiting to start… 4s");
     expect(statusLabel("done", steps, 9, false, 7)).toBe(
       "Completed 2 steps · 7s",
     );
@@ -156,7 +154,7 @@ describe("Lander's thread (B3.1b, B3.1c)", () => {
     ]);
     expect(picks.at(-1)?.target).toBeNull();
 
-    // A section filled entirely from data isn't suggested (Lander would only refuse it).
+    // A section filled entirely from data isn't suggested (Buddy would only refuse it).
     const lockedBenefits = [line(1, "hero"), line(2, "benefits", true)];
     expect(
       suggestions(layout, layout[1] ?? null, lockedBenefits).map((x) => x.id),

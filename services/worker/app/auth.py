@@ -68,4 +68,4 @@ def require_org_member(user: AuthUser, org_id: UUID) -> None:
             {"org_id": org_id, "user_id": user.id},
         ).fetchone()
     if row is None:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this organisation.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this workspace.")

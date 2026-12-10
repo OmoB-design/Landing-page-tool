@@ -5,7 +5,7 @@ Three layers, all inside `@media (max-width: 767px)` so desktop never changes:
   than the screen, no sideways scrolling, long words wrap, wide tables scroll;
 - **phone fixes** (`<style id="lp-phone-fixes">`, Fix for phone): CSS Claude wrote from the
   phone screenshots and the check, cleaned here; a new run replaces it;
-- **phone styles** (`<style id="lp-phone-styles">`, Lander's phone-only styling): a rule per
+- **phone styles** (`<style id="lp-phone-styles">`, Buddy's phone-only styling): a rule per
   element, by a class (`lp-pN`) that survives export.
 
 `judge` turns the browser's measurements at 390 px into the phone check: nothing wider than the
@@ -143,7 +143,7 @@ def phone_fixes(html: str) -> str:
     return inner.strip()
 
 
-# ── Lander's phone-only styles ────────────────────────────────────────────────
+# ── Buddy's phone-only styles ────────────────────────────────────────────────
 
 
 def phone_class(soup: BeautifulSoup, node: Tag) -> str:

@@ -171,7 +171,7 @@ SIGN_BATCH = 100
 
 def signed_urls(bucket: str, paths: list[str], expires: int = 3600) -> dict[str, str]:
     """Links for many private objects in one request per hundred (a conversation's pictures:
-    signing them one by one took 17 s for Lander's ALL-1 thread, owner 2026-11-05). Returns each
+    signing them one by one took 17 s for Buddy's ALL-1 thread, owner 2026-11-05). Returns each
     path's link; a path storage couldn't sign is left out."""
     out: dict[str, str] = {}
     unique = list(dict.fromkeys(p for p in paths if p))

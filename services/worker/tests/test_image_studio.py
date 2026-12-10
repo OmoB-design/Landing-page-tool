@@ -1,4 +1,4 @@
-"""The image studio (BUILD_SPEC §11.2, B3.2a, D109): the pure image edits, Lander's image tools,
+"""The image studio (BUILD_SPEC §11.2, B3.2a, D109): the pure image edits, Buddy's image tools,
 and replacing, cropping, describing and restoring an image through the API."""
 
 import base64
@@ -112,23 +112,23 @@ def test_original_puts_the_image_back_as_the_build_made_it() -> None:
     assert not img(bare, 3).has_attr("style") or "aspect-ratio" not in img(bare, 3)["style"]
 
 
-# ── Lander's image tools ──────────────────────────────────────────────────────
+# ── Buddy's image tools ──────────────────────────────────────────────────────
 
 
-def lander(html: str = PAGE) -> agent.Work:
+def buddy(html: str = PAGE) -> agent.Work:
     return agent.Work(html=html, rules={}, colors=None, product_photos=list(PHOTOS))
 
 
-def test_lander_sees_the_images_and_product_photos() -> None:
-    outline = lander().outline()
+def test_buddy_sees_the_images_and_product_photos() -> None:
+    outline = buddy().outline()
     assert 'image 2: product in Hero, alt "The serum"' in outline
     assert "image 3: scene in Faq, no alt text" in outline
     assert "image 1" not in outline  # the logo comes from the brand
     assert "Product photos: 1 to 2" in outline
 
 
-def test_lander_swaps_and_adjusts_an_image() -> None:
-    w = lander()
+def test_buddy_swaps_and_adjusts_an_image() -> None:
+    w = buddy()
     out, failed, step = w.run("replace_image", {"number": 3, "product": 2})
     assert not failed and "Replaced image 3 in Faq with a product photo" in out
     assert img(w.html, 3)["src"] == PHOTOS[1]
@@ -336,7 +336,7 @@ def test_an_upload_is_stored_and_can_become_the_image(
 
 
 @needs_db
-def test_lander_swaps_an_image_and_it_joins_the_history(
+def test_buddy_swaps_an_image_and_it_joins_the_history(
     client: TestClient, user: DbUser, pictured: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     script = Script(
@@ -474,7 +474,7 @@ def test_an_edit_takes_product_photos_and_refuses_what_it_cant_do(
 
 
 @needs_db
-def test_lander_makes_a_picture_when_asked(
+def test_buddy_makes_a_picture_when_asked(
     client: TestClient, user: DbUser, pictured: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     script = Script(

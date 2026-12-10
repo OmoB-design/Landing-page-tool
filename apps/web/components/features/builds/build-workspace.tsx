@@ -76,7 +76,7 @@ export function BuildWorkspace({
         {preview}
       </div>
       <aside
-        aria-label="Build details"
+        aria-label="Page details"
         // The panel's width follows the Mover (data, not styling).
         style={{ "--panel-width": `${width}px` } as CSSProperties}
         className="relative flex min-h-0 shrink-0 flex-col bg-surface-primary divider-t-strong lg:w-(--panel-width) lg:divider-l-panel"
@@ -87,7 +87,7 @@ export function BuildWorkspace({
           max={max}
           defaultValue={PANEL_MIN}
           side="right"
-          label="Resize the build panel"
+          label="Resize the panel"
           onChange={setChosen}
           onCommit={remember}
           className="absolute top-1/2 -left-1.75 hidden -translate-y-1/2 lg:flex"

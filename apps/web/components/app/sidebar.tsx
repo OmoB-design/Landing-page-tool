@@ -9,7 +9,7 @@ import { NavIndicator } from "./nav-indicator";
 import { BrandNavMark } from "./mark";
 import { OrgSwitcher } from "./org-switcher";
 import { railIndex } from "./rail";
-import { NavGroup, NavItem, SearchButton } from "./sidebar-parts";
+import { NavGroup, NavItem } from "./sidebar-parts";
 import { SidebarSetup } from "./sidebar-setup";
 import { SidebarToggleButton } from "./sidebar-state";
 import { UserMenu } from "./user-menu";
@@ -122,7 +122,6 @@ function SidebarFrame({
         <div className="relative flex items-center px-2 pt-4.75 pb-1.25">
           <div className="flex min-w-0 flex-1 pr-14 rail:pr-0">{workspace}</div>
           <div className="rail-meta absolute top-4.75 right-2 bottom-1.25 flex items-center gap-0.75">
-            <SearchButton />
             <SidebarToggleButton action="close" />
           </div>
         </div>

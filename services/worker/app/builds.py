@@ -409,7 +409,7 @@ def duplicate_build(*, org_id: UUID, build_id: UUID, created_by: UUID | None) ->
     file (copied on the storage server), the report (with where it came from, and the preview
     check's screenshots copied when they show the page as it is now; otherwise it's checked
     afresh), the wizard's answers, targeting and the ranking path's competitors. It starts in
-    Needs review and costs nothing. Undo history, Lander's conversations, image versions,
+    Needs review and costs nothing. Undo history, Buddy's conversations, image versions,
     approval, publishing and client links stay with the page it came from.
 
     A copy nests under the family's first page, even when the page copied is itself a copy (one

@@ -115,7 +115,7 @@ const DESK_BRIDGE = `(function () {
  * Paste is plain text; Enter or a click away ends the line, Escape puts it back. The text it reports
  * is the line as the worker reads it (every text node of the line, whitespace collapsed), so a
  * save matches the paragraph it's checked against. ⌘Z / ⇧⌘Z outside a line go to the editor.
- * B3.1b: the lines Lander is rewriting breathe (`lp-busy`), and Show on page flashes the lines a
+ * B3.1b: the lines Buddy is rewriting breathe (`lp-busy`), and Show on page flashes the lines a
  * change rewrote and scrolls to them (`lp-flash`).
  * B3.2a: a numbered image (`data-lp-img`) outlines on hover and clicking it opens it in the image
  * studio (`lp-image`), even under an overlay; the editor outlines the one it has open

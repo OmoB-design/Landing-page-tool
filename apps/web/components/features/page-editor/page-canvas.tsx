@@ -17,7 +17,7 @@ import {
   growSize,
   shrinkSize,
 } from "./format-toolbar";
-import { BUDDY_POINTER } from "./lander/lander-mark";
+import { BUDDY_POINTER } from "@/components/app/buddy-mark";
 import type { PartPointer } from "./section-panel";
 
 export type { Viewport } from "@/components/app/viewport-switch";
@@ -31,7 +31,7 @@ export type FlashRequest = { nonce: number; blocks: number[]; version: number };
 
 /**
  * The narrowest the page is laid out at in Desktop: a real desktop layout. A canvas narrower than
- * this (Lander or Sections open, a small window) zooms the page out to fit instead of reflowing it
+ * this (Buddy or Sections open, a small window) zooms the page out to fit instead of reflowing it
  * into a tablet layout whose wide parts scroll sideways (owner, 2026-11-04). Phone is 390 px
  * (`--spacing-preview-mobile`), zoomed out only when the canvas is narrower still.
  */
@@ -61,7 +61,7 @@ function highlight(): string {
  * after any change but your own typing (which it already shows), keeping your place. While a
  * redraft runs, typing waits. `onSaving` tells the top bar a save is under way.
  *
- * B3.1b (D105): the canvas fills the editor (Desktop / Phone moved to the top bar); while Lander
+ * B3.1b (D105): the canvas fills the editor (Desktop / Phone moved to the top bar); while Buddy
  * rewrites, its lines breathe (`busyLines`), and Show on page flashes a change's lines (`flash`),
  * on the page that has them. A reload loads behind the page you see and takes
  * its place once it's ready and scrolled to your spot, so the canvas never goes blank.
@@ -449,7 +449,7 @@ export function PageCanvas({
           toneRef.current?.(Boolean((data as { dark?: unknown }).dark));
           break;
         case "lp-pointer": {
-          // The pointer over the page, in the editor's px, for Buddy's eyes (lander-mark.tsx).
+          // The pointer over the page, in the editor's px, for Buddy's eyes (buddy-mark.tsx).
           const frame = frames.current.get(shownRef.current);
           const point = data as { x?: unknown; y?: unknown };
           if (
@@ -509,7 +509,7 @@ export function PageCanvas({
           if (!paragraph || paragraph.text !== text) {
             line.current = null;
             toast.error(
-              "This line can’t be typed in here. Edit it in the review desk’s Copy tab.",
+              "This line can’t be typed in here. Edit it in the page’s Copy tab.",
             );
             break;
           }

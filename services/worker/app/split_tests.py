@@ -30,10 +30,7 @@ BUSY_STORE = "The store has more orders"
 # A brand's orders are checked again once its last check is this old (the job loop looks every
 # ten minutes; opening a test's screen asks too, B8.2).
 ORDERS_EVERY = "9 minutes"
-NO_ADDRESS = (
-    "Split tests aren't set up on the worker yet: it needs LP_PUBLIC_API_URL (its public "
-    "address) to count visits."
-)
+NO_ADDRESS = "Split tests aren't available yet."
 
 
 class SplitTestError(RuntimeError):

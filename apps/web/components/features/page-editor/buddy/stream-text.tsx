@@ -5,7 +5,7 @@ import { Fragment } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { useLanderMotion } from "../lander-motion";
+import { useBuddyMotion } from "../buddy-motion";
 
 type Mark = "plain" | "bold" | "code";
 type Piece = { text: string; mark: Mark };
@@ -31,7 +31,7 @@ function pieces(line: string): Piece[] {
 }
 
 /**
- * Lander's text as it writes it (owner, 2026-11-05: "make sure the text formatting is working"):
+ * Buddy's text as it writes it (owner, 2026-11-05: "make sure the text formatting is working"):
  * paragraphs split on a blank line, line breaks kept, **bold** and `code` marked, a line that
  * starts with "- " or "* " a bullet, and one that starts with "1. " or "1)" a numbered item (owner:
  * findings and fixes to pick from read as numbered points). Anything else stays plain text:
@@ -80,7 +80,7 @@ export function plainText(text: string): string {
  * Text that arrives word by word, each word fading up out of a soft blur (the reference video's
  * reply; Sidekick's newest words grow from grey). It plays once, when it first shows; with reduced
  * motion the whole text just fades in. Paragraphs, line breaks, bold, code, bullets and numbered
- * points show as Lander wrote them.
+ * points show as Buddy wrote them.
  */
 export function StreamText({
   text,
@@ -92,7 +92,7 @@ export function StreamText({
   /** Seconds before the first word. */
   delay?: number;
 }) {
-  const { wordStagger, wordBlur, reduced } = useLanderMotion();
+  const { wordStagger, wordBlur, reduced } = useBuddyMotion();
   const paragraphs = formatted(text);
   let index = 0;
   const word = (value: string, mark: Mark, key: string) => {

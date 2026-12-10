@@ -141,7 +141,7 @@ def paragraphs(html: str) -> list[Paragraph]:
 
 
 def element_of(soup: BeautifulSoup, number: int) -> Tag | None:
-    """The element paragraph `number` sits in, in an already parsed page (Lander's styling,
+    """The element paragraph `number` sits in, in an already parsed page (Buddy's styling,
     B3.1d)."""
     entry = next((e for e in _index(soup) if e.number == number), None)
     return entry.element if entry else None

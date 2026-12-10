@@ -1,5 +1,5 @@
 /**
- * Lander, the page editor's agent (B3.1b, D105; an agent from B3.1c, D106): its conversation,
+ * Buddy, the page editor's agent (B3.1b, D105; an agent from B3.1c, D106): its conversation,
  * kept apart from the components so the rules can be tested. A request is a job in which Claude
  * changes the page with tools; the thread tells it as Sidekick's and the reference video's do: a
  * plan sentence, the steps as they happen (from the job's events), a card per change, a closing
@@ -20,17 +20,17 @@ import type { DeskParagraph, DeskSection } from "@/lib/validators/desk";
 
 /** What a request is about: a section of the page, one part of a section (B4.4, D123: a line, a
  * picture or a video, as the section tree names it), or the whole page (null). */
-export type LanderTarget = {
+export type BuddyTarget = {
   key: string;
   label: string;
   part?: AgentPart | null;
 } | null;
 
-/** A request and what Lander did with it. */
-export type LanderTurn = {
+/** A request and what Buddy did with it. */
+export type BuddyTurn = {
   id: string;
   request: string;
-  target: LanderTarget;
+  target: BuddyTarget;
   startedAt: number;
   /** The request's job, once started; null while starting or when it was refused. */
   jobId: string | null;
@@ -50,10 +50,10 @@ export type LanderTurn = {
 
 export type TurnState = "starting" | "working" | "done" | "stopped" | "failed";
 
-/** The longest request Lander takes (worker AgentRequest.text). */
+/** The longest request Buddy takes (worker AgentRequest.text). */
 export const REQUEST_MAX = AGENT_REQUEST_MAX;
 
-export function targetName(target: LanderTarget): string {
+export function targetName(target: BuddyTarget): string {
   if (!target) return "the page";
   return target.part ? `${target.part.name} in ${target.label}` : target.label;
 }
@@ -115,8 +115,8 @@ export function statusLabel(
     return `Stopped after ${plural(steps.length, "step")}${time}`;
   if (state === "done")
     return `Completed ${plural(steps.length, "step")}${time}`;
-  if (queued) return `Waiting for a worker… ${seconds}s`;
-  // The phase Lander is in, as Claude's chat names it (owner, 2026-11-05): "Thinking… 5s" while it
+  if (queued) return `Waiting to start… ${seconds}s`;
+  // The phase Buddy is in, as Claude's chat names it (owner, 2026-11-05): "Thinking… 5s" while it
   // decides, then "Styling…", "Writing…", "Checking…" while it works.
   if (doing)
     return doing.phase === "Thinking"
@@ -143,7 +143,7 @@ export function changedLineNumbers(changes: AgentChange[]): number[] {
 export function turnsFromThread(
   messages: AgentMessage[],
   runningJobId: string | null,
-): LanderTurn[] {
+): BuddyTurn[] {
   const replies = new Map<string, AgentReply>();
   const ratings = new Map<string, AgentFeedback>();
   for (const m of messages)
@@ -151,7 +151,7 @@ export function turnsFromThread(
       replies.set(m.job_id, m.content);
       if (m.feedback) ratings.set(m.job_id, m.feedback);
     }
-  return messages.flatMap((m): LanderTurn[] => {
+  return messages.flatMap((m): BuddyTurn[] => {
     if (m.role !== "user") return [];
     const reply = m.job_id ? replies.get(m.job_id) : undefined;
     const running = m.job_id !== null && m.job_id === runningJobId;
@@ -184,34 +184,34 @@ export function turnsFromThread(
   });
 }
 
-/** Lines in the target that can change: the ones that shimmer on the page while Lander works. */
+/** Lines in the target that can change: the ones that shimmer on the page while Buddy works. */
 export function editableLines(
   paragraphs: DeskParagraph[],
-  target: LanderTarget,
+  target: BuddyTarget,
 ): number[] {
   return paragraphs
     .filter((p) => !p.locked && (target === null || p.section === target.key))
     .map((p) => p.number);
 }
 
-export type LanderSuggestion = {
+export type BuddySuggestion = {
   id: string;
   text: string;
-  target: LanderTarget;
+  target: BuddyTarget;
   icon: "shorten" | "sharpen" | "warm" | "page";
 };
 
 /**
  * Starting points for the empty thread, from the page's own sections: only sections with lines
- * Lander can rewrite (a section filled entirely from data would only be refused).
+ * Buddy can rewrite (a section filled entirely from data would only be refused).
  */
 export function suggestions(
   layout: DeskSection[],
   selected: DeskSection | null,
   paragraphs: DeskParagraph[],
-): LanderSuggestion[] {
-  const out: LanderSuggestion[] = [];
-  const as = (s: DeskSection): LanderTarget => ({ key: s.key, label: s.label });
+): BuddySuggestion[] {
+  const out: BuddySuggestion[] = [];
+  const as = (s: DeskSection): BuddyTarget => ({ key: s.key, label: s.label });
   const writable = (s: DeskSection) =>
     editableLines(paragraphs, as(s)).length > 0;
   if (selected && writable(selected))

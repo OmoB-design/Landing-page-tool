@@ -44,7 +44,7 @@ def run(ctx: JobContext) -> dict[str, Any]:
             {"b": build_id, "o": org_id},
         ).fetchone()
         if build is None:
-            raise UserFacingError("That build no longer exists.", code="build_missing")
+            raise UserFacingError("That page no longer exists.", code="build_missing")
         if build["status"] in DONE:
             return {"build_id": str(build_id), "status": build["status"], "already_done": True}
         conn.execute(
@@ -62,7 +62,7 @@ def run(ctx: JobContext) -> dict[str, Any]:
     )
     snapshot = graph.get_state(config)
     if snapshot.next:
-        ctx.progress(f"Resuming at {snapshot.next[0]}")
+        ctx.progress("Carrying on where it stopped")
         final = graph.invoke(None, config, context=context, durability="sync")
     elif snapshot.values.get("report"):  # finished before the last attempt could record it
         final = snapshot.values

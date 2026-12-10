@@ -18,7 +18,6 @@ import {
   NavNewPageIcon,
   NavPagesIcon,
   NavTemplatesIcon,
-  SidebarSearchIcon,
 } from "@/components/ui/lp-icons";
 import {
   Tooltip,
@@ -211,24 +210,5 @@ export function NavGroup({
         {children}
       </CollapsibleContent>
     </Collapsible>
-  );
-}
-
-/** Search in the sidebar's top row (Figma: 14 px icon). Not built yet: the ⌘K palette comes later. */
-export function SearchButton() {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-disabled="true"
-          aria-label="Search (not built yet)"
-          className="flex size-5 cursor-not-allowed items-center justify-center rounded-xsm text-icon-system outline-none hover:text-icon-nav-active focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <SidebarSearchIcon className="size-3.5" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>Search · not built yet</TooltipContent>
-    </Tooltip>
   );
 }

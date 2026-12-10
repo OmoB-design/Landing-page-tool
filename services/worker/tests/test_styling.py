@@ -1,4 +1,4 @@
-"""Lander's styling engine (BUILD_SPEC §11.3, B3.1d, D107): finding the box around a line by the
+"""Buddy's styling engine (BUILD_SPEC §11.3, B3.1d, D107): finding the box around a line by the
 CSS that styles it, and setting a safe set of properties on it."""
 
 import pytest

@@ -193,7 +193,7 @@ def recolor(
     brand_fonts: Mapping[str, str | None],
     literals: bool = True,
 ) -> tuple[str, dict[str, object]]:
-    """`literals=False` (Lander's colour changes, B3.1c) sets only the page's colour variables:
+    """`literals=False` (Buddy's colour changes, B3.1c) sets only the page's colour variables:
     no colour written into the CSS is rewritten and nothing is swept by hue, so changing one
     colour changes what uses that variable and nothing else."""
     brand = brand_colors(brand_palette)
@@ -282,7 +282,7 @@ _USES = {
 def color_roles(html: str) -> dict[str, str]:
     """Which of the four colours the page's buttons, links and headings use, from its CSS (the
     first rule that sets each with a colour variable): e.g. {"buttons": "accent", "links":
-    "primary", "headings": "dark"}. So Lander knows that a button is the accent colour on this
+    "primary", "headings": "dark"}. So Buddy knows that a button is the accent colour on this
     page, not assumes it."""
     soup = parse(html)
     cta_classes = {

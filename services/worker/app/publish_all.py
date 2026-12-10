@@ -106,7 +106,7 @@ def _plan_page(conn: Any, org_id: UUID, build_id: UUID) -> PagePlan:
     if status in ("queued", "building"):
         return plan("skip", [], "Still building.")
     if status == "failed":
-        return plan("skip", [], "Its build failed.")
+        return plan("skip", [], "It failed to build.")
     busy = conn.execute(
         """
         select 1 from jobs where build_id = %(b)s and org_id = %(o)s

@@ -1,5 +1,5 @@
 """Phone layouts (BUILD_SPEC §11.2, B3.3b, D112): the phone rules in every build, the phone check,
-Fix for phone, and Lander's phone-only styles."""
+Fix for phone, and Buddy's phone-only styles."""
 
 import json
 import uuid
@@ -102,7 +102,7 @@ def test_the_phone_check_names_what_it_found() -> None:
     assert clean.passed and clean.issues == []
 
 
-def test_lander_can_style_for_phones_only() -> None:
+def test_buddy_can_style_for_phones_only() -> None:
     work = agent.Work(html=SIMPLE, rules={}, colors=None)
     _, failed, step = work.run(
         "style_element",

@@ -107,7 +107,7 @@ def run(ctx: JobContext) -> dict[str, Any]:
         ) from exc
     except fal.ImagesNotConfiguredError as exc:
         raise UserFacingError(
-            "Real pictures need a fal key on the worker (FAL_KEY).", code="images_not_configured"
+            "AI pictures aren't switched on yet.", code="images_not_configured"
         ) from exc
     failed = sum(1 for m in made if not m.src)
     return {

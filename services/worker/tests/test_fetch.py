@@ -127,7 +127,7 @@ def test_rendered_signals_from_real_chromium() -> None:
 
 
 def test_looking_at_a_part_that_isnt_showing_says_so_in_real_chromium() -> None:
-    """Lander's look (B3.1d): a hidden part, or a fixed bar parked off the screen until the page
+    """Buddy's look (B3.1d): a hidden part, or a fixed bar parked off the screen until the page
     scrolls (ALL-1's sticky shop bar), raises NotShownError instead of timing out."""
     page = (
         "<html><body style='margin:0'><section id='shown' style='height:300px'>Hi</section>"

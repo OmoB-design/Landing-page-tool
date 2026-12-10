@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * The status line's words: when they change, the letters both labels share glide into place and
  * numbers roll by place value (torph), so "Working on it… 3s" ticks only its seconds and
- * "Working on it…" morphs into "Completed 4 steps"; while Lander works a light sweeps over them
+ * "Working on it…" morphs into "Completed 4 steps"; while Buddy works a light sweeps over them
  * (AffectUI's Thinking Loader). One row high, so nothing below moves as the words change.
  */
 export function RollingLabel({

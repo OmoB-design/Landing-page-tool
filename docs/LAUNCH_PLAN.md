@@ -31,7 +31,7 @@ This is a **proposal**. None of it is approved until the owner says go (mileston
 | B13.2 Lander's own analytics | 2 | Not started | | |
 | M14 Product depth (templates, Shopify app, ad readiness, ⌘K, phone, share) | 2 / 3 | B9.1 done | | Owner's order |
 | B15.0 Safety now: caps on every paid job kind, a daily AI ceiling, the waitlist switch | now | Pushed 2026-12-10 (D161); sign-up still open (owner) | Owner's test | Owner: test; say when sign-up closes |
-| B15.1–B15.7 Inside the app, Gate 1: copy and naming, costs out of sight, account essentials, products by hand, template → page, publish anywhere (Shopify without Vercel, tracking pixels), never stranded | 1 | Not started | See IN_APP_READINESS §4 | Decided 2026-12-09 (D160) |
+| B15.1–B15.7 Inside the app, Gate 1: copy and naming, costs out of sight, account essentials, products by hand, template → page, publish anywhere (Shopify without Vercel, tracking pixels), never stranded | 1 | B15.1 built 2026-12-10 (D162: Lander the product, Buddy the assistant, plain words); not committed | See IN_APP_READINESS §4 | Owner: test B15.1; then B15.2 |
 | B15.8–B15.14 Inside the app, Gate 2: workspaces, building finished, publishing guidance, lists at scale, Home and ⌘K, page performance, Clearlook finish | 2 | Not started | | |
 | B15.15 Agencies and the rest | 3 | Not started | | |
 

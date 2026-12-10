@@ -1,7 +1,7 @@
 """Changing the offer pages sell (B7.3a, D147): one page, a batch's pages, or new variants of a
 page (one copy per offer); and, once an offer is edited, every page selling it (B7.4, D149). Each
 is an `offer_apply` job on the page (jobs/kinds/offer_apply.py), sharing the page's one-at-a-time
-key with redrafts and Lander, and saved as one desk change."""
+key with redrafts and Buddy, and saved as one desk change."""
 
 from typing import Any
 from uuid import UUID
@@ -193,7 +193,7 @@ def _why_not(status: str, busy: bool) -> str | None:
     if status in ("queued", "building"):
         return "Still building."
     if status == "failed":
-        return "Its build failed."
+        return "It failed to build."
     if busy:
         return "Another change is running on it."
     return None

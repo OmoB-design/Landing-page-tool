@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { GridBackground } from "@/components/ui/grid-background";
 
+import { BuddyMark } from "./buddy-mark";
+
 type AuthFrameProps = {
   title: string;
   description?: string;
@@ -21,17 +23,15 @@ export function AuthFrame({
   return (
     <GridBackground className="min-h-dvh bg-dashboard">
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-12 text-body">
-        {/* Placeholder name and mark until the product is named (DECISIONS.md O1). */}
+        {/* Lander, with Buddy in the mark's tile until there's a logo (owner, 2026-12-10; D162). */}
         <div className="flex items-center gap-2">
           <span
             aria-hidden
-            className="flex size-6 items-center justify-center rounded-sm bg-body text-type-caption-2 font-semibold text-surface-primary"
+            className="flex size-6 items-center justify-center rounded-sm bg-body buddy-inverse"
           >
-            LP
+            <BuddyMark size="xs" />
           </span>
-          <span className="text-type-body-large font-semibold">
-            LP Platform
-          </span>
+          <span className="text-type-body-large font-semibold">Lander</span>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-5 rounded-lg border border-stroke bg-surface-primary p-6">
           <div className="flex flex-col gap-1">

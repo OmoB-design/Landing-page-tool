@@ -293,7 +293,7 @@ function OfferForm({
           label="Details for the copy"
           htmlFor={`${id}-details`}
           error={errors.details}
-          hint="What else the deal includes. Claude works it into the page's words and never invents another."
+          hint="What else the deal includes. Buddy works it into the page's words and never invents another."
         >
           <Textarea
             id={`${id}-details`}

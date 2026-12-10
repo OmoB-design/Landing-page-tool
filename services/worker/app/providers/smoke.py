@@ -20,7 +20,7 @@ def main() -> None:
         result = anthropic.generate(
             role="fast",
             ledger_kind="other",
-            prompt="Reply with exactly: LP Platform key check OK",
+            prompt="Reply with exactly: Lander key check OK",
             max_tokens=30,
             mock=False,
         )

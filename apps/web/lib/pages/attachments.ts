@@ -1,5 +1,5 @@
 /**
- * Pictures attached to a request to Lander (B3.1d, D107), prepared in the browser: sized down so
+ * Pictures attached to a request to Buddy (B3.1d, D107), prepared in the browser: sized down so
  * their longest side is at most 1600 px and saved as JPEG, so three of them stay well inside a
  * request (the worker takes up to 3 MB each).
  */

@@ -135,8 +135,7 @@ export class WorkerError extends Error {
   }
 }
 
-const UNREACHABLE =
-  "The job service isn't reachable right now. Try again in a moment.";
+const UNREACHABLE = "Lander isn't reachable right now. Try again in a moment.";
 
 /** FastAPI error bodies: {detail: string} or {detail: [{msg}]} for validation errors. */
 function detailMessage(body: unknown): string | undefined {
@@ -213,7 +212,7 @@ export function startWorkerJob(
     accessToken,
     body,
     enqueueResponseSchema,
-    "Could not start the job.",
+    "Couldn’t start that. Try again.",
   );
 }
 
@@ -233,7 +232,7 @@ export function startBuild(
     accessToken,
     body,
     buildCreatedSchema,
-    "Could not start the build.",
+    "Couldn’t start the page.",
   );
 }
 
@@ -303,7 +302,7 @@ export function retryBuild(
     accessToken,
     body,
     buildCreatedSchema,
-    "Could not retry the build.",
+    "Couldn’t try the page again.",
   );
 }
 
@@ -1002,9 +1001,9 @@ export function uploadImage(
   );
 }
 
-// ── Lander, the page editor's agent (worker /builds/{id}/agent, B3.1c, D106) ──
+// ── Buddy, the page editor's agent (worker /builds/{id}/agent, B3.1c, D106) ──
 
-/** A request to Lander: saved in its conversation and queued; returns the desk and the job. */
+/** A request to Buddy: saved in its conversation and queued; returns the desk and the job. */
 export function startAgent(
   accessToken: string,
   orgId: string,
@@ -1020,7 +1019,7 @@ export function startAgent(
   );
 }
 
-/** The conversation with Lander about a page: the one named, or the newest. */
+/** The conversation with Buddy about a page: the one named, or the newest. */
 export function getAgentThread(
   accessToken: string,
   orgId: string,
@@ -1038,7 +1037,7 @@ export function getAgentThread(
   );
 }
 
-/** The page's conversations with Lander, newest first (Recents, B3.1e). */
+/** The page's conversations with Buddy, newest first (Recents, B3.1e). */
 export async function getAgentThreads(
   accessToken: string,
   orgId: string,
@@ -1055,7 +1054,7 @@ export async function getAgentThreads(
   return body.threads;
 }
 
-/** Restore page to here: the page as it was when one of Lander's requests was sent (one undoable
+/** Restore page to here: the page as it was when one of Buddy's requests was sent (one undoable
  * change); returns the new desk. */
 export function restoreAgentPage(
   accessToken: string,
@@ -1072,7 +1071,7 @@ export function restoreAgentPage(
   );
 }
 
-/** Rates one of Lander's replies, or takes the rating back (B3.1e). */
+/** Rates one of Buddy's replies, or takes the rating back (B3.1e). */
 export function rateAgentReply(
   accessToken: string,
   orgId: string,
@@ -1088,7 +1087,7 @@ export function rateAgentReply(
   );
 }
 
-/** Asks Lander's running request on a page to stop (it keeps what it did). */
+/** Asks Buddy's running request on a page to stop (it keeps what it did). */
 export function stopAgent(
   accessToken: string,
   orgId: string,

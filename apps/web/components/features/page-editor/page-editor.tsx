@@ -20,12 +20,12 @@ import { toast } from "@/components/app/toaster";
 import { apiFetch } from "@/lib/api/client";
 import { isActive } from "@/lib/jobs/progress";
 import {
-  type LanderSuggestion,
-  type LanderTarget,
+  type BuddySuggestion,
+  type BuddyTarget,
   changedLineNumbers,
   partName,
   suggestions as suggestionsFor,
-} from "@/lib/pages/lander";
+} from "@/lib/pages/buddy";
 import { useJob } from "@/lib/queries/jobs";
 import { addedKey, selectionAfterRemove } from "@/lib/templates/editor";
 import {
@@ -43,14 +43,14 @@ import {
 import { useDesk } from "../builds/desk-context";
 import { EditorTopBar } from "./editor-top-bar";
 import { ImagePanel, type Making } from "./image-panel";
-import type { UndoState } from "./lander/change-card";
-import { FloatingComposer } from "./lander/floating-composer";
-import { LanderComposer } from "./lander/lander-composer";
-import { LanderRecents } from "./lander/lander-recents";
-import { LanderPanel, PANEL_WIDTH } from "./lander/lander-panel";
-import { LanderThread } from "./lander/lander-thread";
-import { type TurnView, useLander } from "./lander/use-lander";
-import { LanderMotionProvider, useLanderMotion } from "./lander-motion";
+import type { UndoState } from "./buddy/change-card";
+import { FloatingComposer } from "./buddy/floating-composer";
+import { BuddyComposer } from "./buddy/buddy-composer";
+import { BuddyRecents } from "./buddy/buddy-recents";
+import { BuddyPanel, PANEL_WIDTH } from "./buddy/buddy-panel";
+import { BuddyThread } from "./buddy/buddy-thread";
+import { type TurnView, useBuddy } from "./buddy/use-buddy";
+import { BuddyMotionProvider, useBuddyMotion } from "./buddy-motion";
 import { type FlashRequest, PageCanvas, type Viewport } from "./page-canvas";
 import { type PartPointer, SectionPanel } from "./section-panel";
 
@@ -76,13 +76,13 @@ const FADE = {
   exit: { opacity: 0 },
 };
 
-/** The canvas gap between the page and Lander's panel (the frame's 6 px). */
+/** The canvas gap between the page and Buddy's panel (the frame's 6 px). */
 const GAP = 6;
 /** The section list's widths: Shopify's theme editor size by default (owner, 2026-11-04). */
 const SECTIONS_MIN = 260;
 const SECTIONS_MAX = 420;
 const SECTIONS_DEFAULT = 300;
-/** Lander's panel squeezes the page from this width; narrower, it lies over the page. */
+/** Buddy's panel squeezes the page from this width; narrower, it lies over the page. */
 const WIDE = "(min-width: 1100px)";
 const STORE = {
   sections: "lp-page-editor-sections",
@@ -133,11 +133,11 @@ function useWide(): boolean {
 /**
  * The page editor (BUILD_SPEC §11.2; B3.1a, D104; reorganised in B3.1b, D105, after Shopify's
  * Sidekick, docs/reference/sidekick-study.md). The page fills the editor: the top bar, then the page
- * (Desktop or Phone; click a line to type), with "Work with Lander" floating at its foot. Sections
- * opens the section list on the left (resizable, remembered). Opening Lander (its bar, ⌘J, Improve
- * with AI, or sending a request) sinks the bar, squeezes the page and brings Lander's panel in
- * beside it, and puts the section list away so the page keeps its room; closing Lander reverses
- * it, and brings the list back if it was open. Sections pressed while Lander is open shows both.
+ * (Desktop or Phone; click a line to type), with "Work with Buddy" floating at its foot. Sections
+ * opens the section list on the left (resizable, remembered). Opening Buddy (its bar, ⌘J, Improve
+ * with AI, or sending a request) sinks the bar, squeezes the page and brings Buddy's panel in
+ * beside it, and puts the section list away so the page keeps its room; closing Buddy reverses
+ * it, and brings the list back if it was open. Sections pressed while Buddy is open shows both.
  * Clicking an image on the page opens the image studio in the same drawer (B3.2a, D109); its back
  * arrow returns to the section list. In development a DialKit panel tunes all of the motion.
  */
@@ -146,32 +146,28 @@ export function PageEditor({
 }: {
   build: { id: string; key: string; title: string; updatedAt: string };
 }) {
-  const [landerOpen, setLanderOpen] = useState(false);
+  const [buddyOpen, setBuddyOpen] = useState(false);
   const replay = useCallback(() => {
-    setLanderOpen(false);
-    window.setTimeout(() => setLanderOpen(true), 900);
+    setBuddyOpen(false);
+    window.setTimeout(() => setBuddyOpen(true), 900);
   }, []);
   return (
-    <LanderMotionProvider onReplay={replay}>
-      <Editor
-        build={build}
-        landerOpen={landerOpen}
-        setLanderOpen={setLanderOpen}
-      />
-    </LanderMotionProvider>
+    <BuddyMotionProvider onReplay={replay}>
+      <Editor build={build} buddyOpen={buddyOpen} setBuddyOpen={setBuddyOpen} />
+    </BuddyMotionProvider>
   );
 }
 
 function Editor({
   build,
-  landerOpen,
-  setLanderOpen,
+  buddyOpen,
+  setBuddyOpen,
 }: {
   build: { id: string; key: string; title: string; updatedAt: string };
-  landerOpen: boolean;
-  setLanderOpen: (open: boolean | ((open: boolean) => boolean)) => void;
+  buddyOpen: boolean;
+  setBuddyOpen: (open: boolean | ((open: boolean) => boolean)) => void;
 }) {
-  const motionConfig = useLanderMotion();
+  const motionConfig = useBuddyMotion();
   const { desk, undo, redo, editSections, pending, restoreTo, reload } =
     useDesk();
   // "Work with Buddy" contrasts with the page behind it (owner, 2026-11-06): white over a dark
@@ -179,7 +175,7 @@ function Editor({
   const barSpot = useRef<HTMLDivElement>(null);
   const [pageDark, setPageDark] = useState<boolean | null>(null);
 
-  // The selected section: drives the canvas's outline and what Lander's requests are about.
+  // The selected section: drives the canvas's outline and what Buddy's requests are about.
   const layout = desk.layout;
   const [chosen, setChosen] = useState<string | null>(layout[0]?.key ?? null);
   const [after, setAfter] = useState<{ before: string[] } | null>(null);
@@ -190,7 +186,7 @@ function Editor({
   }
   const selected = chosen && keys.includes(chosen) ? chosen : (keys[0] ?? null);
   const section = layout.find((s) => s.key === selected) ?? null;
-  // Lander's requests are about the whole page until you pick a section (on the page or the list).
+  // Buddy's requests are about the whole page until you pick a section (on the page or the list).
   const [wholePage, setWholePage] = useState(true);
   // The section tree (B4.4, D123): each section's parts for the page shown, the part picked (in
   // the tree or on the page), whether its panel is open, the sections opened in the tree, and
@@ -218,7 +214,7 @@ function Editor({
   const [expanded, setExpanded] = useState<string[]>([]);
   const [pointer, setPointer] = useState<PartPointer>(null);
   const [treeHover, setTreeHover] = useState<PartPointer>(null);
-  const target: LanderTarget =
+  const target: BuddyTarget =
     section && !wholePage
       ? {
           key: section.key,
@@ -250,7 +246,7 @@ function Editor({
   const settle = useCallback(async () => {
     await settleRef.current?.();
   }, []);
-  const lander = useLander(build.id, settle);
+  const buddy = useBuddy(build.id, settle);
 
   // The section list: closed by default, its state and width remembered per browser.
   const savedOpen = useStored(STORE.sections, (raw) =>
@@ -258,15 +254,15 @@ function Editor({
   );
   const [openChoice, setOpenChoice] = useState<boolean | null>(null);
   const sectionsWanted = openChoice ?? savedOpen ?? false;
-  // Lander puts the list away while it's open (the page keeps its room) unless Sections was pressed
-  // with Lander open; each time Lander opens, that starts over.
+  // Buddy puts the list away while it's open (the page keeps its room) unless Sections was pressed
+  // with Buddy open; each time Buddy opens, that starts over.
   const [beside, setBeside] = useState(false);
-  const [landerWasOpen, setLanderWasOpen] = useState(landerOpen);
-  if (landerWasOpen !== landerOpen) {
-    setLanderWasOpen(landerOpen);
-    if (landerOpen) setBeside(false);
+  const [buddyWasOpen, setBuddyWasOpen] = useState(buddyOpen);
+  if (buddyWasOpen !== buddyOpen) {
+    setBuddyWasOpen(buddyOpen);
+    if (buddyOpen) setBeside(false);
   }
-  const sectionsOpen = sectionsWanted && (!landerOpen || beside);
+  const sectionsOpen = sectionsWanted && (!buddyOpen || beside);
   // The image open in the image studio, which takes the drawer while it's open (B3.2a).
   const [image, setImage] = useState<number | null>(null);
   const drawerOpen = sectionsOpen || image !== null;
@@ -279,7 +275,7 @@ function Editor({
       return;
     }
     setOpenChoice(true);
-    if (landerOpen) setBeside(true);
+    if (buddyOpen) setBeside(true);
     remember(STORE.sections, "open");
   };
   const savedSectionsWidth = useStored(
@@ -289,7 +285,7 @@ function Editor({
   const [sectionsChoice, setSectionsWidth] = useState<number | null>(null);
   const sectionsWidth =
     sectionsChoice ?? savedSectionsWidth ?? SECTIONS_DEFAULT;
-  const landerWidth = PANEL_WIDTH;
+  const buddyWidth = PANEL_WIDTH;
   const wide = useWide();
   const page = useRef<HTMLElement>(null);
   const sectionsMax = useCallback(
@@ -322,7 +318,7 @@ function Editor({
     setPanelOpen(true);
     if (!sectionsOpen) {
       setOpenChoice(true);
-      if (landerOpen) setBeside(true);
+      if (buddyOpen) setBeside(true);
     }
   };
   const closePanel = () => {
@@ -366,14 +362,14 @@ function Editor({
     setChosen(key);
     setWholePage(false);
     setPart(picked);
-    openLander();
+    openBuddy();
   };
-  // Back from an image shows the section list, open beside Lander if Lander is open.
+  // Back from an image shows the section list, open beside Buddy if Buddy is open.
   const backToSections = () => {
     setImage(null);
     if (sectionsOpen) return;
     setOpenChoice(true);
-    if (landerOpen) setBeside(true);
+    if (buddyOpen) setBeside(true);
   };
   const edit = async (action: SectionAction) => {
     const before = keys;
@@ -385,17 +381,17 @@ function Editor({
     else if (action.type === "duplicate") setAfter({ before });
   };
 
-  const openLander = useCallback(() => {
-    setLanderOpen(true);
+  const openBuddy = useCallback(() => {
+    setBuddyOpen(true);
     setFocusSignal((n) => n + 1);
-  }, [setLanderOpen]);
+  }, [setBuddyOpen]);
   const send = (
     text: string,
-    to: LanderTarget = target,
+    to: BuddyTarget = target,
     images: string[] = [],
   ) => {
-    setLanderOpen(true);
-    void lander.send(text, to, images);
+    setBuddyOpen(true);
+    void buddy.send(text, to, images);
   };
 
   // Show on page: a card's lines flash on the page as it is; a request that finished in this visit
@@ -409,7 +405,7 @@ function Editor({
       version: 0,
     }));
   };
-  const lastDone = [...lander.views]
+  const lastDone = [...buddy.views]
     .reverse()
     .find(
       (v) =>
@@ -430,7 +426,7 @@ function Editor({
   const undoFor = (view: TurnView): UndoState => {
     const finished = view.state === "done" || view.state === "stopped";
     if (!finished || view.versionAfter === null || !view.reason) return "none";
-    const newest = [...lander.views]
+    const newest = [...buddy.views]
       .reverse()
       .find(
         (v) =>
@@ -462,14 +458,14 @@ function Editor({
     if (!latest.current.canRedo) return;
     void settle().then(() => latest.current.redo());
   }, [settle]);
-  // ⌘Z / ⇧⌘Z undo and redo (not while typing in a field); ⌘J opens or closes Lander.
+  // ⌘Z / ⇧⌘Z undo and redo (not while typing in a field); ⌘J opens or closes Buddy.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (!(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
       if (key === "j") {
         event.preventDefault();
-        setLanderOpen((open) => !open);
+        setBuddyOpen((open) => !open);
         return;
       }
       const target = event.target as HTMLElement | null;
@@ -481,7 +477,7 @@ function Editor({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onRedo, onUndo, setLanderOpen]);
+  }, [onRedo, onUndo, setBuddyOpen]);
 
   // An AI picture being made (B3.2b, D110): one at a time in the editor, followed by its job;
   // the page stays editable, and when it's done the page catches up with a toast and Undo.
@@ -499,7 +495,7 @@ function Editor({
       const mock = Boolean((job.result as { mock?: unknown } | null)?.mock);
       toast.success(
         mock
-          ? "A placeholder picture is on the page (mock mode)"
+          ? "A placeholder picture is on the page"
           : "The new picture is on the page",
         { action: { label: "Undo", onClick: () => onUndo() } },
       );
@@ -529,7 +525,7 @@ function Editor({
     if (job.status === "succeeded" && fixed > 0) {
       toast.success(
         `Matched the product in ${fixed} picture${fixed === 1 ? "" : "s"}` +
-          (result.mock ? " (placeholders, mock mode)" : ""),
+          (result.mock ? " (placeholders for now)" : ""),
         { action: { label: "Undo", onClick: () => onUndo() } },
       );
       void reload().then(() => setStartedMatch(null));
@@ -604,7 +600,7 @@ function Editor({
     );
   }, []);
 
-  const first = lander.views[0]?.turn;
+  const first = buddy.views[0]?.turn;
   const title = first
     ? first.request ||
       `Fresh words for ${first.target ? first.target.label : "the page"}`
@@ -779,7 +775,7 @@ function Editor({
               onRedo={onRedo}
               settleRef={settleRef}
               viewport={viewport}
-              busyLines={lander.busyLines}
+              busyLines={buddy.busyLines}
               flash={flash}
               image={image}
               onImage={(number) => {
@@ -804,7 +800,7 @@ function Editor({
               {/* Opening the editor, the bar rises into place from the page's foot (owner,
                   2026-11-05); afterwards it rises as Buddy's panel closes. */}
               <AnimatePresence>
-                {landerOpen ? null : (
+                {buddyOpen ? null : (
                   <motion.div
                     key="bar"
                     className="flex w-full justify-center"
@@ -837,9 +833,9 @@ function Editor({
                             ? "light"
                             : "dark"
                       }
-                      working={lander.working}
+                      working={buddy.working}
                       onSend={(text) => send(text)}
-                      onOpen={openLander}
+                      onOpen={openBuddy}
                     />
                   </motion.div>
                 )}
@@ -849,13 +845,13 @@ function Editor({
         </div>
       </main>
       <AnimatePresence initial={false}>
-        {landerOpen ? (
+        {buddyOpen ? (
           <motion.div
-            key="lander"
+            key="buddy"
             className="relative shrink-0"
             initial={{ width: 0 }}
             animate={{
-              width: wide ? landerWidth + GAP : 0,
+              width: wide ? buddyWidth + GAP : 0,
               transition: motionConfig.pageSqueeze,
             }}
             exit={{ width: 0, transition: motionConfig.pageWiden }}
@@ -868,7 +864,7 @@ function Editor({
                   : "absolute inset-y-0 right-0 z-30 rounded-panel shadow-float"
               }
               // The panel's width follows the Mover (data, not styling).
-              style={{ width: landerWidth, transformOrigin: "right center" }}
+              style={{ width: buddyWidth, transformOrigin: "right center" }}
               initial={{
                 opacity: 0,
                 scale: motionConfig.panelScaleFrom,
@@ -887,25 +883,25 @@ function Editor({
                 transition: motionConfig.panelExit,
               }}
             >
-              <LanderPanel
+              <BuddyPanel
                 title={title}
-                working={lander.working}
+                working={buddy.working}
                 recents={
-                  <LanderRecents
-                    current={lander.threadId}
-                    disabled={lander.working}
-                    onList={lander.listThreads}
-                    onOpen={(id) => void lander.openThread(id)}
+                  <BuddyRecents
+                    current={buddy.threadId}
+                    disabled={buddy.working}
+                    onList={buddy.listThreads}
+                    onOpen={(id) => void buddy.openThread(id)}
                   />
                 }
-                onNewChat={lander.reset}
-                onClose={() => setLanderOpen(false)}
+                onNewChat={buddy.reset}
+                onClose={() => setBuddyOpen(false)}
               >
-                <LanderThread
-                  views={lander.views}
+                <BuddyThread
+                  views={buddy.views}
                   suggestions={picks}
                   undoFor={undoFor}
-                  onSuggestion={(s: LanderSuggestion) => {
+                  onSuggestion={(s: BuddySuggestion) => {
                     if (s.target) select(s.target.key);
                     else setWholePage(true);
                     send(s.text, s.target);
@@ -919,27 +915,25 @@ function Editor({
                   onKeepGoing={(view) =>
                     send("Keep going where you stopped.", view.turn.target)
                   }
-                  onRate={(jobId, feedback) =>
-                    void lander.rate(jobId, feedback)
-                  }
+                  onRate={(jobId, feedback) => void buddy.rate(jobId, feedback)}
                   onImage={setImage}
                   onRestore={(messageId) =>
                     void settle().then(() => restoreTo(messageId))
                   }
                   composer={
-                    <LanderComposer
+                    <BuddyComposer
                       target={target}
-                      working={lander.working}
-                      hasThread={lander.views.length > 0}
-                      stopping={lander.stopping}
-                      onStop={() => void lander.stop()}
+                      working={buddy.working}
+                      hasThread={buddy.views.length > 0}
+                      stopping={buddy.stopping}
+                      onStop={() => void buddy.stop()}
                       focusSignal={focusSignal}
                       onClearTarget={() => setWholePage(true)}
                       onSend={(text, images) => send(text, target, images)}
                     />
                   }
                 />
-              </LanderPanel>
+              </BuddyPanel>
             </motion.aside>
           </motion.div>
         ) : null}

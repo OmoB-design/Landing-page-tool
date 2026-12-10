@@ -108,7 +108,7 @@ export function RulesPanel({
       <RuleField
         id={ids.keep}
         label="Keep these images as they are"
-        hint="One per line: an image address (or part of one) or a CSS selector. Stars, ticks, badges, icons."
+        hint="One per line: an image’s address, or part of it. Stars, ticks, badges, icons."
         value={keep}
         onChange={setKeep}
         mono

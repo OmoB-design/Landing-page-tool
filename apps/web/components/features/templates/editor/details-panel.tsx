@@ -163,8 +163,8 @@ export function DetailsPanel({
           <h2 className="text-type-body-small font-medium">Analysis</h2>
           <p className="text-type-caption-1 text-sub-text">
             Reads the page again for its sections, colours, brand words and
-            rules (one Claude call, a few cents). The sections and rules are
-            replaced, and it needs confirming again.
+            rules. The sections and rules are replaced, and it needs confirming
+            again.
           </p>
           <Button
             variant="outline"

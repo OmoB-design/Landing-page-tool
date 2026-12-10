@@ -1,4 +1,4 @@
-"""`agent_turn` (BUILD_SPEC §11.3, B3.1c, D106): one request to Lander, the page editor's agent.
+"""`agent_turn` (BUILD_SPEC §11.3, B3.1c, D106): one request to Buddy, the page editor's agent.
 
 Claude (LP_MODEL_AGENT) works on a copy of the page in a tool-use loop within the request's budget:
 rounds, money and time, whichever runs out first (B3.1f, D114; app/agent.py has the tools, the
@@ -7,7 +7,7 @@ does is a progress event the thread shows live: its plan, then a step per tool c
 before and after, so the change cards fill in as it goes), then its closing line. The result is
 saved as one desk change, one undo step, and only if the page hasn't changed since the request;
 nothing is saved if the request fails part-way. Stop (the user's) is checked between steps: what
-Lander did by then is saved. The reply is kept in the conversation either way.
+Buddy did by then is saved. The reply is kept in the conversation either way.
 """
 
 import time
@@ -186,7 +186,7 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
     looks = 0
 
     def look(page: str, selector: str, width: int) -> tuple[bytes, str | None]:
-        """Lander looks (B3.1d): the page rendered in the guarded browser, one section pictured
+        """Buddy looks (B3.1d): the page rendered in the guarded browser, one section pictured
         and kept beside the page so the thread can show it."""
         nonlocal looks
         try:
@@ -204,7 +204,7 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
     def make_picture(
         mode: str, number: int, prompt: str, refs: list[str], html: str
     ) -> tuple[str, UUID | None, bool]:
-        """A picture for Lander (B3.2b): fal, or a free placeholder in mock mode; stored as one of
+        """A picture for Buddy (B3.2b): fal, or a free placeholder in mock mode; stored as one of
         the workspace's assets."""
         shown = next(i for i in image_edits.page_images(html) if i.number == number)
         width, height = image_ai.size_for(html, number)
@@ -288,7 +288,7 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
             out_of_budget = True
             break
         ctx.check_stopping()
-        # What Lander is doing, for the thread's status line and running step (owner, 2026-11-05).
+        # What Buddy is doing, for the thread's status line and running step (owner, 2026-11-05).
         _event(ctx, "Thinking…", "doing", phase="Thinking", text="Thinking…")
         try:
             with node_context("agent"):
@@ -304,7 +304,7 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
                 )
         except anthropic.LLMRefusalError as exc:
             raise UserFacingError(
-                "Claude declined that request, so nothing changed.", code="refused"
+                "Buddy declined that request, so nothing changed.", code="refused"
             ) from exc
         budget.spend(result.cost_usd)
         round_index += 1
@@ -406,7 +406,7 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
         "thread_id": str(payload.thread_id),
         "state": "stopped" if stopped else "done",
         "plan": reply["plan"],
-        # Links for the pictures Lander looked at, for the thread while the page is open (the
+        # Links for the pictures Buddy looked at, for the thread while the page is open (the
         # saved conversation signs them again when it's loaded).
         "steps": [
             {**step, "image_url": agent.link(step["image"])} if step.get("image") else step

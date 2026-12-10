@@ -154,7 +154,7 @@ def test_success_records_events_result_and_a_notification(
     assert row["status"] == "succeeded"
     assert row["result"] == {"ok": True}
     assert row["locked_by"] is None and row["finished_at"] is not None
-    assert event_messages(job_id) == ["Started (attempt 1 of 2)", "Half way", "Finished"]
+    assert event_messages(job_id) == ["Started", "Half way", "Finished"]
     [note] = notifications_for(user.id)
     assert note["kind"] == "job_succeeded" and note["title"] == "Test Ok finished"
 

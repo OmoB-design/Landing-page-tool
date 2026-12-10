@@ -105,7 +105,7 @@ export function inRedraft(
   // Changing the offer (B7.3a) touches only the lines about the deal, found as it runs.
   if (redraft.scope === "offer") return false;
   if (redraft.scope === "paragraph") return paragraph.number === redraft.block;
-  // Lander (B3.1c) may change any line of what it was asked about, edited by hand or not.
+  // Buddy (B3.1c) may change any line of what it was asked about, edited by hand or not.
   if (redraft.scope === "agent")
     return redraft.section === null || paragraph.section === redraft.section;
   if (paragraph.edited) return false;

@@ -111,9 +111,9 @@ const ALL_REMINDERS = [
     detail: "The copywriter stopped after 2 of 5 parts: the request timed out.",
   },
   {
-    title: "Copy written in mock mode.",
+    title: "Copy not rewritten by AI.",
     detail:
-      "Lines are marked [mock] instead of being rewritten, at no cost. Real copy needs mock mode off.",
+      "AI isn’t switched on, so lines are marked [mock] instead of being rewritten.",
   },
   {
     title: "Written as an expert.",
@@ -868,7 +868,7 @@ export default function BuildStatesPage() {
           ]}
           design={["The frame’s look in Figma, when the owner draws it"]}
         >
-          <div className="flex max-h-160 w-lander-panel scrollbar-stable flex-col gap-3 overflow-y-auto rounded-panel bg-surface-primary p-3 edge">
+          <div className="flex max-h-160 w-buddy-panel scrollbar-stable flex-col gap-3 overflow-y-auto rounded-panel bg-surface-primary p-3 edge">
             {BATCH_FRAMES.map((frame) => (
               <BatchFrameCard
                 key={frame.page.key}

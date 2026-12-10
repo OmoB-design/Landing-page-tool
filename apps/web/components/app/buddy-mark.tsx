@@ -6,8 +6,8 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * Buddy, the editor's AI collaborator (owner, 2026-11-06; once called Lander), from the owner's
- * portfolio (omob.work): a round body with two tall eyes tilted up and to the right, black on
+ * Buddy, Lander's AI collaborator (owner, 2026-11-06; the assistant was once called Lander, and
+ * Lander is now the product, D162), from the owner's portfolio (omob.work): a round body with two tall eyes tilted up and to the right, black on
  * white or white on black. Everything he does there, he does here, and more lifelike: his eyes
  * follow the pointer (over the page too, relayed from its frame) the way eyes do, jumping to it
  * after a human reaction time (saccades) and riding a stiff spring, following small moves smoothly,
@@ -91,7 +91,7 @@ function lid(t: number, double: boolean): number | null {
   return null;
 }
 
-export function LanderMark({
+export function BuddyMark({
   size = "sm",
   working = false,
   excited = false,
@@ -577,7 +577,7 @@ export function LanderMark({
         1000 * (BLINK_MIN + Math.random() * (BLINK_MAX - BLINK_MIN)),
       );
     };
-    // A glance somewhere when the pointer has been still for 2.5 s; often, while Lander works.
+    // A glance somewhere when the pointer has been still for 2.5 s; often, while Buddy works.
     const glance = () => {
       const busy = live.current.working;
       glanceTimer = window.setTimeout(
@@ -635,7 +635,7 @@ export function LanderMark({
         size === "lg" && "size-11",
         className,
       )}
-      // While Lander works he breathes (the old mark's slow scale), still with reduced motion.
+      // While Buddy works he breathes (the old mark's slow scale), still with reduced motion.
       animate={working && !reduced ? { scale: [1, 1.06, 1] } : { scale: 1 }}
       transition={
         working && !reduced

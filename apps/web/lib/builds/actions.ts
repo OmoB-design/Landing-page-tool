@@ -37,7 +37,7 @@ export async function createPage(
       error:
         cause instanceof WorkerError
           ? cause.message
-          : "Couldn't start the build.",
+          : "Couldn't start the page.",
     };
   }
 }

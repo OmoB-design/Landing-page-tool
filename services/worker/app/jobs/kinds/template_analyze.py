@@ -157,12 +157,12 @@ def run(ctx: JobContext) -> dict[str, Any]:
             ) from exc
         except anthropic.LLMRefusalError as exc:
             raise UserFacingError(
-                "Claude declined to analyse this page, so nothing was saved.",
+                "Buddy declined to analyse this page, so nothing was saved.",
                 code="analysis_refused",
             ) from exc
     ctx.progress(
-        "Claude found the colours, brand words and sections"
-        + (" (mock mode)" if result.mock else ""),
+        "Buddy found the colours, brand words and sections"
+        + (" (without AI)" if result.mock else ""),
         data={
             "step": 2,
             "total": TOTAL,

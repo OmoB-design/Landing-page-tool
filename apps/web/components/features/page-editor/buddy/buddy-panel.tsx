@@ -6,19 +6,19 @@ import type { ReactNode } from "react";
 import { CloseIcon, NewChatIcon } from "@/components/ui/icons";
 
 import { IconButton } from "./composer-parts";
-import { LanderMark } from "./lander-mark";
+import { BuddyMark } from "@/components/app/buddy-mark";
 
-/** Lander's panel width: Sidekick's 356 px, fixed (the owner took its resize handle away, 2026-11-04). */
+/** Buddy's panel width: Sidekick's 356 px, fixed (the owner took its resize handle away, 2026-11-04). */
 export const PANEL_WIDTH = 356;
 
 /**
- * Lander's panel (B3.1b, D105; Sidekick's, docs/reference/sidekick-study.md): a second white panel
- * beside the page. The header holds Lander's mark and name, or the conversation's first request once
+ * Buddy's panel (B3.1b, D105; Sidekick's, docs/reference/sidekick-study.md): a second white panel
+ * beside the page. The header holds Buddy's mark and name, or the conversation's first request once
  * there is one, then Recents (the page's conversations, B3.1e), New chat (once there's a thread
  * and nothing running) and Close (⌘J). Below, the
  * thread, and the composer at the foot. 356 px wide, fixed.
  */
-export function LanderPanel({
+export function BuddyPanel({
   title,
   working,
   recents,
@@ -65,7 +65,7 @@ export function LanderPanel({
                   transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   className="flex items-center gap-2 text-type-body-small font-medium text-heading-01"
                 >
-                  <LanderMark working={working} />
+                  <BuddyMark working={working} />
                   Buddy
                 </motion.p>
               )}

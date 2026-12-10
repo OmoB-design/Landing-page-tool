@@ -5,7 +5,7 @@ import { Toaster } from "@/components/app/toaster";
 
 /** The page editor (B3.1b, D105): signed in, without the workspace shell, on the grey canvas 6 px
  * in from every edge. Unlike `(editor)`, it draws no panel of its own: the editor lays out the page
- * panel and Lander's panel side by side, so Lander can squeeze the page. */
+ * panel and Buddy's panel side by side, so Buddy can squeeze the page. */
 export default function StudioLayout({ children }: { children: ReactNode }) {
   return (
     <QueryProvider>

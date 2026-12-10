@@ -40,9 +40,9 @@
 | `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` | section reorder. B1.1b: 6.3.1, 10.0.0, 3.2.2, wrapped in `components/app/sortable-list.tsx` (feature code doesn't import them) |
 | `sonner` | toasts |
 | `dialkit`, `motion` | DialKit 2.0.2 (MIT): live tuning panels in development (`useDialKit`, `<DialRoot>`; framework roots hide themselves in production builds). First used for the build illustration (D82 follow-up 6); `motion` 12.23.24 is its peer and the app's animation library (import from `motion/react`) |
-| `torph` | torph 0.1.3 (Lochie Axon, MIT, no dependencies): text that morphs when it changes, letters gliding and numbers rolling by place value (owner, 2026-11-04). Feature code uses `MorphText` from `components/ui/text-morph.tsx` (LP timing). First uses: Lander's status line, the page editor's save status and zoom, Undo ↔ Redo under a Lander reply. Skill: `~/.claude/skills/torph` |
+| `torph` | torph 0.1.3 (Lochie Axon, MIT, no dependencies): text that morphs when it changes, letters gliding and numbers rolling by place value (owner, 2026-11-04). Feature code uses `MorphText` from `components/ui/text-morph.tsx` (LP timing). First uses: Buddy's status line, the page editor's save status and zoom, Undo ↔ Redo under a Lander reply. Skill: `~/.claude/skills/torph` |
 | `liveline` | liveline 0.0.7 (Benji Taylor, MIT; React peer only): the canvas line chart Clearlook runs on (owner, 2026-12-08, D157). Feature code uses `LiveChart` from `components/ui/live-chart.tsx` (Lander's colours, the tooltip card, off-screen unmounting). First use: a split test's By day chart |
-| (vendored) dotmatrix | The `@dotmatrix` shadcn registry's `dotm-3x3-11` loader (owner, 2026-11-04), in `components/ui/dotmatrix/` (no npm package; see its LP-CHANGES.md): Lander's "Working on it" loader, through `components/app/working-dots.tsx` |
+| (vendored) dotmatrix | The `@dotmatrix` shadcn registry's `dotm-3x3-11` loader (owner, 2026-11-04), in `components/ui/dotmatrix/` (no npm package; see its LP-CHANGES.md): Buddy's "Working on it" loader, through `components/app/working-dots.tsx` |
 | `@lucasmarkes/hairline` | isometric line figures that answer the pointer (MIT, no dependencies). D82 follow-up (owner, 2026-10-17): 0.5.1, its `Terminal` is the alternative figure in the build illustration's DialKit panel; the default figure, Assemble, is drawn with the skill and served from `apps/web/public/hairline/` with the skill's engine (`kernel.js`, unchanged). Skills `hairline-create` / `hairline-adopt` in `.claude/skills/` (`npx skills add lucasmarkes/hairline`) draw new figures on its engine |
 | AffectUI components (shadcn registry, MIT) | B0.4c: vendored into `components/ui/` with the shadcn CLI; no npm packages (D48, `THIRD_PARTY_NOTICES.md`) |
 | `cmdk` (via shadcn Command) | command palette |
@@ -120,9 +120,9 @@ Never expose the secret (service-role) key to the web app.
 | `LP_MODEL_VISION` | `claude-sonnet-5-5` | image plan, product fidelity, mobile AI |
 | `LP_MODEL_ANALYSIS` | `claude-sonnet-5-5` | blueprint, autofetch, enrichment, briefing, angles |
 | `LP_MODEL_AGENT` | `claude-sonnet-5-5` | edit agent |
-| `LP_AGENT_MAX_ROUNDS` | `30` | one Lander request's rounds at most (B3.1f, D114) |
-| `LP_AGENT_MAX_USD` | `1.0` | one Lander request's spend at most, in dollars (D114) |
-| `LP_AGENT_MAX_SECONDS` | `300` | one Lander request's time at most (D114) |
+| `LP_AGENT_MAX_ROUNDS` | `30` | one Buddy request's rounds at most (B3.1f, D114) |
+| `LP_AGENT_MAX_USD` | `1.0` | one Buddy request's spend at most, in dollars (D114) |
+| `LP_AGENT_MAX_SECONDS` | `300` | one Buddy request's time at most (D114) |
 | `LP_MODEL_FAST` | `claude-haiku-5-5` | persona and small helper calls (D42) |
 | `LP_FAL_T2I_MODEL` | `fal-ai/nano-banana-pro` | text-to-image |
 | `LP_FAL_EDIT_MODEL` | `fal-ai/nano-banana-pro/edit` | edits and compositing |

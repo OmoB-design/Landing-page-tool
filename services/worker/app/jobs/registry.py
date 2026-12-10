@@ -60,7 +60,7 @@ KINDS: dict[str, JobKind] = {
         ),
         JobKind(
             name="brand_autofetch",
-            title="Brand fetch",
+            title="Brand details",
             handler=brand_autofetch.run,
             payload_model=brand_autofetch.BrandAutofetchPayload,
             user_startable=True,
@@ -74,7 +74,7 @@ KINDS: dict[str, JobKind] = {
         ),
         JobKind(
             name="product_pull",
-            title="Product pull",
+            title="Product details",
             handler=product_pull.run,
             payload_model=product_pull.ProductPullPayload,
             user_startable=True,
@@ -90,7 +90,7 @@ KINDS: dict[str, JobKind] = {
         ),
         JobKind(
             name="export",
-            title="HTML export",
+            title="Page download",
             handler=export.run,
             payload_model=export.ExportPayload,
             user_startable=True,
@@ -124,7 +124,7 @@ KINDS: dict[str, JobKind] = {
             max_attempts=1,
             dedupe=offer_apply.dedupe_key,
         ),
-        # Started by POST /builds/{id}/agent (B3.1c, D106): a request to Lander; shares the
+        # Started by POST /builds/{id}/agent (B3.1c, D106): a request to Buddy; shares the
         # redraft's one-at-a-time key, so a page never has both running.
         JobKind(
             name="agent_turn",

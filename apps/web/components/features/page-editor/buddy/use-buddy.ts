@@ -6,13 +6,13 @@ import { z } from "zod";
 import { toast } from "@/components/app/toaster";
 import { apiFetch } from "@/lib/api/client";
 import {
-  type LanderTarget,
-  type LanderTurn,
+  type BuddyTarget,
+  type BuddyTurn,
   type TurnState,
   editableLines,
   replyFromEvents,
   turnsFromThread,
-} from "@/lib/pages/lander";
+} from "@/lib/pages/buddy";
 import {
   type AgentChange,
   type AgentDoing,
@@ -31,7 +31,7 @@ import { type SettledRedraft, useDesk } from "../../builds/desk-context";
 
 /** What the thread shows for a turn, worked out from the desk and its job on every render. */
 export type TurnView = {
-  turn: LanderTurn;
+  turn: BuddyTurn;
   state: TurnState;
   /** Its job is still waiting for a worker to claim it. */
   queued: boolean;
@@ -40,7 +40,7 @@ export type TurnView = {
   changes: AgentChange[];
   closing: string | null;
   error: string | null;
-  /** The desk change it saved ("Lander: rewrote 3 lines in Hero") and the page version after. */
+  /** The desk change it saved ("Buddy: rewrote 3 lines in Hero") and the page version after. */
   reason: string | null;
   versionAfter: number | null;
   /** Seconds it took, once it finished. */
@@ -60,7 +60,7 @@ function tookOf(job: JobDetail): number | null {
 }
 
 function viewOf(
-  turn: LanderTurn,
+  turn: BuddyTurn,
   settled: SettledRedraft | undefined,
   live: JobDetail | null,
 ): TurnView {
@@ -140,15 +140,15 @@ function viewOf(
 }
 
 /**
- * Lander's conversation for this page (B3.1c, D106): the newest conversation loads when the editor
+ * Buddy's conversation for this page (B3.1c, D106): the newest conversation loads when the editor
  * opens; a request goes to the agent (the page's job, one at a time), its job's events become the
  * plan, steps and change cards as they happen, and its result the reply. New chat starts a new
  * conversation; Stop asks the running request to stop.
  */
-export function useLander(buildId: string, settle: () => Promise<void>) {
+export function useBuddy(buildId: string, settle: () => Promise<void>) {
   const { desk, startAgent, stopAgent, settledRedrafts, redrafting } =
     useDesk();
-  const [turns, setTurns] = useState<LanderTurn[]>([]);
+  const [turns, setTurns] = useState<BuddyTurn[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [stopping, setStopping] = useState<string | null>(null);
@@ -230,14 +230,14 @@ export function useLander(buildId: string, settle: () => Promise<void>) {
   const working = Boolean(active) || desk.redraft !== null;
 
   const send = useCallback(
-    async (request: string, target: LanderTarget, images: string[] = []) => {
+    async (request: string, target: BuddyTarget, images: string[] = []) => {
       if (working) {
         toast("Buddy is still on the last request.");
         return;
       }
       await settle();
       const id = crypto.randomUUID();
-      const turn: LanderTurn = {
+      const turn: BuddyTurn = {
         id,
         request: request.trim(),
         target,

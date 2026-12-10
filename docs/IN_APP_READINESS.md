@@ -470,7 +470,7 @@ Each is one plan → go → build → report cycle; several pair with a LAUNCH_P
 | Build                                                                                                                   | Gate | Size | Pairs with |
 | ----------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ---------- |
 | B15.0 Safety now: hourly caps on every paid job kind, and a switch to close open sign-up (built 2026-12-09, D161)          | now  | S    | —          |
-| B15.1 Copy and naming sweep (§3.9, §2.4), tab titles, hide Search                                                         | G1   | M    | O1 name    |
+| B15.1 Copy and naming sweep (§3.9, §2.4), tab titles, hide Search (built 2026-12-10, D162)                                 | G1   | M    | —          |
 | B15.2 Costs out of sight, usage in pages (§3.10)                                                                          | G1   | M    | B11.2      |
 | B15.3 Account essentials: forgot password, terms acceptance, signed-out dialog, `next`, local sign-out, email links, resend (§3.1 G1) | G1 | M | B11.1 |
 | B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1)    | G1   | M    | —          |

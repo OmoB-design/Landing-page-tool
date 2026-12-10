@@ -164,7 +164,7 @@ export function NewBrandFlow() {
         <BrandLogoSlot logoUrl={foundLogo(job)} searching={busy} />
         <div className="flex flex-col gap-4">
           <Field data-invalid={urlError ? true : undefined}>
-            <FieldLabel htmlFor="brand-url">Enter Website</FieldLabel>
+            <FieldLabel htmlFor="brand-url">Website</FieldLabel>
             <Input
               id="brand-url"
               type="url"
@@ -229,7 +229,7 @@ function ReviewNotes({
     ...(draft?.warnings ?? []),
     ...(draft?.ai === "mock"
       ? [
-          "The voice and audience fields are placeholders: AI calls are in mock mode. Edit them, or fetch again once real AI is switched on.",
+          "The voice and audience fields are placeholders because AI isn’t switched on. Edit them, or fetch again once it is.",
         ]
       : []),
   ];

@@ -70,15 +70,12 @@ export function EditorTopBar({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon-sm" asChild>
-              <Link
-                href={`/pages/${build.id}`}
-                aria-label="Back to the review desk"
-              >
+              <Link href={`/pages/${build.id}`} aria-label="Back to the page">
                 <ExitIcon aria-hidden className="text-icon-nav-active" />
               </Link>
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Back to the review desk</TooltipContent>
+          <TooltipContent>Back to the page</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>

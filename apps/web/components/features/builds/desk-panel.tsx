@@ -37,7 +37,7 @@ import type { DeskParagraph, DeskSnapshot } from "@/lib/validators/desk";
 
 import { type DeskTab, useDesk } from "./desk-context";
 import { CollapsibleSection, PanelSection } from "./panel-section";
-import { LanderMark } from "../page-editor/lander/lander-mark";
+import { BuddyMark } from "@/components/app/buddy-mark";
 import {
   RedraftIconButton,
   RedraftPopover,
@@ -187,7 +187,7 @@ export function CopyPanel() {
               className="rounded-lg"
             >
               {/* Buddy (owner, 2026-11-06): redrafting is his work too. */}
-              <LanderMark size="xs" />
+              <BuddyMark size="xs" />
             </Button>
           </RedraftPopover>
         </div>
@@ -379,7 +379,7 @@ function SectionRedraft({
 
 /** "Claude writes new words for 6 lines. 2 you edited stay as they are." */
 function redraftDetail({ lines, kept }: { lines: number; kept: number }) {
-  const written = `Claude writes new words for ${lines} ${lines === 1 ? "line" : "lines"}, in the brand’s voice.`;
+  const written = `Buddy writes new words for ${lines} ${lines === 1 ? "line" : "lines"}, in the brand’s voice.`;
   const stay =
     kept > 0
       ? ` ${kept} you edited ${kept === 1 ? "stays" : "stay"} as ${kept === 1 ? "it is" : "they are"}.`
@@ -455,7 +455,7 @@ function ParagraphEditor({ paragraph }: { paragraph: DeskParagraph }) {
         </span>
         <RedraftPopover
           title="Rewrite this line"
-          detail="Claude writes it again in the brand’s voice, keeping its bold words, links and anything filled from the brand or product. You can undo it."
+          detail="Buddy writes it again in the brand’s voice, keeping its bold words, links and anything filled from the brand or product. You can undo it."
           action="Rewrite"
           onConfirm={(note) =>
             void redraft({

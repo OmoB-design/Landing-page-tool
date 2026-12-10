@@ -37,7 +37,7 @@ describe("the step count chip (B3.5c)", () => {
 describe("the build page's steps (B3.5d)", () => {
   it("lists the steps while the page builds", () => {
     steps(false);
-    const card = within(screen.getByRole("region", { name: "Build steps" }));
+    const card = within(screen.getByRole("region", { name: "Steps" }));
     expect(card.getByRole("list")).toBeTruthy();
     expect(card.queryByRole("button", { name: "Show the steps" })).toBeNull();
     expect(card.queryByRole("img")).toBeNull();
@@ -45,7 +45,7 @@ describe("the build page's steps (B3.5d)", () => {
 
   it("becomes the frame once the page is built: the illustration, Ready to review, steps folded", () => {
     steps(true);
-    const card = within(screen.getByRole("region", { name: "Build steps" }));
+    const card = within(screen.getByRole("region", { name: "Steps" }));
     expect(card.getByRole("img")).toBeTruthy();
     expect(card.getByText("Ready to review")).toBeTruthy();
     expect(card.getByText(/^(\d+)\/\1 completed$/)).toBeTruthy();

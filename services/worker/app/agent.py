@@ -1,6 +1,6 @@
-"""Lander, the page editor's agent (B3.1c, D106): its tools, its prompt and its conversations.
+"""Buddy, the page editor's agent (B3.1c, D106): its tools, its prompt and its conversations.
 
-A request to Lander becomes an `agent_turn` job (app/jobs/kinds/agent_turn.py). Claude works on a
+A request to Buddy becomes an `agent_turn` job (app/jobs/kinds/agent_turn.py). Claude works on a
 copy of the page through the tools here, which apply the same rules as the desk's own changes
 (`desk.copy_change`, `desk.section_change`, `desk.recolor_change`), and the job saves the result
 as one change: one request, one undo step. While it runs the desk treats it as the page's
@@ -574,12 +574,12 @@ class Budget:
 
 @dataclass
 class Step:
-    """One thing Lander did, as the thread shows it: "Rewrote 3 lines in Hero"."""
+    """One thing Buddy did, as the thread shows it: "Rewrote 3 lines in Hero"."""
 
     label: str
     ok: bool
     change: dict[str, Any] | None = None
-    # A picture Lander looked at (its path in the builds bucket), shown under the step.
+    # A picture Buddy looked at (its path in the builds bucket), shown under the step.
     image: str | None = None
     # What the step touched, under its label ("width fit-content · padding 10px").
     detail: str | None = None
@@ -598,7 +598,7 @@ Looker = Callable[[str, str, int], tuple[bytes, str | None]]
 
 class PartNotShown(Exception):
     """A looker found the part hidden at that width (`display: none`, or a bar the page only
-    shows after a scroll or a click): Lander is told and carries on (ALL-1's sticky shop bar
+    shows after a scroll or a click): Buddy is told and carries on (ALL-1's sticky shop bar
     used to fail the whole request)."""
 
 
@@ -609,7 +609,7 @@ VIEWS = {"desktop": 1280, "phone": 390}
 
 @dataclass
 class Work:
-    """The page Lander is changing (a copy, saved by the job at the end) and what it changed."""
+    """The page Buddy is changing (a copy, saved by the job at the end) and what it changed."""
 
     html: str
     rules: dict[str, dict[str, Any]]
@@ -1169,7 +1169,7 @@ class Work:
         return "Flagged:\n" + "\n".join(lines), False, Step(label, True, detail=detail)
 
     def reason(self) -> str:
-        """The undo step's name: "Lander: rewrote 3 lines in Hero" (and how many more)."""
+        """The undo step's name: "Buddy: rewrote 3 lines in Hero" (and how many more)."""
         first = self.changes[0]["label"]
         more = len(self.changes) - 1
         text = first[0].lower() + first[1:]
@@ -1192,7 +1192,7 @@ class Work:
 
 
 def start(org_id: UUID, build_id: UUID, user_id: UUID | None, request: AgentRequest) -> AgentStart:
-    """Saves the request in its conversation and queues Lander's job. One job at a time per page
+    """Saves the request in its conversation and queues Buddy's job. One job at a time per page
     (shared with the redraft); the desk pauses other changes until it's done."""
     with transaction() as conn:
         build = desk._load(conn, org_id, build_id, lock=True)
@@ -1442,7 +1442,7 @@ def rate(org_id: UUID, build_id: UUID, rating: AgentRate) -> None:
 
 
 def stop(org_id: UUID, build_id: UUID) -> None:
-    """Asks Lander's running job on this page to stop: it keeps what it did and finishes."""
+    """Asks Buddy's running job on this page to stop: it keeps what it did and finishes."""
     with transaction() as conn:
         desk._load(conn, org_id, build_id)
         row = conn.execute(
@@ -1469,7 +1469,7 @@ def stop_requested(org_id: UUID, job_id: UUID) -> bool:
 
 def history(build_id: UUID, thread_id: UUID, before: UUID) -> list[dict[str, Any]]:
     """The conversation's earlier requests and replies as alternating turns for Claude (text
-    only: what was asked, what Lander did)."""
+    only: what was asked, what Buddy did)."""
     with transaction() as conn:
         rows = conn.execute(
             """
@@ -1558,7 +1558,7 @@ def link(path: str | None) -> str | None:
 
 
 def picture_paths(content: dict[str, Any]) -> list[str]:
-    """The pictures a message refers to: the user's attachments and what Lander looked at."""
+    """The pictures a message refers to: the user's attachments and what Buddy looked at."""
     paths = [str(p) for p in content.get("images") or [] if p]
     paths += [str(s["image"]) for s in content.get("steps") or [] if s.get("image")]
     return paths
@@ -1566,7 +1566,7 @@ def picture_paths(content: dict[str, Any]) -> list[str]:
 
 def with_links(content: dict[str, Any], links: dict[str, str] | None = None) -> dict[str, Any]:
     """A message's content with links for its pictures: the user's attachments
-    (`image_urls`) and what Lander looked at (each step's `image_url`). `links` are signed
+    (`image_urls`) and what Buddy looked at (each step's `image_url`). `links` are signed
     already (a whole conversation's in one request); without them each is signed here."""
 
     def url(path: Any) -> str | None:

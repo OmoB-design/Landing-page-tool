@@ -18,7 +18,7 @@ export function BrandsHeading({ bordered = false }: { bordered?: boolean }) {
           Brands
         </h1>
         <p className="text-type-body-small leading-5 font-medium text-sub-text">
-          Brands you create will show here
+          The brands you make pages for
         </p>
       </div>
     </div>

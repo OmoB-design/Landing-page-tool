@@ -30,7 +30,7 @@ def read_inputs(
     org: UUID, build_id: UUID, *, template_html: bool = True
 ) -> tuple[dict[str, Any], str]:
     """The build's template, brand view, product and wizard as the pipeline's state holds them,
-    and the template's HTML (also used by the review desk's redraft). Lander (B3.1c) needs only
+    and the template's HTML (also used by the review desk's redraft). Buddy (B3.1c) needs only
     the brief, so `template_html=False` skips the download and returns ""."""
     with transaction() as conn:
         build = conn.execute(
@@ -38,7 +38,7 @@ def read_inputs(
             {"id": build_id, "org": org},
         ).fetchone()
         if build is None:
-            raise UserFacingError("That build no longer exists.", code="build_missing")
+            raise UserFacingError("That page no longer exists.", code="build_missing")
         template = conn.execute(
             """
             select * from templates
@@ -56,7 +56,7 @@ def read_inputs(
         ).fetchone()
         if template is None or brand is None or product is None:
             raise UserFacingError(
-                "The template, brand or product for this build is gone.", code="inputs_missing"
+                "The template, brand or product for this page is gone.", code="inputs_missing"
             )
         sections = conn.execute(
             """

@@ -4,7 +4,7 @@ import { WorkerError, stopAgent } from "@/lib/api/worker";
 import { getApiSession, unauthorized } from "@/lib/auth/api-session";
 
 /**
- * POST /api/builds/[buildId]/agent/stop: Stop on Lander's running request (B3.1c, D106). The job
+ * POST /api/builds/[buildId]/agent/stop: Stop on Buddy's running request (B3.1c, D106). The job
  * keeps what it did by its next step and finishes; 422 when nothing is running.
  */
 export async function POST(

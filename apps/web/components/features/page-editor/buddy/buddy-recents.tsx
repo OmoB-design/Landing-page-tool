@@ -19,11 +19,11 @@ import { cn } from "@/lib/utils";
 import type { AgentThreadSummary } from "@/lib/validators/agent";
 
 /**
- * Recents (B3.1e, D108; Sidekick's): this page's conversations with Lander, newest first, each
+ * Recents (B3.1e, D108; Sidekick's): this page's conversations with Buddy, newest first, each
  * by its first request with how many requests and when it last moved; the open one is ticked.
- * Opening one shows it to read and continue. Off while Lander works.
+ * Opening one shows it to read and continue. Off while Buddy works.
  */
-export function LanderRecents({
+export function BuddyRecents({
   current,
   disabled,
   onList,

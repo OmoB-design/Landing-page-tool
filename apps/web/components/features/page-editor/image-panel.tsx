@@ -81,7 +81,7 @@ export function ImagePanel({
 }: {
   buildId: string;
   number: number;
-  /** A change is saving or Lander is working: changes wait. */
+  /** A change is saving or Buddy is working: changes wait. */
   busy: string | null;
   onBack: () => void;
   /** The picture being made for this image, if any. */
@@ -623,7 +623,7 @@ function MakeWithAi({
       )}
       <p className="text-type-caption-2 text-heading-06">
         {ai.mock
-          ? "Mock mode: each picture is a grey placeholder, free. Real pictures need a fal key."
+          ? "AI pictures aren’t switched on yet, so each one is a grey placeholder."
           : "The page stays editable while it’s made. Undo takes the picture back."}
       </p>
     </Group>
@@ -729,7 +729,7 @@ function MatchProduct({
       {match.status !== "unavailable" ? (
         <p className="text-type-caption-2 text-heading-06">
           {match.mock
-            ? "Mock mode: the matched pictures are grey placeholders, free."
+            ? "AI pictures aren’t switched on yet, so the matched pictures are grey placeholders."
             : "Undo takes the whole match back; each picture keeps its versions."}
         </p>
       ) : null}

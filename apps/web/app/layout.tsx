@@ -51,7 +51,7 @@ const crimsonPro = Crimson_Pro({
 });
 
 export const metadata: Metadata = {
-  title: { default: "LP Platform", template: "%s · LP Platform" },
+  title: { default: "Lander", template: "%s · Lander" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

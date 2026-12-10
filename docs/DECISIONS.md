@@ -785,9 +785,17 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* sign-up was open and Buddy, phone fixes and offer changes had no cap, so a stranger could run up the owner's Claude bill; the ceiling bounds any one workspace's day whatever it runs; the switch lets the owner take outside users in at a pace the owner can support, enforced in the database and the worker rather than only on screen.
 
+**D162: Lander is the product, Buddy is the assistant (B15.1).** Locked (owner, 2026-12-10: "buddy everywhere and Lander for the product everywhere"; the B15.1 plan, "go, all your recommendations / but with the L mark i want you to use buddy inside the frame instead").
+- **Names.** Lander wherever the product is named: the browser title ("Lander", "Page · Lander"), the sign-in frame, the error page, the worker's API title and its messages. Buddy wherever the assistant acts or speaks: every line a customer reads that said Claude, "the desk" or Lander for the assistant now says Buddy ("Buddy writes new words…", "Let Buddy pick", "Ask Buddy to edit"). The code follows: `components/features/page-editor/buddy/`, `components/app/buddy-mark.tsx`, `lib/pages/buddy.ts`, `buddy-motion.tsx`, and the `buddy-*` tokens and utilities (`w-buddy-panel`, `shadow-buddy-bar`, `buddy-aura`, Buddy-Aura-1/2/3). DialKit's stored id stays `lander-motion-v1` so saved tunings survive. Older decisions and build log entries keep the words of their day.
+- **The mark.** The sign-in frame's tile is Buddy on an ink tile (`buddy-inverse` swaps his body and eye colours) beside the "Lander" wordmark, in place of a plain "L". A real logo is still open (O1).
+- **Plain words for customers.** What customers read no longer names workers, attempts, jobs, organisations, mock mode, setup steps or decision numbers: "Waiting to start", "Started", "Trying again", "This stopped partway through. Try again.", "AI pictures aren't switched on yet", "Client links aren't available yet"; a page is a page (not a build) and a workspace a workspace. Job titles read as things ("Brand details", "Product details", "Page download").
+- **Search left the sidebar.** The button opened nothing; it returns when there is something to search.
+
+*Why:* outside users meet one product name and one assistant name; Claude is the model underneath, not a name customers need, and internal words (worker, attempt, build) made failures read like stack traces.
+
 ## Open (ask the owner when the related build starts)
 
-- O1 — Product name and logo (placeholder "LP Platform" until then).
+- O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.
 - O2 — Clone-path terms text (placeholder until legal review).
 - O3 — Which library templates ship first, and their HTML (owner designs; see `template-onboarding` skill).
 - O4 — Billing/plans: out of scope for v1 unless the owner adds it.

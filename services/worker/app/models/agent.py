@@ -1,4 +1,4 @@
-"""Lander, the page editor's agent (B3.1c, D106): requests, conversations and what a job did."""
+"""Buddy, the page editor's agent (B3.1c, D106): requests, conversations and what a job did."""
 
 from datetime import datetime
 from typing import Any, Literal
@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.desk import DeskState
 
-# The longest request Lander takes (the composer's limit).
+# The longest request Buddy takes (the composer's limit).
 REQUEST_MAX = 500
 # Pictures a request can carry (B3.1d), and the largest one, decoded.
 MAX_IMAGES = 3
@@ -49,7 +49,7 @@ class AgentTarget(BaseModel):
 
 
 class AgentStart(BaseModel):
-    """A request on its way: the desk (showing Lander's job running), the conversation, the job
+    """A request on its way: the desk (showing Buddy's job running), the conversation, the job
     and the request's message."""
 
     desk: DeskState
@@ -62,7 +62,7 @@ FEEDBACK_REASONS = ("did_not_do_it", "changed_too_much", "wrong_words", "looked_
 
 
 class AgentFeedback(BaseModel):
-    """A rating on one of Lander's replies (B3.1e): up or down, and for a down any quick reasons
+    """A rating on one of Buddy's replies (B3.1e): up or down, and for a down any quick reasons
     and a note."""
 
     rating: Literal["up", "down"]
@@ -111,7 +111,7 @@ class AgentRate(BaseModel):
 
 
 class AgentThread(BaseModel):
-    """A conversation with Lander about one page (the newest when none is named)."""
+    """A conversation with Buddy about one page (the newest when none is named)."""
 
     thread_id: UUID | None
     messages: list[AgentMessage]

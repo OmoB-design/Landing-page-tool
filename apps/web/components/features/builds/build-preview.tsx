@@ -226,7 +226,7 @@ export function BuildPreview({
             >
               <RetryFigmaIcon className="shrink-0 text-icon-system dark:text-icon-nav-active" />
               <span className="py-1">
-                {retry.isPending ? "Retrying…" : "Retry build"}
+                {retry.isPending ? "Trying again…" : "Try again"}
               </span>
             </button>
           ) : null}

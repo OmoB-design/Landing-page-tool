@@ -4,7 +4,7 @@ check's findings, writes CSS that applies on phones only, and checks its work in
 It's a job (`mobile_optimize`, one at a time per page, about 5 to 10 cents): the page stays
 editable while it runs; the result lands on the page as it is then (the phone rules too, for a
 page built before them) as one undoable desk change, and the preview check runs again. While
-Lander or a redraft works on the page it waits for them.
+Buddy or a redraft works on the page it waits for them.
 """
 
 import base64
@@ -203,7 +203,7 @@ def apply(
     wait: Callable[[float], None],
 ) -> int:
     """The phone rules and fixes on the page as it is now, as one undoable change; returns the
-    page's version. Waits while Lander or a redraft works on the page."""
+    page's version. Waits while Buddy or a redraft works on the page."""
     deadline = time.monotonic() + WAIT_SECONDS
     while True:
         with transaction() as conn:
