@@ -9,8 +9,13 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -183,26 +188,21 @@ export function AddProductDialog({
         else close();
       }}
     >
-      <DialogContent className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <form
           onSubmit={submit}
           noValidate
           aria-label="Add a product by hand"
-          className="flex min-h-0 flex-col"
+          className="contents"
         >
-          <div
-            inert={busy}
-            className="flex min-h-0 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-6"
-          >
-            <div className="flex flex-col gap-1 pr-6">
-              <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                Add a product by hand
-              </DialogTitle>
-              <DialogDescription className="text-type-caption-1 text-heading-05">
-                What a page needs to sell it. Add specs and selling points on
-                the product&apos;s page afterwards.
-              </DialogDescription>
-            </div>
+          <DialogHeader>
+            <DialogTitle>Add a product by hand</DialogTitle>
+            <DialogDescription>
+              What a page needs to sell it. Add specs and selling points on the
+              product&apos;s page afterwards.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody inert={busy}>
             <TextField form={form} name="name" label="Product name" />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <TextField
@@ -236,7 +236,7 @@ export function AddProductDialog({
               description="Optional. Where the page's buttons send shoppers."
             />
             <div className="flex flex-col gap-2">
-              <p className="text-type-caption-1 font-medium text-heading-02">
+              <p className="text-type-body-large leading-5 font-medium text-heading-01">
                 Photos
               </p>
               <ul
@@ -296,44 +296,28 @@ export function AddProductDialog({
                   event.target.value = "";
                 }}
               />
-              <p className="text-type-caption-2 text-heading-05">
+              <p className="text-type-body-small text-text-help">
                 PNG, JPEG or WebP. The first is the main product shot on pages;
                 reorder them on the product&apos;s page.
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-            {rootError ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-              >
-                {rootError}
-              </p>
-            ) : uploading ? (
+            {rootError ? <DialogNote>{rootError}</DialogNote> : null}
+          </DialogBody>
+          <DialogFooter>
+            {uploading ? (
               <p
                 role="status"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-heading-05"
+                className="mr-auto min-w-0 flex-1 text-type-body-small text-text-help"
               >
                 Adding photos, {uploading.done + 1} of {uploading.total}
               </p>
-            ) : (
-              <span className="flex-1" />
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={busy}
-              onClick={close}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="compact" disabled={busy}>
+            ) : null}
+            <DialogCancel disabled={busy} onClick={close} />
+            <Button type="submit" size="sm" disabled={busy}>
               {busy ? <Spinner className="size-3.5" label="Adding" /> : null}
               Add product
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

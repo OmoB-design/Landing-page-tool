@@ -15,11 +15,15 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogField,
   DialogFooter,
   DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -274,20 +278,20 @@ export function AdminWorkspaces({ initial }: { initial: WorkspacesState }) {
           if (!open && !signup.isPending) setClosing(false);
         }}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader showClose={false}>
             <DialogTitle>Put new sign-ups on the waitlist?</DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               People can still sign up, but their workspaces start nothing until
               someone lets them in here. Invited people still join at once.
               Workspaces already in stay in.
             </DialogDescription>
-          </DialogHeader>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" size="sm" disabled={signup.isPending}>
-                Cancel
-              </Button>
+              <DialogCancel disabled={signup.isPending} />
             </DialogClose>
             <Button
               size="sm"
@@ -479,7 +483,7 @@ function LimitDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {workspace ? (
           <LimitForm
             key={workspace.id}
@@ -552,24 +556,16 @@ function LimitForm({
       onSubmit={submit}
       noValidate
       aria-label="Daily AI limit"
-      className="flex flex-col"
+      className="contents"
     >
-      <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
-        <div className="flex flex-col gap-1">
-          <DialogTitle className="text-type-body-small font-medium text-heading-01">
-            {`Daily AI limit for ${workspace.name}`}
-          </DialogTitle>
-          <DialogDescription className="text-type-caption-1 text-heading-05">
-            {`Paid steps stop for the rest of the day (UTC) once its AI spend reaches this. Spent today: ${formatCost(workspace.spend_today_usd)}.`}
-          </DialogDescription>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={ids.choice}
-            className="text-type-caption-1 font-medium text-heading-02"
-          >
-            Limit
-          </label>
+      <DialogHeader>
+        <DialogTitle>{`Daily AI limit for ${workspace.name}`}</DialogTitle>
+        <DialogDescription>
+          {`Paid steps stop for the rest of the day (UTC) once its AI spend reaches this. Spent today: ${formatCost(workspace.spend_today_usd)}.`}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <DialogField htmlFor={ids.choice} label="Limit">
           <Select
             value={choice}
             onValueChange={(next) => {
@@ -593,15 +589,9 @@ function LimitForm({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </DialogField>
         {choice === "amount" ? (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor={ids.amount}
-              className="text-type-caption-1 font-medium text-heading-02"
-            >
-              Amount a day, in US dollars
-            </label>
+          <DialogField htmlFor={ids.amount} label="Amount a day, in US dollars">
             <Input
               id={ids.amount}
               inputMode="decimal"
@@ -615,36 +605,19 @@ function LimitForm({
               }}
               className="h-8 px-2.5 tabular-nums"
             />
-          </div>
+          </DialogField>
         ) : null}
-      </div>
-      <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-        {error ? (
-          <p
-            role="alert"
-            className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-          >
-            {error}
-          </p>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="compact"
-          disabled={save.isPending}
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" size="compact" disabled={save.isPending}>
+        {error ? <DialogNote>{error}</DialogNote> : null}
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel disabled={save.isPending} onClick={onClose} />
+        <Button type="submit" size="sm" disabled={save.isPending}>
           {save.isPending ? (
             <Spinner className="size-3.5" label="Saving" />
           ) : null}
           Save
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

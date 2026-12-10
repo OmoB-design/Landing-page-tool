@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SCRIM } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
@@ -37,7 +38,8 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        // Clearlook's scrim, no blur, as behind dialogs (D167).
+        SCRIM,
         className,
       )}
       {...props}

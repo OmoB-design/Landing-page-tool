@@ -11,11 +11,15 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogField,
   DialogFooter,
   DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -340,24 +344,24 @@ export function MembersSettings({ initial }: { initial: MembersAnswer }) {
           if (!open && !remove.isPending) setRemoving(null);
         }}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader showClose={false}>
             <DialogTitle>
               {removing?.you
                 ? "Leave this workspace?"
                 : `Remove ${removing?.name ?? ""}?`}
             </DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               {removing?.you
                 ? "You won’t see its brands, templates or pages any more. Someone can invite you back."
                 : "They lose access to this workspace at once. Its brands, templates and pages stay. You can invite them again."}
             </DialogDescription>
-          </DialogHeader>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" size="sm" disabled={remove.isPending}>
-                Cancel
-              </Button>
+              <DialogCancel disabled={remove.isPending} />
             </DialogClose>
             <Button
               variant="destructive"
@@ -699,18 +703,16 @@ function InviteDialog({
         if (!next) reset();
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {made ? (
-          <div className="flex flex-col">
-            <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
-              <div className="flex flex-col gap-1">
-                <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                  Invite ready
-                </DialogTitle>
-                <DialogDescription className="text-type-caption-1 text-heading-05">
-                  {`Send this link to ${made.email}. It works for 7 days.`}
-                </DialogDescription>
-              </div>
+          <>
+            <DialogHeader>
+              <DialogTitle>Invite ready</DialogTitle>
+              <DialogDescription>
+                {`Send this link to ${made.email}. It works for 7 days.`}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
               <div className="flex gap-2">
                 <Input
                   aria-label="Invite link"
@@ -734,19 +736,12 @@ function InviteDialog({
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 px-6 py-4 divider-t-half">
+            </DialogBody>
+            <DialogFooter>
+              <DialogCancel onClick={reset}>Invite someone else</DialogCancel>
               <Button
                 type="button"
-                variant="outline"
-                size="compact"
-                onClick={reset}
-              >
-                Invite someone else
-              </Button>
-              <Button
-                type="button"
-                size="compact"
+                size="sm"
                 onClick={() => {
                   onOpenChange(false);
                   reset();
@@ -754,31 +749,23 @@ function InviteDialog({
               >
                 Done
               </Button>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         ) : (
           <form
             onSubmit={submit}
             noValidate
             aria-label="Invite someone"
-            className="flex flex-col"
+            className="contents"
           >
-            <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
-              <div className="flex flex-col gap-1">
-                <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                  Invite someone
-                </DialogTitle>
-                <DialogDescription className="text-type-caption-1 text-heading-05">
-                  You get a link to send them. It works for 7 days.
-                </DialogDescription>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={ids.email}
-                  className="text-type-caption-1 font-medium text-heading-02"
-                >
-                  Email
-                </label>
+            <DialogHeader>
+              <DialogTitle>Invite someone</DialogTitle>
+              <DialogDescription>
+                You get a link to send them. It works for 7 days.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <DialogField htmlFor={ids.email} label="Email">
                 <Input
                   id={ids.email}
                   type="email"
@@ -793,14 +780,12 @@ function InviteDialog({
                   }}
                   className="h-8 px-2.5"
                 />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={ids.role}
-                  className="text-type-caption-1 font-medium text-heading-02"
-                >
-                  Role
-                </label>
+              </DialogField>
+              <DialogField
+                htmlFor={ids.role}
+                label="Role"
+                hint={ROLE_HINTS[role]}
+              >
                 <Select
                   value={role}
                   onValueChange={(next) => setRole(next as Role)}
@@ -819,41 +804,24 @@ function InviteDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-type-caption-2 text-heading-05">
-                  {ROLE_HINTS[role]}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-              {error ? (
-                <p
-                  role="alert"
-                  className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-                >
-                  {error}
-                </p>
-              ) : (
-                <span className="flex-1" />
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="compact"
+              </DialogField>
+              {error ? <DialogNote>{error}</DialogNote> : null}
+            </DialogBody>
+            <DialogFooter>
+              <DialogCancel
                 disabled={invite.isPending}
                 onClick={() => {
                   onOpenChange(false);
                   reset();
                 }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="compact" disabled={invite.isPending}>
+              />
+              <Button type="submit" size="sm" disabled={invite.isPending}>
                 {invite.isPending ? (
                   <Spinner className="size-3.5" label="Inviting" />
                 ) : null}
                 Create invite
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         )}
       </DialogContent>

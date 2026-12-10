@@ -1101,3 +1101,32 @@ Key frame: [`18-revenue-page.png`](clearlook/18-revenue-page.png).
 3. **Real data in the empty cards.** The data was made up from the shapes the code expects. Real data may show cases I didn't try, such as very long page names, many languages or weeks with no sales.
 4. **What Clearlook shows after a save.** Archiving, adding a note and making a link were stopped in my browser, so the screen after each comes from a fake "OK" (for Share, a made-up list). The embed codes didn't appear for the made-up link, because they need details only a real link has.
 5. **Dark mode of the round-2 screens.** Only the notifications panel was captured dark. The rest use the same tokens as round 1's dark captures.
+
+---
+
+## 10. Dialogs, read from the code (2026-12-11)
+
+_Applied to Lander as D167 (owner, 2026-12-11): the scrim, glass rim, shadow, placement, sheet, motion (cut to 250 / 150 ms) and type; not the blue-tinted greys._
+
+Read from the current public bundle (`index-DEU7xx82.js`, `index-D5N-Q2ZM.css`, fetched without signing in) and checked against `clips/share-dialog.mp4`: a pixel fit of the page before and after the dialog opens gives a dark navy at about 18% with edges as sharp as before (no blur). Every dialog (Share, Customise's card gallery, Link two people, the form dialogs) uses one component. Root font size 14 px; pixel values below.
+
+**Backdrop (scrim).** `--shadow-ink` at 16%, **no blur**: light `oklch(20% .02 255)` (#10171f), dark black. It fades in with Motion's default (0.3 s, `[0.25, 0.1, 0.35, 1]`) and out in 0.15 s. A click on it closes the dialog.
+
+**Placement.** Top-anchored at 10 vh (`items-start pt-[10vh]`), centred across, so a dialog grows downward when its content changes. Max height `100dvh − 10vh − 48px`. On phones (`max-sm`) it becomes a bottom sheet: full width, top corners only, sliding up from y 100% (0.36 s `[0.32, 0.72, 0, 1]`, out 0.22 s ease-in), the footer clear of the home indicator (`env(safe-area-inset-bottom)`, at least 16 px).
+
+**Rim and panel.**
+- Rim: radius 20, `--raised` (white; dark `oklch(22.8% .007 255)`) at **55%**, with a **24 px backdrop blur under the rim only**, 5.25 px padding, width = panel + 12. Shadow `0 0 0 1px black/6%, 0 28px 64px -16px ink/32%, 0 6px 16px -6px ink/12%`.
+- Panel: radius 14, `--raised`, `0 0 0 1px var(--line)` (ink at 9%) and `0 1px 2px ink/6%`.
+
+**Header.** 21 px in, 17.5 px top, 14 px bottom. Title 17 px / 24.5, medium, −0.01em, `--fg-1` (#2d3a4b, 11.6:1 on white). Help line 15 / 22, `--fg-3` (#6d7580, 4.7:1), `text-wrap: pretty`, 1.75 px under. Close: 28 px, radius 8, `--fg-3`, hover `--hover`, a 40 px hit area, press .96; on phones 35 px. When the body scrolls, the header gets a hairline under it (`0 1px 0 var(--line)`, 200 ms); otherwise none.
+
+**Body.** 21 px in, scrolls on its own (`overscroll-contain`). Notes inside it are tinted boxes, not loose text: radius 10, the accent (or danger) at 6% over white, a 1 px ring of it at 16%, its text colour, 15 px, an 18 px ringed icon.
+
+**Fields.** Label 15 px medium `--fg-1`; description 13 / 18 `--fg-3`, 1.75 px under; the control 7 px under; a hint 13 px `--fg-3`.
+
+**Footer.** No line above it. Buttons on the right, 7 px apart; 10.5 px over, 21 px under, 21 px in.
+
+**Motion.** In: `opacity 0, scale .97, y 8, blur(4px)` → 0.3 s `[0.32, 0.72, 0, 1]`. Out: 0.14 s `[0.4, 0, 1, 1]` to `opacity 0, scale .98, y 4`. Focus goes to the first input (or `[data-autofocus]`, else the dialog) on the next frame and back to the trigger on close; Esc closes.
+
+**Type and colour around it.** Figtree with `font-feature-settings: "cv11", "ss01"`, antialiased, `text-rendering: optimizeLegibility`. Greys carry the brand's blue (hue 255, chroma ≈ .02–.034), four text steps (`--fg-1` to `--fg-4`); dark mode keeps the same steps (`--fg-1` 14:1 and `--fg-3` 5:1 on the dark panel). The smallest text in a dialog is 13 px.
+

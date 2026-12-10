@@ -7,8 +7,12 @@ import { RETURN_TO_KEY } from "@/components/app/remember-path";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CloseIcon } from "@/components/ui/icons";
@@ -91,31 +95,23 @@ export function CreateHeader() {
       </Tooltip>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent
-          showCloseButton={false}
-          className="flex w-80 flex-col gap-4 rounded-lg bg-surface-modal p-4 shadow-float edge-hairline ring-0"
-        >
-          <div className="flex flex-col gap-1.5">
-            <DialogTitle className="text-type-body-small font-medium text-heading-01">
-              Leave page creation?
-            </DialogTitle>
-            <DialogDescription className="text-type-caption-1 font-medium text-heading-05">
+        <DialogContent>
+          <DialogHeader showClose={false}>
+            <DialogTitle>Leave page creation?</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               The choices you’ve made for this page won’t be kept.
             </DialogDescription>
-          </div>
-          <div className="flex justify-end gap-1.5">
-            <Button
-              variant="outline"
-              size="compact"
-              onClick={() => setConfirming(false)}
-              className="h-6.5 border-stroke-strong px-2.5 text-heading-01 shadow-panel hover:bg-foreground-01"
-            >
+          </DialogBody>
+          <DialogFooter>
+            <DialogCancel onClick={() => setConfirming(false)}>
               Stay
-            </Button>
-            <Button size="compact" onClick={leave} className="h-6.5 px-2.5">
+            </DialogCancel>
+            <Button size="sm" onClick={leave}>
               Leave
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </header>

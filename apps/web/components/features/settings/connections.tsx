@@ -10,9 +10,13 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogContent,
-  DialogDescription,
-  DialogTitle,
+  DialogField,
+  DialogFooter,
+  DialogHero,
+  DialogNote,
 } from "@/components/ui/dialog";
 import { BackIcon, ExternalLinkIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
@@ -500,9 +504,9 @@ export function VercelConnectDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent showCloseButton className="sm:max-w-md">
         <form
-          className="flex flex-col"
+          className="contents"
           onSubmit={(event) => {
             event.preventDefault();
             setError(null);
@@ -510,93 +514,75 @@ export function VercelConnectDialog({
             else setError("Paste the whole token.");
           }}
         >
-          <div className="flex flex-col gap-6 px-6 pt-8 pb-6">
-            <div className="flex flex-col items-center gap-3 text-center">
-              {/* I4: what connecting does, in place of the logo tile. */}
-              <ConnectScene service="vercel" />
-              <div className="flex flex-col gap-1">
-                <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                  {replacing ? "Replace the Vercel token" : "Connect Vercel"}
-                </DialogTitle>
-                <DialogDescription className="text-type-caption-1 text-heading-05">
-                  Pages are published to this account, one project per brand.
-                </DialogDescription>
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label
+          <DialogBody className="gap-0 p-0">
+            {/* I4: what connecting does, in place of the logo tile. */}
+            <DialogHero
+              picture={<ConnectScene service="vercel" />}
+              title={replacing ? "Replace the Vercel token" : "Connect Vercel"}
+            >
+              Pages are published to this account, one project per brand.
+            </DialogHero>
+            <div className="flex flex-col gap-5 px-6 pb-6">
+              <DialogField
                 htmlFor={tokenId}
-                className="text-type-caption-1 font-medium text-heading-02"
+                label="Access token"
+                hint={
+                  <>
+                    Make one in{" "}
+                    <a
+                      href={TOKENS_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-text-link hover:underline"
+                    >
+                      Vercel → Account Settings → Tokens
+                    </a>
+                    . It’s checked with Vercel, then kept encrypted.
+                  </>
+                }
               >
-                Access token
-              </label>
-              <Input
-                id={tokenId}
-                type="password"
-                autoComplete="new-password"
-                spellCheck={false}
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
-                placeholder="Paste your token"
-                aria-invalid={error ? true : undefined}
-                className="h-8 px-2.5 font-mono"
-              />
-              <p className="text-type-caption-2 text-heading-05">
-                Make one in{" "}
-                <a
-                  href={TOKENS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-text-link hover:underline"
-                >
-                  Vercel → Account Settings → Tokens
-                </a>
-                . It’s checked with Vercel, then kept encrypted.
-              </p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label
+                <Input
+                  id={tokenId}
+                  type="password"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  value={token}
+                  onChange={(event) => setToken(event.target.value)}
+                  placeholder="Paste your token"
+                  aria-invalid={error ? true : undefined}
+                  className="h-8 px-2.5 font-mono"
+                />
+              </DialogField>
+              <DialogField
                 htmlFor={teamId}
-                className="text-type-caption-1 font-medium text-heading-02"
+                label={
+                  <>
+                    Team{" "}
+                    <span className="font-normal text-text-help">
+                      (optional)
+                    </span>
+                  </>
+                }
+                hint="Found from the token on its own. Fill it in only if the token reaches several teams (the team’s id or its slug)."
               >
-                Team{" "}
-                <span className="font-normal text-heading-05">(optional)</span>
-              </label>
-              <Input
-                id={teamId}
-                spellCheck={false}
-                value={team}
-                onChange={(event) => setTeam(event.target.value)}
-                placeholder="team_… or your-team-slug"
-                className="h-8 px-2.5 font-mono"
-              />
-              <p className="text-type-caption-2 text-heading-05">
-                Found from the token on its own. Fill it in only if the token
-                reaches several teams (the team’s id or its slug).
-              </p>
+                <Input
+                  id={teamId}
+                  spellCheck={false}
+                  value={team}
+                  onChange={(event) => setTeam(event.target.value)}
+                  placeholder="team_… or your-team-slug"
+                  className="h-8 px-2.5 font-mono"
+                />
+              </DialogField>
+              {error ? <DialogNote>{error}</DialogNote> : null}
             </div>
-          </div>
-          <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-            {error ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-              >
-                {error}
-              </p>
-            ) : (
-              <span className="flex-1" />
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
+          </DialogBody>
+          <DialogFooter>
+            <DialogCancel
               disabled={connect.isPending}
               onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="compact" disabled={connect.isPending}>
+            />
+            <Button type="submit" size="sm" disabled={connect.isPending}>
               {connect.isPending ? (
                 <Spinner className="size-3.5" label="Checking" />
               ) : null}
@@ -606,7 +592,7 @@ export function VercelConnectDialog({
                   ? "Replace"
                   : "Connect"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

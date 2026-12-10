@@ -10,6 +10,8 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -199,21 +201,21 @@ export function OffersView({
         open={archiving !== null}
         onOpenChange={(open) => (open ? null : setArchiving(null))}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader showClose={false}>
             <DialogTitle>{`Archive ${archiving?.name ?? "the offer"}?`}</DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               {archiving?.is_default
                 ? "It won't be offered for new pages, and new pages start with no offer until you pick another default. "
                 : "It won't be offered for new pages. "}
               Pages built with it keep it.
             </DialogDescription>
-          </DialogHeader>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" size="sm" disabled={busy}>
-                Cancel
-              </Button>
+              <DialogCancel disabled={busy} />
             </DialogClose>
             <Button
               variant="destructive-secondary"

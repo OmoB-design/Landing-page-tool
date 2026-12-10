@@ -17,8 +17,11 @@ import { TypeGlyph, templateTypeLabel } from "@/components/app/type-glyph";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CheckIcon, TemplatesIcon, WarningIcon } from "@/components/ui/icons";
@@ -261,32 +264,26 @@ export function ProductStep({
       ) : null}
       {product ? (
         <Dialog open={photos} onOpenChange={setPhotos}>
-          <DialogContent className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-            <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6">
-              <div className="flex flex-col gap-1 pr-6">
-                <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                  Photos of {product.name}
-                </DialogTitle>
-                <DialogDescription className="text-type-caption-1 text-heading-05">
-                  The first is the main product shot on the page.
-                </DialogDescription>
-              </div>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Photos of {product.name}</DialogTitle>
+              <DialogDescription>
+                The first is the main product shot on the page.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
               <ProductPhotos
                 key={product.id}
                 productId={product.id}
                 photos={[]}
                 onChange={() => router.refresh()}
               />
-            </div>
-            <div className="flex justify-end px-6 py-4 divider-t-half">
-              <Button
-                type="button"
-                size="compact"
-                onClick={() => setPhotos(false)}
-              >
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" size="sm" onClick={() => setPhotos(false)}>
                 Done
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}

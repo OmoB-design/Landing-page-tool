@@ -5,16 +5,14 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AlertIcon } from "@/components/ui/icons";
-import {
-  FRAME_CLOSE,
-  ModalCard,
-  ModalFrame,
-} from "@/components/ui/modal-stack";
 import { Spinner } from "@/components/ui/spinner";
 import type { CloneTermsState } from "@/lib/validators/clone";
 
@@ -32,8 +30,8 @@ const TERMS = [
 ];
 
 /**
- * The clone terms (B2.1), in the modal frame the Settings dialogs wear: the title and line on the
- * white card, the terms on a Dashboard band, then the footer on the frame. An owner or admin can
+ * The clone terms (B2.1), in Lander's modal (D167): the title and line on the frame, the
+ * placeholder note and the terms in the card, then the footer on the frame. An owner or admin can
  * accept them for the workspace (and the clone they asked for starts); anyone else, or anyone
  * once they're accepted, can read them.
  */
@@ -63,76 +61,57 @@ export function CloneTermsDialog({
         if (!accepting) onOpenChange(next);
       }}
     >
-      <DialogContent
-        className="block bg-transparent p-0 ring-0 sm:max-w-md"
-        closeClassName={FRAME_CLOSE}
-      >
-        <ModalFrame>
-          <ModalCard className="rounded-lg">
-            <div className="flex flex-col gap-1 px-6 pt-6 pb-4 text-center">
-              <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                Clone terms
-              </DialogTitle>
-              <DialogDescription className="text-type-caption-1 text-heading-05">
-                {accepted
-                  ? `Accepted for ${workspace}${terms.accepted_by ? ` by ${terms.accepted_by}` : ""} on ${format(new Date(terms.accepted_at ?? ""), "d MMM yyyy")}.`
-                  : `Accepted once for ${workspace}, before its first clone.`}
-              </DialogDescription>
-            </div>
-            <div className="flex flex-col gap-3 bg-dashboard px-6 py-4 divider-y-half dark:bg-surface-primary">
-              <p className="flex items-start gap-1.5 text-type-caption-1 font-medium text-text-warning">
-                <AlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                Placeholder wording: the final terms follow legal review.
-              </p>
-              <ol className="flex list-decimal flex-col gap-2 pl-4 text-type-caption-1 text-heading-03">
-                {TERMS.map((term) => (
-                  <li key={term}>{term}</li>
-                ))}
-              </ol>
-            </div>
-            {!accepted && !terms.can_accept ? (
-              <p className="px-6 py-4 text-type-caption-1 text-heading-05">
-                Only an owner or admin can accept these for {workspace}. Ask one
-                to open Clone a page and accept them.
-              </p>
-            ) : null}
-          </ModalCard>
-          <div className="flex items-center gap-2 px-6 py-4">
-            {error ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-              >
-                {error}
-              </p>
-            ) : (
-              <span className="flex-1" />
-            )}
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Clone terms</DialogTitle>
+          <DialogDescription>
+            {accepted
+              ? `Accepted for ${workspace}${terms.accepted_by ? ` by ${terms.accepted_by}` : ""} on ${format(new Date(terms.accepted_at ?? ""), "d MMM yyyy")}.`
+              : `Accepted once for ${workspace}, before its first clone.`}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <DialogNote tone="warning">
+            Placeholder wording: the final terms follow legal review.
+          </DialogNote>
+          <ol className="flex list-decimal flex-col gap-2.5 pl-4 text-type-body-small text-heading-03">
+            {TERMS.map((term) => (
+              <li key={term}>{term}</li>
+            ))}
+          </ol>
+          {!accepted && !terms.can_accept ? (
+            <p className="text-type-body-small text-text-help">
+              Only an owner or admin can accept these for {workspace}. Ask one
+              to open Clone a page and accept them.
+            </p>
+          ) : null}
+          {error ? <DialogNote>{error}</DialogNote> : null}
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-body hover:bg-foreground-03"
+            disabled={accepting}
+            onClick={() => onOpenChange(false)}
+          >
+            {canAccept ? "Cancel" : "Close"}
+          </Button>
+          {canAccept ? (
             <Button
               type="button"
-              variant="ghost"
-              size="compact"
-              className="text-body hover:bg-foreground-03"
+              size="sm"
               disabled={accepting}
-              onClick={() => onOpenChange(false)}
+              onClick={onAccept}
             >
-              {canAccept ? "Cancel" : "Close"}
+              {accepting ? (
+                <Spinner className="size-3.5" label="Accepting" />
+              ) : null}
+              {accepting ? "Accepting…" : "Accept and clone"}
             </Button>
-            {canAccept ? (
-              <Button
-                type="button"
-                size="compact"
-                disabled={accepting}
-                onClick={onAccept}
-              >
-                {accepting ? (
-                  <Spinner className="size-3.5" label="Accepting" />
-                ) : null}
-                {accepting ? "Accepting…" : "Accept and clone"}
-              </Button>
-            ) : null}
-          </div>
-        </ModalFrame>
+          ) : null}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

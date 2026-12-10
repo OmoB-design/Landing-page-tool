@@ -82,21 +82,21 @@ export function StartTestDialog({
     }
   };
   const content = candidates.isPending ? (
-    <p className="flex items-center gap-2 text-heading-05">
+    <p className="flex items-center gap-2 text-text-help">
       <Spinner className="size-3.5" label="Loading pages" />
       Loading the brand’s live pages…
     </p>
   ) : candidates.isError ? (
-    <p className="text-heading-05">{candidates.error.message}</p>
+    <p className="text-text-help">{candidates.error.message}</p>
   ) : data?.active ? (
-    <p className="text-heading-05">
+    <p className="text-text-help">
       {pageKey} is in the test {data.active.key} now. A page can be in one test
       at a time.
     </p>
   ) : blocked ? (
-    <p className="text-heading-05">{blocked}</p>
+    <p className="text-text-help">{blocked}</p>
   ) : data && data.others.length === 0 ? (
-    <p className="text-heading-05">
+    <p className="text-text-help">
       No other page of this brand is live on Vercel. Publish a second one first,
       such as a copy with a new headline.
     </p>
@@ -152,7 +152,7 @@ export function StartTestDialog({
           <>
             <CancelButton disabled={busy} onClick={close} />
             {data?.active ? (
-              <Button asChild type="button" size="compact">
+              <Button asChild type="button" size="sm">
                 <Link href={`/tests/${data.active.id}`} onClick={close}>
                   Open {data.active.key}
                 </Link>
@@ -160,7 +160,7 @@ export function StartTestDialog({
             ) : (
               <Button
                 type="button"
-                size="compact"
+                size="sm"
                 disabled={busy || blocked !== null || ticked.length === 0}
                 onClick={() => void start()}
               >

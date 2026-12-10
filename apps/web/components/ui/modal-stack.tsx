@@ -1,8 +1,8 @@
 "use client";
 
 // Stacked modals (the owner's reference: Emil Kowalski's "stacked modals"). One dialog holds a
-// stack of layers; each layer is a card (ModalFrame: a white rim, then a grey frame that the
-// card's header and footer sit on, around its content in one white ModalCard; the owner's frame
+// stack of layers; each layer is a card in Lander's modal shell (D167: the glass rim, then the grey
+// frame its DialogHeader and DialogFooter sit on, around its DialogBody; the owner's frame
 // 686:15456). Pushing a layer
 // brings a new card to the front while the one below steps back: a little smaller, raised so a
 // strip of its top edge shows above the new card, and dimmed. Every card in the stack takes the
@@ -11,13 +11,13 @@
 // reverses it. Each animation picks up from where it is, so a quick Back reverses mid-step; reduced
 // motion keeps only the fade.
 //
-// The dialog's top stays where the first card put it (it only moves up if a deeper card wouldn't
-// fit), so a stack grows and shrinks downward instead of re-centring on every step.
+// The dialog sits 10 % down the screen like every dialog (it only moves up if a deeper card
+// wouldn't fit), so a stack grows and shrinks downward. On phones it's a sheet: its bottom stays on
+// the screen's and it grows upward.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
-  type ComponentProps,
   type ReactNode,
   createContext,
   useCallback,
@@ -26,9 +26,17 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
-import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
+import {
+  DialogLayerProvider,
+  DialogOverlay,
+  DialogPortal,
+  MODAL_FRAME,
+  MODAL_MOTION,
+  MODAL_RIM,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /** A layer pushed onto the stack: `label` names it for the way back ("Back to …"). */
@@ -45,67 +53,10 @@ type StackApi = {
 };
 
 const StackContext = createContext<StackApi | null>(null);
-const LayerContext = createContext<{ front: boolean }>({ front: true });
 
 /** The stack the caller is in (null outside one): push a layer, pop back. */
 export function useModalStack(): StackApi | null {
   return useContext(StackContext);
-}
-
-/** The dialog's title when its card is at the front (one title per dialog); a heading below. */
-export function ModalStackTitle(props: ComponentProps<"h2">) {
-  const { front } = useContext(LayerContext);
-  return front ? <DialogPrimitive.Title {...props} /> : <h2 {...props} />;
-}
-
-export function ModalStackDescription(props: ComponentProps<"p">) {
-  const { front } = useContext(LayerContext);
-  return front ? <DialogPrimitive.Description {...props} /> : <p {...props} />;
-}
-
-/**
- * Where a dialog's close button goes when its content is a card on a `ModalFrame`: the card sits
- * 4 px inside the frame, so the button comes 16 px in, clear of the card's corner (owner,
- * 2026-11-04). Pass it as `DialogContent`'s `closeClassName`.
- */
-export const FRAME_CLOSE = "top-4 right-4";
-
-/**
- * A modal's card (the owner's frame 686:15456): a white rim, then a grey frame (Dashboard in dark)
- * that the header and footer sit on, around the content in a ModalCard. Every card of a stack has
- * one; a plain dialog can wear it too.
- */
-export function ModalFrame({
-  className,
-  children,
-  ...props
-}: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex min-h-0 flex-col rounded-well bg-surface-primary p-1 dark:ring-1 dark:ring-stroke",
-        className,
-      )}
-      {...props}
-    >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-foreground-01 p-1 dark:bg-dashboard">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** The white card between a modal's header and footer, on its grey frame (Surface-Modal in dark). */
-export function ModalCard({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-well bg-surface-primary ring-half ring-stroke dark:bg-surface-modal",
-        className,
-      )}
-      {...props}
-    />
-  );
 }
 
 // Timed against Emil's clip at 60 fps (2026-10-28): a step settles in about 220 ms and starts at
@@ -116,8 +67,27 @@ const MOVE = { duration: 0.25, ease: [0.23, 1, 0.32, 1] } as const;
 const PEEK = 12; // px of each card's top edge that shows above the next
 const SHRINK = 0.04; // each level back is 4 % smaller
 const GUTTER = 16; // the least space kept above and below the dialog
-const FRAME = 16; // the rim and the grey frame (4 px each, all round) around a card's content
+const FRAME = 20; // the rim (6 px) and the grey frame (4 px) above and below a card's content
+const DROP = 0.1; // the dialog's top, as a share of the screen's height (Clearlook's 10 vh)
 const EASE_OUT = [0.23, 1, 0.32, 1] as const; // Emil's strong ease-out
+
+const PHONE = "(max-width: 639.98px)"; // Tailwind's max-sm
+
+/** Whether the screen is phone-sized (the stack is a sheet there). */
+function usePhone() {
+  return useSyncExternalStore(
+    (change) => {
+      if (typeof window.matchMedia !== "function") return () => {};
+      const query = window.matchMedia(PHONE);
+      query.addEventListener("change", change);
+      return () => query.removeEventListener("change", change);
+    },
+    () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
 
 function useViewportHeight() {
   const [height, setHeight] = useState(0);
@@ -225,24 +195,28 @@ function StackCard({
         filter: blur,
       }}
       style={{ zIndex: 10 - depth, transformOrigin: "50% 0%" }}
-      className="absolute inset-x-0 top-0 overflow-hidden rounded-well"
+      className={cn(
+        "absolute inset-x-0 top-0 flex flex-col",
+        MODAL_RIM,
+        "max-sm:rounded-b-none",
+      )}
     >
-      <ModalFrame
+      <div
         inert={!front}
         aria-hidden={front ? undefined : true}
-        className="h-full"
+        className={cn(MODAL_FRAME, "h-full")}
       >
-        <div ref={content} className="shrink-0">
+        <div ref={content} className="flex shrink-0 flex-col">
           {children}
         </div>
-      </ModalFrame>
+      </div>
       {/* The dimming of a card that stepped back: solid, so nothing shows through it. */}
       <motion.div
         aria-hidden
         initial={false}
         animate={{ opacity: front ? 0 : depth === 1 ? 0.7 : 1 }}
         transition={{ duration: reduce ? 0 : 0.15, ease: EASE_OUT }}
-        className="pointer-events-none absolute inset-0 rounded-well bg-overlay/12 dark:bg-overlay/55"
+        className="pointer-events-none absolute inset-0 rounded-modal bg-overlay/12 max-sm:rounded-b-none dark:bg-overlay/55"
       />
       {/* The peeking edge of the card just behind the front one goes back to it. */}
       {depth === 1 && onBack ? (
@@ -250,7 +224,7 @@ function StackCard({
           type="button"
           aria-label={backLabel ? `Back to ${backLabel}` : "Back"}
           onClick={onBack}
-          className="absolute inset-x-0 top-0 h-3 cursor-pointer rounded-t-well outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute inset-x-0 top-0 h-3 cursor-pointer rounded-t-modal outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       ) : null}
     </motion.div>
@@ -285,6 +259,7 @@ export function ModalStack({
   const frontHeightNow = useRef<number | undefined>(undefined);
   const returnTo = useRef<(HTMLElement | null)[]>([]);
   const viewport = useViewportHeight();
+  const phone = usePhone();
   const reduce = useReducedMotion();
   // The dialog's first placement isn't animated (only changes after it).
   const [placed, setPlaced] = useState(false);
@@ -351,14 +326,24 @@ export function ModalStack({
 
   const top =
     viewport && baseHeight
-      ? Math.max(
-          GUTTER,
-          Math.min(
-            (viewport - baseHeight) / 2,
-            viewport - GUTTER - (frontHeight ?? baseHeight),
-          ),
-        )
+      ? phone
+        ? Math.max(GUTTER, viewport - (frontHeight ?? baseHeight))
+        : Math.max(
+            GUTTER,
+            Math.min(
+              viewport * DROP,
+              viewport - GUTTER - (frontHeight ?? baseHeight),
+            ),
+          )
       : undefined;
+  // Taller than the screen allows (a short laptop, a phone): the stack keeps to the room it has
+  // and scrolls (the edges of the cards behind are clipped while it does).
+  const room =
+    viewport && top !== undefined
+      ? viewport - top - (phone ? 0 : GUTTER)
+      : undefined;
+  const tooTall =
+    room !== undefined && frontHeight !== undefined && frontHeight > room;
   const api: StackApi = { push, pop, depth: layers.length };
   const instant = reduce || !placed;
   const measured = open && top !== undefined && frontHeight !== undefined;
@@ -389,16 +374,17 @@ export function ModalStack({
             initial={false}
             animate={{
               height: frontHeight ?? "auto",
-              top: top ?? "50%",
+              top: top ?? "10vh",
             }}
             transition={{
               top: instant ? { duration: 0 } : MOVE,
               height: instant || !moving ? { duration: 0 } : MOVE,
             }}
+            style={tooTall ? { maxHeight: room } : undefined}
             className={cn(
-              "fixed left-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 outline-none",
-              top === undefined && "-translate-y-1/2",
-              "duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-150 data-closed:fade-out-0 data-closed:zoom-out-95",
+              "fixed left-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 text-type-body-small text-heading-02 outline-none max-sm:max-w-none",
+              tooTall && "overflow-y-auto overscroll-contain",
+              MODAL_MOTION,
               className,
             )}
           >
@@ -420,9 +406,9 @@ export function ModalStack({
                       onBack={depth === 1 ? pop : null}
                       backLabel={depth === 1 ? layer.label : null}
                     >
-                      <LayerContext.Provider value={{ front: depth === 0 }}>
+                      <DialogLayerProvider value={{ front: depth === 0 }}>
                         {layer.render()}
-                      </LayerContext.Provider>
+                      </DialogLayerProvider>
                     </StackCard>
                   );
                 })}

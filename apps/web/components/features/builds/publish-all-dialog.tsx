@@ -175,7 +175,7 @@ export function PublishAllCard({
       error={error}
       actions={
         started ? (
-          <Button type="button" size="compact" onClick={close}>
+          <Button type="button" size="sm" onClick={close}>
             Done
           </Button>
         ) : (
@@ -183,7 +183,7 @@ export function PublishAllCard({
             <CancelButton disabled={busy} onClick={close} />
             <Button
               type="button"
-              size="compact"
+              size="sm"
               disabled={busy || chosen.length === 0 || plan.isPending}
               onClick={() => void start()}
             >
@@ -197,14 +197,14 @@ export function PublishAllCard({
       }
     >
       {plan.isPending ? (
-        <p className="flex items-center gap-2 text-type-caption-1 text-heading-05">
+        <p className="flex items-center gap-2 text-type-body-small text-text-help">
           <Spinner className="size-3.5" label="Reading the pages" />
           Reading the pages…
         </p>
       ) : plan.isError ? (
         <p
           role="alert"
-          className="text-type-caption-1 font-medium text-text-danger"
+          className="text-type-body-small font-medium text-text-danger"
         >
           {plan.error instanceof Error
             ? plan.error.message
@@ -260,14 +260,14 @@ export function PublishAllCard({
                         </span>
                       </span>
                       {page.reason && ACTS.has(page.action) ? (
-                        <span className="text-type-caption-2 text-heading-05">
+                        <span className="text-type-caption-2 text-text-help">
                           {page.reason}
                         </span>
                       ) : null}
                       {page.gate.map((b) => (
                         <span
                           key={b.code}
-                          className="text-type-caption-2 text-heading-05"
+                          className="text-type-caption-2 text-text-help"
                         >
                           {b.message}
                         </span>
@@ -284,7 +284,7 @@ export function PublishAllCard({
           {passable && !started ? (
             <label
               htmlFor={overrideId}
-              className="mt-2 flex items-start gap-2 text-type-caption-1 text-heading-02"
+              className="mt-2 flex items-start gap-2 text-type-body-small text-heading-02"
             >
               <input
                 id={overrideId}

@@ -7,17 +7,19 @@ import { type ReactNode, useId, useState } from "react";
 import { ConnectScene } from "@/components/app/illustrations/connect";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogField,
+  DialogFooter,
+  DialogHero,
+  DialogNote,
+  DialogTile,
+} from "@/components/ui/dialog";
 import { BackIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { ShopifyLogo } from "@/components/ui/lp-icons";
-import {
-  FRAME_CLOSE,
-  ModalCard,
-  ModalFrame,
-  ModalStackDescription,
-  ModalStackTitle,
-} from "@/components/ui/modal-stack";
 import {
   Select,
   SelectContent,
@@ -28,7 +30,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch } from "@/lib/api/client";
 import { useSetIntegrations } from "@/lib/queries/integrations";
-import { cn } from "@/lib/utils";
 import {
   type IntegrationsState,
   integrationsStateSchema,
@@ -42,16 +43,14 @@ export const SHOPIFY_DESCRIPTION =
 const DEV_DASHBOARD_URL = "https://dev.shopify.com/dashboard";
 const THEME_ACCESS_URL = "https://apps.shopify.com/theme-access";
 
-/** A field of the connect modal: its label, the input, and a hint under it. */
+/** A field of the Theme Access form on the Shopify page: its label, then the input. */
 function Field({
   id,
   label,
-  hint,
   children,
 }: {
   id?: string;
   label: string;
-  hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -63,9 +62,6 @@ function Field({
         {label}
       </label>
       {children}
-      {hint ? (
-        <p className="text-type-caption-2 text-heading-05">{hint}</p>
-      ) : null}
     </div>
   );
 }
@@ -135,7 +131,7 @@ export function ShopifyConnectForm({
   const brandName = brands.find((b) => b.id === chosen)?.name;
   return (
     <form
-      className="flex flex-col"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -146,8 +142,8 @@ export function ShopifyConnectForm({
         else connect.mutate();
       }}
     >
-      <ModalCard className="rounded-lg pt-2 pb-2.5">
-        <ShopifyCardHeader
+      <DialogBody className="gap-0 p-0">
+        <DialogHero
           onBack={stacked ? onCancel : undefined}
           picture={<ConnectScene service="shopify" />}
           title={
@@ -157,15 +153,15 @@ export function ShopifyConnectForm({
           }
         >
           Pages go to the store as drafts. One store per brand.
-        </ShopifyCardHeader>
+        </DialogHero>
         <section
           aria-labelledby={ids.steps}
-          className="flex flex-col gap-2 bg-dashboard px-6 py-4 text-type-caption-1 divider-y-half dark:bg-surface-primary"
+          className="flex flex-col gap-2 bg-dashboard px-6 py-4 text-type-body-small divider-y-half dark:bg-surface-primary"
         >
           <h3 id={ids.steps} className="font-medium text-heading-02">
             First, make the app in Shopify
           </h3>
-          <ol className="flex list-decimal flex-col gap-1 pl-4 text-heading-05">
+          <ol className="flex list-decimal flex-col gap-1.5 pl-4 text-text-help">
             <li>
               In{" "}
               <a
@@ -189,9 +185,9 @@ export function ShopifyConnectForm({
             </li>
           </ol>
         </section>
-        <div className="flex flex-col gap-6 p-6">
+        <div className="flex flex-col gap-5 p-6">
           {brandId ? null : (
-            <Field id={ids.brand} label="Brand">
+            <DialogField htmlFor={ids.brand} label="Brand">
               <Select value={brand} onValueChange={setBrand}>
                 <SelectTrigger
                   id={ids.brand}
@@ -207,10 +203,10 @@ export function ShopifyConnectForm({
                   ))}
                 </SelectContent>
               </Select>
-            </Field>
+            </DialogField>
           )}
-          <Field
-            id={ids.shop}
+          <DialogField
+            htmlFor={ids.shop}
             label="Store address"
             hint="Its myshopify address, from Shopify admin → Settings → Domains."
           >
@@ -223,8 +219,8 @@ export function ShopifyConnectForm({
               placeholder="your-store.myshopify.com"
               className="h-8 px-2.5 font-mono placeholder:text-caption-2"
             />
-          </Field>
-          <Field id={ids.client} label="Client ID">
+          </DialogField>
+          <DialogField htmlFor={ids.client} label="Client ID">
             <Input
               id={ids.client}
               spellCheck={false}
@@ -234,9 +230,9 @@ export function ShopifyConnectForm({
               placeholder="From the app’s Settings"
               className="h-8 px-2.5 font-mono placeholder:text-caption-2"
             />
-          </Field>
-          <Field
-            id={ids.secret}
+          </DialogField>
+          <DialogField
+            htmlFor={ids.secret}
             label="Client secret"
             hint="Checked with Shopify, then kept encrypted."
           >
@@ -250,39 +246,30 @@ export function ShopifyConnectForm({
               placeholder="Paste the secret"
               className="h-8 px-2.5 font-mono placeholder:text-caption-2"
             />
-          </Field>
+          </DialogField>
+          {error ? <DialogNote>{error}</DialogNote> : null}
         </div>
-      </ModalCard>
-      <div className="flex items-center gap-2 px-6 py-4">
-        {error ? (
-          <p
-            role="alert"
-            className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-          >
-            {error}
-          </p>
-        ) : (
-          <span className="flex-1" />
-        )}
+      </DialogBody>
+      <DialogFooter>
         {/* Figma 686:15456: Cancel is plain text on the frame, as the published modal's Done;
             Foreground-03 on hover, so it shows on the grey frame (owner, 2026-11-04). */}
         <Button
           type="button"
           variant="ghost"
-          size="compact"
+          size="sm"
           className="text-body hover:bg-foreground-03"
           disabled={connect.isPending}
           onClick={onCancel}
         >
           Cancel
         </Button>
-        <Button type="submit" size="compact" disabled={connect.isPending}>
+        <Button type="submit" size="sm" disabled={connect.isPending}>
           {connect.isPending ? (
             <Spinner className="size-3.5" label="Checking" />
           ) : null}
           {connect.isPending ? "Checking…" : "Connect"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -303,21 +290,16 @@ export function ShopifyConnectDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="block bg-transparent p-0 ring-0 sm:max-w-md"
-        closeClassName={FRAME_CLOSE}
-      >
-        <ModalFrame>
-          <ShopifyConnectForm
-            brands={brands}
-            brandId={brandId}
-            onCancel={() => onOpenChange(false)}
-            onConnected={(next) => {
-              onConnected?.(next);
-              onOpenChange(false);
-            }}
-          />
-        </ModalFrame>
+      <DialogContent showCloseButton className="sm:max-w-md">
+        <ShopifyConnectForm
+          brands={brands}
+          brandId={brandId}
+          onCancel={() => onOpenChange(false)}
+          onConnected={(next) => {
+            onConnected?.(next);
+            onOpenChange(false);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -679,18 +661,23 @@ export function ShopifyFullWidthSteps({
   });
   const [layout, page] = template.data?.files ?? [];
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ModalCard className="flex min-h-0 flex-col rounded-lg pt-2">
-        <ShopifyCardHeader
+    <>
+      <DialogBody className="gap-0 p-0">
+        <DialogHero
           onBack={stacked ? onDone : undefined}
+          picture={
+            <DialogTile>
+              <ShopifyLogo className="h-5.25" />
+            </DialogTile>
+          }
           title="Show pages full width"
         >
           Pages already fit into most themes. These two files make the fit exact
           on any theme: add them once. Shopify doesn’t let apps write theme
           files, so it’s a copy and paste.
-        </ShopifyCardHeader>
-        <div className="flex min-h-0 min-w-0 flex-col gap-6 overflow-y-auto p-6 divider-t-half">
-          <ol className="flex min-w-0 list-decimal flex-col gap-3 pl-4 text-type-caption-1 text-heading-04">
+        </DialogHero>
+        <div className="flex min-w-0 flex-col gap-6 p-6 divider-t-half">
+          <ol className="flex min-w-0 list-decimal flex-col gap-3 pl-4 text-type-body-small text-heading-03">
             <li>
               In Shopify admin, open{" "}
               {shop ? (
@@ -734,21 +721,16 @@ export function ShopifyFullWidthSteps({
           {template.isPending ? (
             <Spinner className="size-4 self-center" label="Loading the files" />
           ) : template.isError ? (
-            <p
-              role="alert"
-              className="text-type-caption-1 font-medium text-text-danger"
-            >
-              {template.error.message}
-            </p>
+            <DialogNote>{template.error.message}</DialogNote>
           ) : null}
         </div>
-      </ModalCard>
-      <div className="flex shrink-0 justify-end px-6 py-4">
-        <Button type="button" size="compact" onClick={onDone}>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" size="sm" onClick={onDone}>
           Done
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -764,78 +746,9 @@ export function ShopifyFullWidthDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex max-h-11/12 flex-col gap-0 bg-transparent p-0 ring-0 sm:max-w-lg"
-        closeClassName={FRAME_CLOSE}
-      >
-        <ModalFrame>
-          <ShopifyFullWidthSteps
-            shop={shop}
-            onDone={() => onOpenChange(false)}
-          />
-        </ModalFrame>
+      <DialogContent showCloseButton className="sm:max-w-lg">
+        <ShopifyFullWidthSteps shop={shop} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** ← Back at the top of a stacked card. */
-/**
- * A Shopify card's header, inside its white card (Figma 683:15111): ← Back when it's stacked, the
- * bag on a white tile inside a washed one, the title and the line under it, centred. The connect
- * form shows what connecting does in place of the tile (`picture`, I4).
- */
-function ShopifyCardHeader({
-  onBack,
-  picture,
-  title,
-  children,
-}: {
-  /** Stacked on the published modal: ← Back goes back to it. */
-  onBack?: () => void;
-  /** Takes the tile's place (I4: the connect picture). */
-  picture?: ReactNode;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 flex-col gap-6 px-6 pb-6",
-        onBack ? "pt-4" : "pt-6",
-      )}
-    >
-      {onBack ? <BackLink onClick={onBack} /> : null}
-      <div className="flex flex-col items-center gap-3 text-center">
-        {picture ?? (
-          <div className="rounded-md bg-dashboard p-0.5 ring-half ring-stroke dark:bg-surface-primary">
-            <div className="flex size-10 items-center justify-center rounded-sm bg-surface-primary ring-half ring-stroke dark:bg-foreground-02">
-              <ShopifyLogo className="h-5.25" />
-            </div>
-          </div>
-        )}
-        <div className="flex flex-col gap-1">
-          <ModalStackTitle className="text-type-body-small font-medium text-heading-01">
-            {title}
-          </ModalStackTitle>
-          <ModalStackDescription className="text-type-caption-1 text-heading-05">
-            {children}
-          </ModalStackDescription>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BackLink({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="-mx-1.5 -my-0.5 -mb-2.5 flex w-fit items-center gap-1 rounded-sm px-1.5 py-0.5 text-type-caption-1 font-medium text-heading-05 transition-colors duration-150 ease-out outline-none hover:bg-foreground-02 hover:text-heading-01 focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <BackIcon className="size-3" />
-      Back
-    </button>
   );
 }

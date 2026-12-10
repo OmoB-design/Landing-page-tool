@@ -8,6 +8,8 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -203,19 +205,19 @@ export function TrashSettings({
           if (!open && !pending) setConfirming(null);
         }}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader showClose={false}>
             <DialogTitle>Permanently delete {confirming?.name}?</DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               {confirming ? GONE_FOR_GOOD[confirming.kind] : null} This cannot
               be undone.
             </DialogDescription>
-          </DialogHeader>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" size="sm" disabled={pending}>
-                Cancel
-              </Button>
+              <DialogCancel disabled={pending} />
             </DialogClose>
             <Button
               variant="destructive"

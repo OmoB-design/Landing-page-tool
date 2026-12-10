@@ -125,7 +125,7 @@ export function BatchOfferDialog({
         error={error}
         actions={
           started ? (
-            <Button type="button" size="compact" onClick={close}>
+            <Button type="button" size="sm" onClick={close}>
               Done
             </Button>
           ) : (
@@ -133,7 +133,7 @@ export function BatchOfferDialog({
               <CancelButton disabled={busy} onClick={close} />
               <Button
                 type="button"
-                size="compact"
+                size="sm"
                 disabled={busy || chosenPages.length === 0 || offers.isPending}
                 onClick={() => void start()}
               >
@@ -153,7 +153,7 @@ export function BatchOfferDialog({
             : {
                 title: "Offer",
                 content: offers.isPending ? (
-                  <p className="flex items-center gap-2 text-heading-05">
+                  <p className="flex items-center gap-2 text-text-help">
                     <Spinner className="size-3.5" label="Loading offers" />
                     Loading the brand’s offers…
                   </p>

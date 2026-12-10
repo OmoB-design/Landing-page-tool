@@ -7,6 +7,8 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -82,19 +84,19 @@ export function MoveToTrashDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
+      <DialogContent>
+        <DialogHeader showClose={false}>
           <DialogTitle>Move {name} to Trash?</DialogTitle>
-          <DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription className="text-heading-03">
             {WHAT_HAPPENS[kind]} You can restore it from Settings → Trash for 7
             days.
           </DialogDescription>
-        </DialogHeader>
+        </DialogBody>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" size="sm" disabled={pending}>
-              Cancel
-            </Button>
+            <DialogCancel disabled={pending} />
           </DialogClose>
           <Button
             variant="destructive"

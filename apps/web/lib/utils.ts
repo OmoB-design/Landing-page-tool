@@ -42,6 +42,7 @@ export const cn = createCn({
         "well",
         "icon",
         "tray",
+        "modal",
       ],
       // Without these, shadow-edge etc. read as a shadow colour and shadcn's shadow-md stays.
       shadow: [
@@ -61,6 +62,7 @@ export const cn = createCn({
         "wizard-footer",
         "mover",
         "chip",
+        "modal",
       ],
     },
     classGroups: {
@@ -77,6 +79,7 @@ export const cn = createCn({
             "type-caption-1",
             "type-body-small",
             "type-body-large",
+            "type-dialog-title",
             "type-h6",
             "type-auth-title",
             "type-h5",

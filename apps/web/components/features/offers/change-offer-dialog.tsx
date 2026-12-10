@@ -134,7 +134,7 @@ function ChangeOffer({
           : {
               title: "Offer",
               content: offers.isPending ? (
-                <p className="flex items-center gap-2 text-heading-05">
+                <p className="flex items-center gap-2 text-text-help">
                   <Spinner className="size-3.5" label="Loading offers" />
                   Loading the brand’s offers…
                 </p>
@@ -152,7 +152,7 @@ function ChangeOffer({
         jobId ? (
           <Button
             type="button"
-            size="compact"
+            size="sm"
             disabled={!finished}
             onClick={onClose}
           >
@@ -163,7 +163,7 @@ function ChangeOffer({
             <CancelButton onClick={onClose} />
             <Button
               type="button"
-              size="compact"
+              size="sm"
               disabled={unchanged || starting || offers.isPending}
               onClick={() => void start()}
             >
@@ -182,12 +182,12 @@ function ChangeOffer({
         finished ? (
           <p
             role="alert"
-            className="text-type-caption-1 font-medium text-text-danger"
+            className="text-type-body-small font-medium text-text-danger"
           >
             {finished.error?.message ?? "The offer didn’t change."}
           </p>
         ) : (
-          <p className="flex items-center gap-2 text-type-caption-1 text-heading-02">
+          <p className="flex items-center gap-2 text-type-body-small text-heading-02">
             <Spinner className="size-3.5" label="Changing the offer" />
             {step ?? "Waiting to start"}…
           </p>

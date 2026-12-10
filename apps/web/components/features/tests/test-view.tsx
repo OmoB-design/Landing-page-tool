@@ -860,7 +860,7 @@ function EndTestDialog({
             <CancelButton disabled={busy} onClick={close} />
             <Button
               type="button"
-              size="compact"
+              size="sm"
               disabled={busy || !picked}
               onClick={() => void end()}
             >

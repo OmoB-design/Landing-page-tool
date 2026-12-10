@@ -7,27 +7,26 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import { MorphText } from "@/components/ui/text-morph";
-import { DialogClose } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  CloseFigmaIcon,
   LaptopFigmaIcon,
   PhoneFigmaIcon,
   ShopifyLogo,
   VercelLogo,
   VerifiedFigmaIcon,
 } from "@/components/ui/lp-icons";
-import {
-  ModalCard,
-  ModalStack,
-  ModalStackDescription,
-  ModalStackTitle,
-  useModalStack,
-} from "@/components/ui/modal-stack";
+import { ModalStack, useModalStack } from "@/components/ui/modal-stack";
 import { Spinner } from "@/components/ui/spinner";
 import { useHydrated } from "@/lib/use-hydrated";
 import type { Publication } from "@/lib/validators/publishing";
@@ -122,7 +121,7 @@ export function PublishButton() {
       >
         <p className="text-heading-01">Publish to Vercel</p>
         {!publishing.vercel_connected ? (
-          <p className="text-heading-05">
+          <p className="text-text-help">
             Connect your Vercel account first, in{" "}
             <Link
               href="/settings/connections"
@@ -133,7 +132,7 @@ export function PublishButton() {
             .
           </p>
         ) : (
-          <p className="text-heading-05">
+          <p className="text-text-help">
             The page goes live at its own address on the brand’s Vercel project.
           </p>
         )}
@@ -231,9 +230,8 @@ export function LiveButton() {
   );
 }
 
-/** A destination row's action (Figma 631:14872): 12 px label (the light shadow is the outline
- * button's own). */
-const ROW_ACTION = "text-type-caption-1";
+/** A destination row's action (Figma 631:14872; 13 px since D167). */
+const ROW_ACTION = "text-type-body-small";
 
 /** A destination row (Figma 631:14865): the logo on its tile, the name, its state, an action. */
 function DestinationRow({
@@ -255,9 +253,9 @@ function DestinationRow({
         <span className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-foreground-01 dark:bg-foreground-02">
           {logo}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-type-caption-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-type-body-small">
           <span className="font-medium text-heading-01">{name}</span>
-          <span className="flex min-w-0 items-center gap-1.5 text-heading-05">
+          <span className="flex min-w-0 items-center gap-1.5 text-text-help">
             {status}
           </span>
         </div>
@@ -271,7 +269,7 @@ function DestinationRow({
 /** The inline "are you sure" under a destination row. */
 function RowConfirm({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-foreground-01 p-2.5 text-type-caption-1 font-medium dark:bg-foreground-02">
+    <div className="flex flex-col gap-2 rounded-md bg-foreground-01 p-3 text-type-body-small font-medium dark:bg-foreground-02">
       {children}
     </div>
   );
@@ -461,7 +459,7 @@ function ShopifyRow() {
       action={action}
     >
       {publishing.shopify_theme_access && !asking && !removing ? (
-        <div className="flex items-center gap-2 pl-11 text-type-caption-1 text-heading-05">
+        <div className="flex items-center gap-2 pl-11 text-type-body-small text-text-help">
           <span>As</span>
           <div
             role="group"
@@ -494,7 +492,7 @@ function ShopifyRow() {
         </div>
       ) : null}
       {!editableMode && draft?.full_width === false && !asking && !removing ? (
-        <p className="pl-11 text-type-caption-1 text-heading-05">
+        <p className="pl-11 text-type-body-small text-text-help">
           Fitted into the theme’s page, its header and footer hidden.{" "}
           <button
             type="button"
@@ -511,7 +509,7 @@ function ShopifyRow() {
             Remove {page.key}’s {editableMode ? "editable drafts" : "draft"}{" "}
             from {publishing.shopify_domain ?? "the store"}?
           </p>
-          <p className="text-heading-05">
+          <p className="text-text-help">
             {editableMode
               ? "Every editable draft page of it is deleted from the store (its theme files stay, unused). You can publish it again any time."
               : "The draft page is deleted from the store. You can publish it again any time."}
@@ -548,7 +546,7 @@ function ShopifyRow() {
               {blocker.message}
             </p>
           ))}
-          <p className="text-heading-05">
+          <p className="text-text-help">
             {stuck.length > 0
               ? "This holds the page back from Shopify too."
               : "Send it to Shopify as a draft anyway? This is recorded with your name."}
@@ -655,30 +653,17 @@ export function PublishedModal() {
       label="Your page is live"
       className="sm:max-w-151.5"
     >
-      <div className="flex flex-col">
-        <div className="flex items-start gap-3 px-5 py-2.5">
-          <div className="flex min-w-0 flex-1 items-start gap-1.5">
-            <VerifiedFigmaIcon className="size-4 shrink-0 text-heading-01" />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <ModalStackTitle className="font-tight text-type-dialog-title font-medium text-heading-01">
-                Your page is live
-              </ModalStackTitle>
-              <ModalStackDescription className="truncate text-type-caption-1 font-medium text-heading-05">
-                {stale
-                  ? "This is the version you published; publish again to put your latest changes live."
-                  : `Published ${hydrated ? `${ago(live.created_at)} ` : ""}by ${who}${live.seconds ? ` · ready in ${live.seconds} s` : ""}`}
-              </ModalStackDescription>
-            </div>
-          </div>
-          <DialogClose
-            aria-label="Close"
-            className="-m-1 rounded-sm p-1 text-icon-system transition-colors duration-150 ease-out outline-none hover:bg-foreground-02 hover:text-heading-01 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <CloseFigmaIcon className="size-4" />
-          </DialogClose>
-        </div>
+      <>
+        <DialogHeader icon={<VerifiedFigmaIcon className="size-4" />}>
+          <DialogTitle>Your page is live</DialogTitle>
+          <DialogDescription>
+            {stale
+              ? "This is the version you published; publish again to put your latest changes live."
+              : `Published ${hydrated ? `${ago(live.created_at)} ` : ""}by ${who}${live.seconds ? ` · ready in ${live.seconds} s` : ""}`}
+          </DialogDescription>
+        </DialogHeader>
 
-        <ModalCard className="flex flex-col gap-4">
+        <DialogBody className="gap-4 p-0">
           <div className="px-5 pt-4">
             <div className="overflow-hidden rounded-lg bg-foreground-01 ring-half ring-stroke dark:bg-surface-primary">
               <div className="flex items-center gap-2 px-3 py-1 divider-b-half">
@@ -754,7 +739,7 @@ export function PublishedModal() {
               </div>
 
               <section className="flex flex-col gap-2 px-5 pt-5 pb-3">
-                <h3 className="text-type-caption-1 font-medium text-heading-05">
+                <h3 className="text-type-body-small font-medium text-text-help">
                   Where it’s published
                 </h3>
                 <ul className="flex flex-col overflow-hidden rounded-lg edge-hairline">
@@ -793,7 +778,7 @@ export function PublishedModal() {
                         <p className="text-heading-02">
                           Take {page.key} down from {hostAndPath(url)}?
                         </p>
-                        <p className="text-heading-05">
+                        <p className="text-text-help">
                           The brand’s other pages stay up. You can publish it
                           again any time.
                         </p>
@@ -831,31 +816,31 @@ export function PublishedModal() {
               </section>
             </div>
 
-            <p className="truncate px-5 pt-4 pb-5 text-type-caption-1 text-heading-04">
+            <p className="truncate px-5 pt-4 pb-5 text-type-body-small text-text-help">
               {details}
             </p>
           </div>
-        </ModalCard>
+        </DialogBody>
 
-        <div className="flex items-center justify-end gap-2 px-6 py-4">
+        <DialogFooter>
           {/* Figma 686:15362: Done is plain text on the frame, no fill or edge; Foreground-03 on
               hover, so it shows on the grey frame (owner, 2026-11-04). */}
           <Button
             type="button"
             variant="ghost"
-            size="compact"
+            size="sm"
             className="text-body hover:bg-foreground-03"
             onClick={() => setModalOpen(false)}
           >
             Done
           </Button>
-          <Button asChild size="compact">
+          <Button asChild size="sm">
             <a href={url} target="_blank" rel="noreferrer">
               Open page
             </a>
           </Button>
-        </div>
-      </div>
+        </DialogFooter>
+      </>
     </ModalStack>
   );
 }

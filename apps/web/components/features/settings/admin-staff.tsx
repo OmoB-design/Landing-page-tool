@@ -10,11 +10,15 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogField,
   DialogFooter,
   DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -153,20 +157,20 @@ export function AdminStaff({ initial }: { initial: StaffState }) {
           if (!open && !remove.isPending) setRemoving(null);
         }}
       >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader showClose={false}>
             <DialogTitle>{`Take ${removing?.name ?? ""} off staff?`}</DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogDescription className="text-heading-03">
               They stop seeing what the AI costs and lose the admin page at
               once. Their own workspaces stay as they are. You can add them
               again.
             </DialogDescription>
-          </DialogHeader>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" size="sm" disabled={remove.isPending}>
-                Cancel
-              </Button>
+              <DialogCancel disabled={remove.isPending} />
             </DialogClose>
             <Button
               variant="destructive"
@@ -375,30 +379,22 @@ function AddStaffDialog({
         if (!next) reset();
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form
           onSubmit={submit}
           noValidate
           aria-label="Add staff"
-          className="flex flex-col"
+          className="contents"
         >
-          <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
-            <div className="flex flex-col gap-1">
-              <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                Add staff
-              </DialogTitle>
-              <DialogDescription className="text-type-caption-1 text-heading-05">
-                They need a Lander account already. They see the admin page the
-                next time they open Lander.
-              </DialogDescription>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={ids.email}
-                className="text-type-caption-1 font-medium text-heading-02"
-              >
-                Email
-              </label>
+          <DialogHeader>
+            <DialogTitle>Add staff</DialogTitle>
+            <DialogDescription>
+              They need a Lander account already. They see the admin page the
+              next time they open Lander.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogField htmlFor={ids.email} label="Email">
               <Input
                 id={ids.email}
                 type="email"
@@ -413,14 +409,12 @@ function AddStaffDialog({
                 }}
                 className="h-8 px-2.5"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={ids.role}
-                className="text-type-caption-1 font-medium text-heading-02"
-              >
-                Role
-              </label>
+            </DialogField>
+            <DialogField
+              htmlFor={ids.role}
+              label="Role"
+              hint={STAFF_ROLE_HINTS[role]}
+            >
               <Select
                 value={role}
                 onValueChange={(next) => setRole(next as StaffRole)}
@@ -439,41 +433,24 @@ function AddStaffDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-type-caption-2 text-heading-05">
-                {STAFF_ROLE_HINTS[role]}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-            {error ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-              >
-                {error}
-              </p>
-            ) : (
-              <span className="flex-1" />
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
+            </DialogField>
+            {error ? <DialogNote>{error}</DialogNote> : null}
+          </DialogBody>
+          <DialogFooter>
+            <DialogCancel
               disabled={add.isPending}
               onClick={() => {
                 onOpenChange(false);
                 reset();
               }}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="compact" disabled={add.isPending}>
+            />
+            <Button type="submit" size="sm" disabled={add.isPending}>
               {add.isPending ? (
                 <Spinner className="size-3.5" label="Adding" />
               ) : null}
               Add
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

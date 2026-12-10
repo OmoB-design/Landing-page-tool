@@ -194,7 +194,7 @@ function UpdatePages({
           <Button
             type="button"
             variant="ghost"
-            size="compact"
+            size="sm"
             className={ghost}
             onClick={close}
           >
@@ -203,7 +203,7 @@ function UpdatePages({
         }
       >
         {query.isPending ? (
-          <p className="flex items-center gap-2 text-type-caption-1 text-heading-05">
+          <p className="flex items-center gap-2 text-type-body-small text-text-help">
             <Spinner className="size-3.5" label="Reading the pages" />
             Reading the pages…
           </p>
@@ -227,7 +227,7 @@ function UpdatePages({
             <Button
               type="button"
               variant="ghost"
-              size="compact"
+              size="sm"
               className={ghost}
               onClick={close}
             >
@@ -236,7 +236,7 @@ function UpdatePages({
             {allDone && updated > 0 ? (
               <Button
                 type="button"
-                size="compact"
+                size="sm"
                 onClick={() => setPublishing(true)}
               >
                 Approve and publish all
@@ -290,7 +290,7 @@ function UpdatePages({
       note={staff && n > 0 && chosen.length > 0 ? COST_NOTE : null}
       actions={
         n === 0 ? (
-          <Button type="button" size="compact" onClick={close}>
+          <Button type="button" size="sm" onClick={close}>
             Done
           </Button>
         ) : (
@@ -298,7 +298,7 @@ function UpdatePages({
             <Button
               type="button"
               variant="ghost"
-              size="compact"
+              size="sm"
               className={ghost}
               disabled={busy}
               onClick={close}
@@ -307,7 +307,7 @@ function UpdatePages({
             </Button>
             <Button
               type="button"
-              size="compact"
+              size="sm"
               disabled={busy || chosen.length === 0}
               onClick={() => void start(chosen)}
             >

@@ -2,13 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { ThemeScene } from "@/components/app/illustrations/theme";
@@ -22,8 +16,14 @@ import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogContent,
   DialogDescription,
+  DialogField,
+  DialogFooter,
+  DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -454,44 +454,6 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-/** A labelled field in a modal, as the connect modals draw them. */
-function ModalField({
-  label,
-  htmlFor,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  hint?: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={htmlFor}
-        className="text-type-caption-1 font-medium text-heading-02"
-      >
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p
-          id={`${htmlFor}-error`}
-          role="alert"
-          className="text-type-caption-2 font-medium text-text-danger"
-        >
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-type-caption-2 text-heading-05">{hint}</p>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * Change your password: the current one, then the new one twice. You stay signed in here; other
  * devices are signed out within the hour (D130).
@@ -558,7 +520,7 @@ function PasswordDialog({
         else if (!change.isPending) close();
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form
           onSubmit={form.handleSubmit((values) => {
             setFailure(null);
@@ -566,18 +528,16 @@ function PasswordDialog({
           })}
           noValidate
           aria-label="Change your password"
-          className="flex flex-col"
+          className="contents"
         >
-          <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
-            <div className="flex flex-col gap-1">
-              <DialogTitle className="text-type-body-small font-medium text-heading-01">
-                Change your password
-              </DialogTitle>
-              <DialogDescription className="text-type-caption-1 text-heading-05">
-                You stay signed in here. Other devices are signed out within the
-                hour.
-              </DialogDescription>
-            </div>
+          <DialogHeader>
+            <DialogTitle>Change your password</DialogTitle>
+            <DialogDescription>
+              You stay signed in here. Other devices are signed out within the
+              hour.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
             {/* For password managers: whose password this is. */}
             <input
               type="email"
@@ -587,56 +547,39 @@ function PasswordDialog({
               readOnly
               hidden
             />
-            <ModalField
+            <DialogField
               label="Current password"
               htmlFor={ids.current}
               error={errors.current?.message}
             >
               <Input {...field("current", "current-password")} />
-            </ModalField>
-            <ModalField
+            </DialogField>
+            <DialogField
               label="New password"
               htmlFor={ids.next}
               hint={NEW_HINT}
               error={errors.next?.message}
             >
               <Input {...field("next", "new-password")} />
-            </ModalField>
-            <ModalField
+            </DialogField>
+            <DialogField
               label="Confirm new password"
               htmlFor={ids.confirm}
               error={errors.confirm?.message}
             >
               <Input {...field("confirm", "new-password")} />
-            </ModalField>
-          </div>
-          <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-            {failure ? (
-              <p
-                role="alert"
-                className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-              >
-                {failure}
-              </p>
-            ) : (
-              <span className="flex-1" />
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={change.isPending}
-              onClick={close}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="compact" disabled={change.isPending}>
+            </DialogField>
+            {failure ? <DialogNote>{failure}</DialogNote> : null}
+          </DialogBody>
+          <DialogFooter>
+            <DialogCancel disabled={change.isPending} onClick={close} />
+            <Button type="submit" size="sm" disabled={change.isPending}>
               {change.isPending ? (
                 <Spinner className="size-3.5" label="Changing" />
               ) : null}
               Change password
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

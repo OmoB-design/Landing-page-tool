@@ -1,12 +1,18 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
+  DialogCancel,
   DialogContent,
   DialogDescription,
+  DialogField,
+  DialogFooter,
+  DialogHeader,
+  DialogNote,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -65,7 +71,7 @@ export function OfferDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh gap-0 overflow-y-auto p-0 sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         {open ? (
           <OfferForm
             initial={initial ?? EMPTY_OFFER}
@@ -149,18 +155,16 @@ function OfferForm({
       onSubmit={(event) => void submit(event)}
       noValidate
       aria-label={editing ? "Edit offer" : "New offer"}
-      className="flex flex-col"
+      className="contents"
     >
-      <div className="flex flex-col gap-5 px-6 pt-6 pb-6">
-        <div className="flex flex-col gap-1">
-          <DialogTitle className="text-type-body-small font-medium text-heading-01">
-            {editing ? "Edit offer" : "New offer"}
-          </DialogTitle>
-          <DialogDescription className="text-type-caption-1 text-heading-05">
-            The deal a page sells. Pick it for each page you build.
-          </DialogDescription>
-        </div>
-        <Row label="Name" htmlFor={`${id}-name`} error={errors.name}>
+      <DialogHeader>
+        <DialogTitle>{editing ? "Edit offer" : "New offer"}</DialogTitle>
+        <DialogDescription>
+          The deal a page sells. Pick it for each page you build.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <DialogField label="Name" htmlFor={`${id}-name`} error={errors.name}>
           <Input
             id={`${id}-name`}
             value={values.name}
@@ -170,8 +174,8 @@ function OfferForm({
             onChange={(event) => set("name", event.target.value)}
             className="h-8 px-2.5"
           />
-        </Row>
-        <Row
+        </DialogField>
+        <DialogField
           label="Price change"
           htmlFor={`${id}-price`}
           error={errors.price_value}
@@ -231,8 +235,8 @@ function OfferForm({
               </div>
             ) : null}
           </div>
-        </Row>
-        <Row
+        </DialogField>
+        <DialogField
           label="How the customer gets it"
           htmlFor={`${id}-checkout`}
           error={errors.code}
@@ -273,8 +277,8 @@ function OfferForm({
               />
             ) : null}
           </div>
-        </Row>
-        <Row
+        </DialogField>
+        <DialogField
           label="Promo line"
           htmlFor={`${id}-promo`}
           error={errors.promo_text}
@@ -288,8 +292,8 @@ function OfferForm({
             onChange={(event) => set("promo_text", event.target.value)}
             className="h-8 px-2.5"
           />
-        </Row>
-        <Row
+        </DialogField>
+        <DialogField
           label="Details for the copy"
           htmlFor={`${id}-details`}
           error={errors.details}
@@ -303,16 +307,16 @@ function OfferForm({
             rows={3}
             onChange={(event) => set("details", event.target.value)}
           />
-        </Row>
+        </DialogField>
         <label
           htmlFor={`${id}-default`}
           className="flex items-center justify-between gap-4"
         >
           <span className="flex flex-col gap-0.5">
-            <span className="text-type-caption-1 font-medium text-heading-02">
+            <span className="text-type-body-large leading-5 font-medium text-heading-01">
               Use for new pages
             </span>
-            <span className="text-type-caption-2 text-heading-05">
+            <span className="text-type-body-small text-text-help">
               New page starts with this offer chosen.
             </span>
           </span>
@@ -322,65 +326,15 @@ function OfferForm({
             onCheckedChange={(checked) => set("is_default", checked)}
           />
         </label>
-      </div>
-      <div className="flex items-center gap-2 px-6 py-4 divider-t-half">
-        {failure ? (
-          <p
-            role="alert"
-            className="min-w-0 flex-1 text-type-caption-1 font-medium text-text-danger"
-          >
-            {failure}
-          </p>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="compact"
-          disabled={saving}
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" size="compact" disabled={saving}>
+        {failure ? <DialogNote>{failure}</DialogNote> : null}
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel disabled={saving} onClick={onCancel} />
+        <Button type="submit" size="sm" disabled={saving}>
           {saving ? <Spinner className="size-3.5" label="Saving" /> : null}
           {editing ? "Save" : "Create offer"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
-  );
-}
-
-function Row({
-  label,
-  htmlFor,
-  error,
-  hint,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  error?: string;
-  hint?: string | null;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={htmlFor}
-        className="text-type-caption-1 font-medium text-heading-02"
-      >
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p className="text-type-caption-2 font-medium text-text-danger">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="text-type-caption-2 text-heading-05">{hint}</p>
-      ) : null}
-    </div>
   );
 }

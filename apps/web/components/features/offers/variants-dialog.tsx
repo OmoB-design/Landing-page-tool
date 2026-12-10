@@ -88,7 +88,7 @@ export function VariantsDialog({
             <CancelButton disabled={busy} onClick={close} />
             <Button
               type="button"
-              size="compact"
+              size="sm"
               disabled={busy || ticked.length === 0}
               onClick={() => void make()}
             >
@@ -104,12 +104,12 @@ export function VariantsDialog({
         band={{
           title: "Offers",
           content: offers.isPending ? (
-            <p className="flex items-center gap-2 text-heading-05">
+            <p className="flex items-center gap-2 text-text-help">
               <Spinner className="size-3.5" label="Loading offers" />
               Loading the brand’s offers…
             </p>
           ) : others.length === 0 ? (
-            <p className="text-heading-05">
+            <p className="text-text-help">
               The brand has no other offers yet. Add some on its Offers tab.
             </p>
           ) : (
