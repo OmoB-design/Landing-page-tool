@@ -117,3 +117,106 @@ export const briefingSchema = z.object({
   objections: z.array(z.string()),
 });
 export type Briefing = z.infer<typeof briefingSchema>;
+
+// Products by hand (B15.4a, D166) ─────────────────────────────────────────────
+
+/** The currencies offered when adding a product by hand (the store's own code otherwise). */
+export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NGN"] as const;
+
+/** "Add by hand": what a page needs to sell the product. Specs and selling points come later,
+ * on the product page. */
+export const manualProductFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: "Enter the product name." })
+      .max(200, { error: "Keep it under 200 characters." }),
+    price: amount,
+    sale_price: amount,
+    currency: z
+      .string()
+      .trim()
+      .regex(/^[A-Z]{3}$/, { error: "Choose a currency." }),
+    description: text(3000),
+    url: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || /^https?:\/\/\S+\.\S+/.test(value), {
+        error: "Enter a full address, e.g. https://brand.com/products/name",
+      }),
+  })
+  .refine((values) => values.sale_price === "" || values.price !== "", {
+    path: ["price"],
+    error: "Add the regular price too.",
+  })
+  .refine(
+    (values) =>
+      values.sale_price === "" ||
+      values.price === "" ||
+      Number(values.sale_price) < Number(values.price),
+    {
+      path: ["sale_price"],
+      error: "The sale price should be lower than the regular price.",
+    },
+  );
+export type ManualProductFormValues = z.infer<typeof manualProductFormSchema>;
+
+/** POST /api/brands/[brandId]/products: the form, with empty fields left out. */
+export const manualProductRequestSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  price: z.string().nullable(),
+  sale_price: z.string().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  description: z.string().max(5000).nullable(),
+  url: z.string().max(2000).nullable(),
+});
+export type ManualProductRequest = z.infer<typeof manualProductRequestSchema>;
+
+export function manualProductRequest(
+  values: ManualProductFormValues,
+): ManualProductRequest {
+  const or = (value: string) => (value.trim() === "" ? null : value.trim());
+  return {
+    name: values.name.trim(),
+    price: or(values.price),
+    sale_price: or(values.sale_price),
+    currency: values.currency,
+    description: or(values.description),
+    url: or(values.url),
+  };
+}
+
+export const manualProductCreatedSchema = z.object({
+  id: z.string(),
+  handle: z.string(),
+});
+
+/** POST /api/products/[productId]/photos: a picture prepared in the browser (lib/pages/images). */
+export const productPhotoUploadSchema = z.object({
+  data_url: z
+    .string()
+    .max(6_000_000, { error: "That picture is too large. Try one under 4 MB." })
+    .regex(/^data:image\/(png|jpeg|webp);base64,/, {
+      error: "Pictures must be PNG, JPEG or WebP.",
+    }),
+});
+
+/** PUT /api/products/[productId]/photos: the photos in their new order; left out = removed. */
+export const productPhotoOrderSchema = z.object({
+  photos: z.array(z.string().min(1)).max(200),
+});
+
+export const productPhotoSchema = z.object({
+  source_url: z.string(),
+  asset_id: z.string().nullable(),
+  alt: z.string().nullable(),
+  url: z.string().nullable(),
+});
+export type ProductPhoto = z.infer<typeof productPhotoSchema>;
+export const productPhotosSchema = z.object({
+  photos: z.array(productPhotoSchema),
+});
+
+/** A product can have up to this many photos (the worker's MAX_PHOTOS). */
+export const MAX_PHOTOS = 24;

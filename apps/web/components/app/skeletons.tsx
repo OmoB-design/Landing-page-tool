@@ -131,7 +131,7 @@ export function SkeletonRow({
     <li
       aria-hidden
       data-row=""
-      className="flex h-10 items-center gap-3 rounded-item pr-4 divider-b-half"
+      className="row-line relative flex h-10 items-center gap-3 rounded-item pr-4"
     >
       <span className={cn("flex min-w-0 flex-1 items-center pl-4", gap)}>
         {leading}

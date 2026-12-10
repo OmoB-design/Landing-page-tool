@@ -3,10 +3,10 @@ store or page; `ProductEnrichment` and `Briefing` are the AI passes' structured 
 names match the `products` table and its JSON columns where they overlap."""
 
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 PullSource = Literal["shopify_json", "jsonld", "og", "h1"]
 
@@ -100,3 +100,58 @@ class Briefing(BaseModel):
     benefits: list[str]
     features: list[str]
     objections: list[str]
+
+
+# Products by hand (B15.4a, D166) ----------------------------------------------------------------
+
+MAX_PHOTOS = 24
+Money = Annotated[Decimal, Field(ge=0, le=1_000_000, max_digits=12, decimal_places=2)]
+
+
+class ManualProductRequest(BaseModel):
+    """A product entered by hand: what a page needs to sell it. Specs and selling points are
+    added afterwards on the product page."""
+
+    org_id: UUID
+    name: str = Field(min_length=1, max_length=200)
+    price: Money | None = None
+    sale_price: Money | None = None
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    description: str | None = Field(default=None, max_length=5000)
+    url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://\S+$")
+
+    @model_validator(mode="after")
+    def _sale_below_price(self) -> "ManualProductRequest":
+        if self.sale_price is not None and self.price is None:
+            raise ValueError("Add the regular price too.")
+        if self.sale_price is not None and self.price is not None and self.sale_price >= self.price:
+            raise ValueError("The sale price must be lower than the price.")
+        return self
+
+
+class ManualProductCreated(BaseModel):
+    id: UUID
+    handle: str
+
+
+class ProductPhotoUpload(BaseModel):
+    org_id: UUID
+    data_url: str = Field(min_length=1, max_length=12_000_000)
+
+
+class ProductPhotoOrder(BaseModel):
+    """The product's photos in their new order, by address; a photo left out is removed."""
+
+    org_id: UUID
+    photos: list[str] = Field(max_length=200)
+
+
+class ProductPhoto(BaseModel):
+    source_url: str
+    asset_id: UUID | None = None
+    alt: str | None = None
+    url: str | None = None
+
+
+class ProductPhotos(BaseModel):
+    photos: list[ProductPhoto]

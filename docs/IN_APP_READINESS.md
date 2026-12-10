@@ -473,7 +473,7 @@ Each is one plan → go → build → report cycle; several pair with a LAUNCH_P
 | B15.1 Copy and naming sweep (§3.9, §2.4), tab titles, hide Search (built 2026-12-10, D162)                                 | G1   | M    | —          |
 | B15.2 Costs out of sight, usage in pages (§3.10) (built 2026-12-10, D164)                                                 | G1   | M    | B11.2      |
 | B15.3 Account essentials: forgot password, terms acceptance, signed-out dialog, `next`, local sign-out, email links, resend (§3.1 G1) | G1 | M | B11.1 |
-| B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1)    | G1   | M    | —          |
+| B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1; B15.4a products, photos and the guard built 2026-12-10, D166; B15.4b fonts next) | G1   | M    | —          |
 | B15.5 Template to page: library Use → wizard, Top 5 starter, images default, batch text (§3.3 G1)                         | G1   | S    | B11.5      |
 | B15.6 Publish anywhere: destination choice, Shopify without Vercel, tracking pixels, the editable-drafts fix (§3.5 G1)     | G1   | L    | B11.3      |
 | B15.7 Never stranded, never lose typing: error screens, desk unreachable, save status, unload guard, plain errors (§3.4, §3.7 G1) | G1 | M | B10.2 |

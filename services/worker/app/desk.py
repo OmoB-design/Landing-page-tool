@@ -24,7 +24,7 @@ import structlog
 from psycopg import errors
 from psycopg.types.json import Jsonb
 
-from app import share
+from app import product_shots, share
 from app.db import read, transaction
 from app.engines import comparison, formatting, fragments, paragraphs, proof, visibility
 from app.engines import recolor as recolor_engine
@@ -98,7 +98,7 @@ def _load(conn: Any, org_id: UUID, build_id: UUID, *, lock: bool = False) -> dic
     one round trip (B4.5, D124)."""
     build = conn.execute(
         f"""
-        select b.id, b.org_id, b.brand_id, b.template_id, b.status, b.page_version,
+        select b.id, b.org_id, b.brand_id, b.template_id, b.product_id, b.status, b.page_version,
                b.working_html_path, b.approved_at, b.approved_by, b.report, b.wizard,
                b.offer_id, b.offer,
                (select j.id from jobs j
@@ -566,6 +566,8 @@ def _change(
         author_type=(build["wizard"] or {}).get("author_type"),
         facts=comparison.facts_from_report(report),
     )
+    shots = product_shots.count(conn, build["org_id"], build.get("product_id"), html)
+    report = product_shots.with_count(report, shots)
     if edited:
         desk = dict(report.get("desk") or {})
         earlier = list(desk.get("edited", []))
@@ -779,6 +781,8 @@ def undo(org_id: UUID, build_id: UUID, user_id: UUID | None, base_version: int) 
             author_type=(build["wizard"] or {}).get("author_type"),
             facts=comparison.facts_from_report(report),
         )
+        shots = product_shots.count(conn, org_id, build.get("product_id"), html)
+        report = product_shots.with_count(report, shots)
         conn.execute(
             "delete from build_snapshots where build_id = %(b)s and seq = %(s)s",
             {"b": build_id, "s": newest["seq"]},

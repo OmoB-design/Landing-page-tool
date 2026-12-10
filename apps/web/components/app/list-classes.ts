@@ -17,12 +17,12 @@ export const LIST_BAND =
   "flex h-7.5 w-full items-center gap-1 rounded-lg bg-surface-primary pl-4 text-left text-type-body-small font-medium text-heading-01 shadow-panel ring-half ring-stroke-strong ring-inset";
 
 /**
- * A 40 px row (Figma: Page List in a tray): 12 px corners, a 0.5 px hairline below, Foreground-02
- * on hover (Foreground-01 in dark, Figma Tests/List - Dark). Rows of their own making (Brands,
- * Products, Offers) use it too, with `data-row` on them.
+ * A 40 px row (Figma: Page List in a tray): 12 px corners, a straight 0.5 px hairline below
+ * (row-line; owner 2026-12-10), Foreground-02 on hover (Foreground-01 in dark, Figma Tests/List -
+ * Dark). Rows of their own making (Brands, Products, Offers) use it too, with `data-row` on them.
  */
 export const LIST_ROW =
-  "group/row relative flex h-10 items-center gap-3 rounded-item pr-4 divider-b-half hover:bg-foreground-02 has-focus-visible:bg-foreground-02 dark:hover:bg-foreground-01 dark:has-focus-visible:bg-foreground-01";
+  "group/row relative flex h-10 items-center gap-3 rounded-item pr-4 row-line hover:bg-foreground-02 has-focus-visible:bg-foreground-02 dark:hover:bg-foreground-01 dark:has-focus-visible:bg-foreground-01";
 
 /** A page with copies: a white card like the header (Figma batch, TBK-6). */
 export const LIST_ROW_CARD =

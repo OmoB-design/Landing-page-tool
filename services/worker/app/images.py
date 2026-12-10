@@ -357,21 +357,35 @@ def restore(
     return desk._finish(org_id, build_id, stale, html=new_html)
 
 
-def upload(org_id: UUID, build_id: UUID, request: ImageUpload) -> UploadedImage:
-    """A picture from the user's computer, checked (PNG, JPEG or WebP, up to 8 MB) and stored as
-    one of the workspace's assets."""
-    with transaction() as conn:
-        desk._load(conn, org_id, build_id)
-    match = _DATA_URL.match(request.data_url.strip())
+class PictureError(ValueError):
+    """A picture from the user's computer that can't be used; the message says why."""
+
+
+def read_picture(data_url: str) -> tuple[bytes, str]:
+    """A picture from the user's computer, as a data URL, checked (PNG, JPEG or WebP, up to 8 MB,
+    and readable): its bytes and type. Shared by the image studio and product photos (B15.4a)."""
+    match = _DATA_URL.match(data_url.strip())
     if not match:
-        raise desk.DeskEditError("Pictures must be PNG, JPEG or WebP.")
+        raise PictureError("Pictures must be PNG, JPEG or WebP.")
     data = base64.b64decode(match.group(2))
     if len(data) > MAX_UPLOAD_BYTES:
-        raise desk.DeskEditError("Pictures can be up to 8 MB.")
+        raise PictureError("Pictures can be up to 8 MB.")
     try:
         with Image.open(io.BytesIO(data)) as image:
             image.verify()
     except Exception as exc:
-        raise desk.DeskEditError("That picture couldn't be read.") from exc
-    asset = storage.store_asset(org_id, data, f"image/{match.group(1)}")
+        raise PictureError("That picture couldn't be read.") from exc
+    return data, f"image/{match.group(1)}"
+
+
+def upload(org_id: UUID, build_id: UUID, request: ImageUpload) -> UploadedImage:
+    """A picture from the user's computer, checked and stored as one of the workspace's
+    assets."""
+    with transaction() as conn:
+        desk._load(conn, org_id, build_id)
+    try:
+        data, mime = read_picture(request.data_url)
+    except PictureError as exc:
+        raise desk.DeskEditError(str(exc)) from exc
+    asset = storage.store_asset(org_id, data, mime)
     return UploadedImage(asset_id=asset.id, url=asset.url)

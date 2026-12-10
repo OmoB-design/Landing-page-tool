@@ -1393,14 +1393,28 @@
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
+/* A list row's 0.5 px hairline, straight from edge to edge (owner, 10 Dec 2026: "it is a straight
+   line"). An inset shadow follows the row's 12 px corners and bends up at both ends; this draws it
+   with ::after, which the corners don't shape. The row must be positioned (relative). */
+@utility row-line {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 0.5px;
+    background: var(--color-stroke);
+    pointer-events: none;
+  }
+}
 /* The rows of a list in its tray (owner's Figma, 8 Dec 2026): each [data-row] draws its hairline
-   (divider-b-half), except the list's last row: a flat list's last item, a group's last row
-   without open copies, or the last copy of the group's last row. */
+   (row-line), except the list's last row: a flat list's last item, a group's last row without
+   open copies, or the last copy of the group's last row. */
 @utility list-rows {
-  & > [data-row]:last-child,
-  & > li:last-child > [data-row]:last-child,
-  & > li:last-child > ul > li:last-child > [data-row] {
-    --tw-inset-shadow: 0 0 #0000;
+  & > [data-row]:last-child::after,
+  & > li:last-child > [data-row]:last-child::after,
+  & > li:last-child > ul > li:last-child > [data-row]::after {
+    content: none;
   }
 }
 

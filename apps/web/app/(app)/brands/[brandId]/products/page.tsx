@@ -42,8 +42,14 @@ async function Products({ params }: { params: Promise<{ brandId: string }> }) {
   const site = brand.row.url
     ? new URL(brand.row.url).origin
     : "https://brand.com";
+  // A product added by hand starts in the currency the brand's other products use.
+  const currency = products.find((p) => p.currency)?.currency ?? "USD";
   return (
-    <AddProduct brandId={brand.row.id} placeholder={`${site}/products/…`}>
+    <AddProduct
+      brandId={brand.row.id}
+      placeholder={`${site}/products/…`}
+      currency={currency}
+    >
       <BrandColumn width="list">
         {products.length > 0 ? (
           <ProductsList
@@ -57,7 +63,7 @@ async function Products({ params }: { params: Promise<{ brandId: string }> }) {
           />
         ) : (
           <p className="py-3 text-center text-type-body-small font-medium text-heading-05">
-            No products yet. Paste a product page above to add one.
+            No products yet. Paste a product page above, or add one by hand.
           </p>
         )}
       </BrandColumn>

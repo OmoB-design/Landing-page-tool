@@ -12,12 +12,15 @@ import {
 import {
   SortableContext,
   arrayMove,
+  rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { type HTMLAttributes, type ReactNode, useId } from "react";
+
+import { cn } from "@/lib/utils";
 
 /** Props for the element that starts a drag (a handle), from `SortableList`'s `renderItem`. */
 export type DragHandleProps = HTMLAttributes<HTMLElement> & {
@@ -33,6 +36,14 @@ type SortableListProps = {
   /** Called with the new order and the moved item when a drag ends somewhere new. */
   onReorder: (ids: string[], moved: string) => void;
   disabled?: boolean;
+  /** "grid": items in rows (photos, B15.4a), moved in two directions; `className` lays them out. */
+  layout?: "list" | "grid";
+  /** The list's own classes (a grid's columns and gaps). */
+  className?: string;
+  /** What one item is, for the keyboard instructions ("a section", "a photo"). */
+  noun?: string;
+  /** `li`s after the items that don't move (a grid's "Add" tile). */
+  trailing?: ReactNode;
   renderItem: (
     id: string,
     handle: DragHandleProps,
@@ -41,9 +52,9 @@ type SortableListProps = {
 };
 
 /**
- * A vertical list reordered by dragging a handle, with the pointer or the keyboard (focus the
- * handle, Space to pick up, arrows to move, Space to drop, Escape to cancel). Wraps dnd-kit so
- * feature code doesn't import it (D20).
+ * A vertical list (or a grid) reordered by dragging a handle, with the pointer or the keyboard
+ * (focus the handle, Space to pick up, arrows to move, Space to drop, Escape to cancel). Wraps
+ * dnd-kit so feature code doesn't import it (D20).
  */
 export function SortableList({
   ids,
@@ -51,6 +62,10 @@ export function SortableList({
   itemName,
   onReorder,
   disabled = false,
+  layout = "list",
+  className,
+  noun = "a section",
+  trailing,
   renderItem,
 }: SortableListProps) {
   // dnd-kit numbers its accessibility ids per page load; a React id keeps them the same in the
@@ -81,8 +96,7 @@ export function SortableList({
       onDragEnd={onDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable:
-            "To move a section, press Space to pick it up, use the arrow keys to move it, then press Space to drop it or Escape to cancel.",
+          draggable: `To move ${noun}, press Space to pick it up, use the arrow keys to move it, then press Space to drop it or Escape to cancel.`,
         },
         announcements: {
           onDragStart: ({ active }) =>
@@ -102,13 +116,20 @@ export function SortableList({
     >
       <SortableContext
         items={ids}
-        strategy={verticalListSortingStrategy}
+        strategy={
+          layout === "grid" ? rectSortingStrategy : verticalListSortingStrategy
+        }
         disabled={disabled}
       >
-        <ul role="list" aria-label={label} className="flex flex-col gap-1">
+        <ul
+          role="list"
+          aria-label={label}
+          className={cn(layout === "list" && "flex flex-col gap-1", className)}
+        >
           {ids.map((id) => (
             <SortableRow key={id} id={id} renderItem={renderItem} />
           ))}
+          {trailing}
         </ul>
       </SortableContext>
     </DndContext>

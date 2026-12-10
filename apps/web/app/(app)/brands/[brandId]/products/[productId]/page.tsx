@@ -8,14 +8,12 @@ import { BrandColumn, BrandFrame } from "@/components/app/brand-frame";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
 import { ProductActions } from "@/components/features/products/product-actions";
 import { ProductBriefing } from "@/components/features/products/product-briefing";
+import { ProductPhotos } from "@/components/features/products/product-photos";
 import {
   ProductForm,
   ProductFormSkeleton,
 } from "@/components/features/products/product-form";
-import {
-  ProductImages,
-  ProductOptions,
-} from "@/components/features/products/product-media";
+import { ProductOptions } from "@/components/features/products/product-media";
 import {
   ChevronLeftFigmaIcon,
   ExternalLinkSmallFigmaIcon,
@@ -35,7 +33,6 @@ const SOURCE_LABELS: Record<string, string> = {
   jsonld: "the page's product data",
   og: "the page's share tags",
   h1: "the page heading",
-  manual: "hand entry",
 };
 
 export default function ProductPage({
@@ -100,7 +97,10 @@ async function Product({
                       className="size-0.75 rounded-full bg-foreground-03"
                     />
                     <span>
-                      From {SOURCE_LABELS[row.pull_source] ?? row.pull_source},{" "}
+                      {row.pull_source === "manual"
+                        ? "Added by hand"
+                        : `From ${SOURCE_LABELS[row.pull_source] ?? row.pull_source}`}
+                      ,{" "}
                       <time
                         dateTime={row.pulled_at}
                         title={new Date(row.pulled_at).toLocaleString("en-GB")}
@@ -139,8 +139,13 @@ async function Product({
       {/* Images, details and options, closed by a full-width line 32 px below. */}
       <section className="px-6 pb-8 divider-b-thin">
         <div className="mx-auto flex w-full max-w-150 flex-col gap-6 py-1.5">
-          <Section title="Images">
-            <ProductImages images={product.images} />
+          <Section title="Photos">
+            {/* Remount when the product is pulled again (its photos may have changed). */}
+            <ProductPhotos
+              key={row.pulled_at ?? row.id}
+              productId={row.id}
+              photos={product.images}
+            />
           </Section>
           <Section title="Details">
             {/* Remount only when the product is pulled again: saving keeps what's being typed. */}
@@ -173,7 +178,7 @@ async function Product({
 /**
  * The product page while it loads, measured against the loaded page (2026-10-31): the back link;
  * the name, price and store address as lines of their own type; the real action buttons (out of
- * reach); a row of four image tiles; the details form itself, empty; and the options title.
+ * reach); a row of four photo tiles and the line under them; the details form itself, empty; and the options title.
  */
 function ProductSkeleton() {
   return (
@@ -208,14 +213,18 @@ function ProductSkeleton() {
       <SkeletonStatus label="Loading the product" />
       <section className="px-6 pb-8 divider-b-thin">
         <div className="mx-auto flex w-full max-w-150 flex-col gap-6 py-1.5">
-          <Section title="Images">
-            <ul aria-hidden className="grid grid-cols-3 gap-4 sm:grid-cols-4">
-              {[0, 1, 2, 3].map((tile) => (
-                <li key={tile} className="aspect-square">
-                  <Skeleton height="100%" radius="var(--radius-sm)" />
-                </li>
-              ))}
-            </ul>
+          <Section title="Photos">
+            {/* The tiles, then the line under them (ProductPhotos). */}
+            <div aria-hidden className="flex flex-col gap-3">
+              <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+                {[0, 1, 2, 3].map((tile) => (
+                  <li key={tile} className="aspect-square">
+                    <Skeleton height="100%" radius="var(--radius-sm)" />
+                  </li>
+                ))}
+              </ul>
+              <SkeletonText className="text-type-caption-1" width={300} />
+            </div>
           </Section>
           <Section title="Details">
             <ProductFormSkeleton />

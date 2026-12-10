@@ -5,6 +5,7 @@ work out their sizes, and write the chosen images in.
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal
 
@@ -136,3 +137,21 @@ def apply_images(
                     del img[attr]
             replaced += 1
     return serialize(soup), {"replaced": replaced, "dropped": dropped}
+
+
+def template_product_shots(
+    html: str, own_prefixes: Collection[str], own_urls: Collection[str] = ()
+) -> int:
+    """How many product slots (`data-lp-product`) still show a picture that isn't the brand's
+    (B15.4a, D166): one whose address starts with none of `own_prefixes` (the workspace's own
+    stored pictures) and isn't one of `own_urls` (the product's photos, by their store address
+    when they couldn't be stored). That's the template's demo product shot or an empty
+    placeholder: a page showing it can't be published (the publish gate)."""
+    soup = parse(html)
+    count = 0
+    for img in soup.select("img[data-lp-product]"):
+        src = str(img.get("src") or "").strip()
+        if src in own_urls or any(src.startswith(prefix) for prefix in own_prefixes if prefix):
+            continue
+        count += 1
+    return count

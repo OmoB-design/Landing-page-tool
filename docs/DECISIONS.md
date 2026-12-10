@@ -820,6 +820,13 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* outside users are coming (LAUNCH_PLAN Gate 1); letting workspaces in, raising a limit and adding a colleague shouldn't need SQL. A separate area keeps customers' Settings free of things they can't use; roles let the owner add help without handing over sign-ups and the staff list.
 
+**D166: Products by hand, product photos, and the template's product shot blocks publishing (B15.4a).** Locked (owner, 2026-12-10: "yes, go with B15.4a and your recommendations").
+- **Add a product by hand.** On a brand's Products tab and in the wizard's first step, for a store Lander can't read or a product that isn't online yet: name, price, sale price, currency, description, an optional store link and photos. Specs, selling points and selling context are added on the product's page afterwards. The worker saves it (members can't insert products), with `pull_source = 'manual'`, a free handle (`-2`, `-3`… past trashed ones) and the brand checked to be the workspace's own. A failed pull offers it with the link filled in. In the wizard the new product is chosen once the refreshed data has it.
+- **Product photos.** On a product's page: add (PNG, JPEG or WebP, made smaller in the browser, at most 24), remove, and reorder by dragging or with the keyboard; the first is the main product shot. Stored as the workspace's assets; `products.images` keeps `{source_url, alt, asset_id}` and the worker writes it (members can't). A reorder names the photos it keeps, so a list changed elsewhere is refused rather than overwritten.
+- **The wizard warns** when the chosen product has no photos, with Add photos in place.
+- **Publishing is blocked** while a product slot (`img[data-lp-product]`) still shows a picture that isn't the workspace's own or one of the product's photos (the template's demo shot or an empty placeholder). The count is written to the page's report whenever the page changes (build, edit, undo), so the gate doesn't open the page. Like placeholder images, it can only be passed with the owner's testing switch. Pages built before this had the count added (all 36 at 0).
+*Why:* pages could only be made for products Lander could read from a store, and a page could go live selling the template's product. Both stopped outside users at Gate 1 (IN_APP_READINESS §3.2).
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

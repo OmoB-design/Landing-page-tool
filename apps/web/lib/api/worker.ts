@@ -28,6 +28,11 @@ import {
 } from "@/lib/validators/analytics";
 import { type Usage, usageSchema } from "@/lib/validators/usage";
 import {
+  type ManualProductRequest,
+  manualProductCreatedSchema,
+  productPhotosSchema,
+} from "@/lib/validators/product";
+import {
   type AdminWorkspace,
   type StaffRole,
   type StaffState,
@@ -161,7 +166,7 @@ function detailMessage(body: unknown): string | undefined {
 }
 
 async function callWorker<T>(
-  method: "GET" | "POST" | "PATCH" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   accessToken: string,
   body: unknown,
@@ -1010,6 +1015,59 @@ export function uploadImage(
     uploadedImageSchema,
     "Couldn't upload that picture.",
     30_000,
+  );
+}
+
+// ── Products by hand and their photos (worker /brands/{id}/products, /products/{id}/photos,
+// B15.4a, D166) ──
+
+/** A product entered by hand on one of the workspace's brands. */
+export function createManualProduct(
+  accessToken: string,
+  orgId: string,
+  brandId: string,
+  product: ManualProductRequest,
+): Promise<z.infer<typeof manualProductCreatedSchema>> {
+  return postToWorker(
+    `/brands/${encodeURIComponent(brandId)}/products`,
+    accessToken,
+    { org_id: orgId, ...product },
+    manualProductCreatedSchema,
+    "Couldn't add the product.",
+  );
+}
+
+/** A photo from the user's computer, added at the end of the product's photos. */
+export function addProductPhoto(
+  accessToken: string,
+  orgId: string,
+  productId: string,
+  dataUrl: string,
+): Promise<z.infer<typeof productPhotosSchema>> {
+  return postToWorker(
+    `/products/${encodeURIComponent(productId)}/photos`,
+    accessToken,
+    { org_id: orgId, data_url: dataUrl },
+    productPhotosSchema,
+    "Couldn't add that photo.",
+    30_000,
+  );
+}
+
+/** The product's photos in a new order; any left out are removed. */
+export function setProductPhotos(
+  accessToken: string,
+  orgId: string,
+  productId: string,
+  photos: string[],
+): Promise<z.infer<typeof productPhotosSchema>> {
+  return callWorker(
+    "PUT",
+    `/products/${encodeURIComponent(productId)}/photos`,
+    accessToken,
+    { org_id: orgId, photos },
+    productPhotosSchema,
+    "Couldn't save the photos.",
   );
 }
 

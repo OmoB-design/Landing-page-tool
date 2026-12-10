@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { authLinkClass } from "@/components/app/auth-frame";
@@ -24,6 +25,8 @@ import {
   productUrlSchema,
 } from "@/lib/validators/product";
 
+import { AddProductDialog } from "./add-product-dialog";
+
 /** The worker's product_pull steps (services/worker/app/jobs/kinds/product_pull.py). */
 export const PULL_STEPS = [
   { id: "store", label: "Read the store's product data" },
@@ -41,12 +44,18 @@ export const PULL_STEPS = [
 export function AddProduct({
   brandId,
   placeholder,
+  currency,
   children,
 }: {
   brandId: string;
   placeholder: string;
+  /** The brand's usual currency, for a product added by hand. */
+  currency: string;
   children: ReactNode;
 }) {
+  const router = useRouter();
+  // "Add it by hand" (B15.4a): the dialog, and the store link it starts with.
+  const [manual, setManual] = useState<{ url: string } | null>(null);
   const startJob = useStartJob();
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -125,9 +134,22 @@ export function AddProduct({
               {startJob.error.message}
             </p>
           ) : null}
+          <ByHand onClick={() => setManual({ url: "" })} />
         </form>
       }
     >
+      <AddProductDialog
+        // A fresh form each time it opens, with the link it was opened with.
+        key={manual?.url ?? ""}
+        brandId={brandId}
+        currency={currency}
+        defaultUrl={manual?.url ?? ""}
+        open={manual !== null}
+        onOpenChange={(open) => {
+          if (!open) setManual(null);
+        }}
+        onCreated={({ id }) => router.push(`/brands/${brandId}/products/${id}`)}
+      />
       {job ? (
         <div className="flex justify-center px-6 py-1.5">
           <JobSteps
@@ -137,6 +159,21 @@ export function AddProduct({
             className="w-75 [&_.ui-progress]:pb-6.5"
           />
         </div>
+      ) : null}
+      {job?.status === "failed" ? (
+        <BrandColumn width="list">
+          <p className="text-type-body-small text-heading-05">
+            Lander couldn&apos;t read that page.{" "}
+            <button
+              type="button"
+              onClick={() => setManual({ url: url.trim() })}
+              className={authLinkClass}
+            >
+              Add it by hand
+            </button>{" "}
+            instead.
+          </p>
+        </BrandColumn>
       ) : null}
       {pulled ? (
         <BrandColumn width="list">
@@ -198,6 +235,18 @@ function PullResult({
   );
 }
 
+/** Under the form: for a store Lander can't read, or a product that isn't online yet. */
+function ByHand({ onClick }: { onClick?: () => void }) {
+  return (
+    <p className="text-center text-type-caption-1 text-heading-05">
+      No product page, or one Lander can&apos;t read?{" "}
+      <button type="button" onClick={onClick} className={authLinkClass}>
+        Add it by hand
+      </button>
+    </p>
+  );
+}
+
 /** The Products tab while the brand loads: the same form, its field's example still to come. */
 export function AddProductSkeleton({ children }: { children: ReactNode }) {
   return (
@@ -217,6 +266,7 @@ export function AddProductSkeleton({ children }: { children: ReactNode }) {
           <Button type="button" size="compact" className="h-8.5 w-full">
             Add product
           </Button>
+          <ByHand />
         </div>
       }
     >

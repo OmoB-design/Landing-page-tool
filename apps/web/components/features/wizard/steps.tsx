@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { JobSteps } from "@/components/app/job-steps";
 import { SelectField } from "@/components/app/select-field";
 import { SkeletonText } from "@/components/app/skeletons";
 import { TypeGlyph, templateTypeLabel } from "@/components/app/type-glyph";
 import { Button } from "@/components/ui/button";
-import { CheckIcon, TemplatesIcon } from "@/components/ui/icons";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { CheckIcon, TemplatesIcon, WarningIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -43,6 +56,9 @@ import {
   type WizardState,
   competitorProblem,
 } from "@/lib/wizard/state";
+
+import { AddProductDialog } from "@/components/features/products/add-product-dialog";
+import { ProductPhotos } from "@/components/features/products/product-photos";
 
 import type { useBriefing } from "./use-briefing";
 
@@ -117,7 +133,11 @@ function IconTile({
 
 // ── 1. Brand & product ──────────────────────────────────────────────────────
 
-/** Brand and Product as the Input Field's dropdown, 16 px apart. */
+/**
+ * Brand and Product as the Input Field's dropdown, 16 px apart. A product can be added by hand
+ * here without leaving (B15.4a): the new one is chosen once the page's data has it. A product
+ * without photos gets a warning, since pages would keep the template's product shot.
+ */
 export function ProductStep({
   data,
   state,
@@ -127,7 +147,23 @@ export function ProductStep({
   state: WizardState;
   update: Update;
 }) {
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const [photos, setPhotos] = useState(false);
+  // The product just added, chosen when the refreshed data brings it.
+  const pending = useRef<string | null>(null);
   const products = data.products.filter((p) => p.brandId === state.brand);
+  const brand = data.brands.find((b) => b.id === state.brand);
+  const product = products.find((p) => p.id === state.product);
+
+  useEffect(() => {
+    const id = pending.current;
+    if (id && data.products.some((p) => p.id === id)) {
+      pending.current = null;
+      update({ product: id });
+    }
+  }, [data.products, update]);
+
   if (data.brands.length === 0) {
     return (
       <p className="text-type-caption-1 font-medium text-heading-05">
@@ -163,20 +199,96 @@ export function ProductStep({
         onValueChange={(product) => update({ product })}
         disabled={!state.brand || products.length === 0}
       />
+      {product && product.facts.images === 0 ? (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-item bg-highlight-yellow-50 px-3 py-2.5 sm:col-span-2"
+        >
+          <WarningIcon
+            aria-hidden
+            className="mt-px size-4 shrink-0 text-text-warning"
+          />
+          <p className="text-type-caption-1 font-medium text-body">
+            {product.name} has no photos, so the page would show the
+            template&apos;s product shot (and can&apos;t be published with it).{" "}
+            <button
+              type="button"
+              onClick={() => setPhotos(true)}
+              className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
+            >
+              Add photos
+            </button>
+          </p>
+        </div>
+      ) : null}
       {state.brand ? (
         <OfferPick data={data} state={state} update={update} />
       ) : null}
-      {state.brand && products.length === 0 ? (
+      {state.brand ? (
         <p className="text-type-caption-1 font-medium text-heading-05 sm:col-span-2">
-          This brand has no products yet.{" "}
+          {products.length === 0
+            ? "This brand has no products yet. "
+            : "Not in the list? "}
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
+          >
+            {products.length === 0 ? "Add one" : "Add a product"}
+          </button>{" "}
+          by hand, or{" "}
           <Link
             href={`/brands/${state.brand}/products`}
             className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
           >
-            Add one
+            from its store page
           </Link>
           .
         </p>
+      ) : null}
+      {state.brand ? (
+        <AddProductDialog
+          key={state.brand}
+          brandId={state.brand}
+          currency={brand?.currency ?? "USD"}
+          open={adding}
+          onOpenChange={setAdding}
+          onCreated={({ id }) => {
+            pending.current = id;
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {product ? (
+        <Dialog open={photos} onOpenChange={setPhotos}>
+          <DialogContent className="flex max-h-dvh flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+            <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6">
+              <div className="flex flex-col gap-1 pr-6">
+                <DialogTitle className="text-type-body-small font-medium text-heading-01">
+                  Photos of {product.name}
+                </DialogTitle>
+                <DialogDescription className="text-type-caption-1 text-heading-05">
+                  The first is the main product shot on the page.
+                </DialogDescription>
+              </div>
+              <ProductPhotos
+                key={product.id}
+                productId={product.id}
+                photos={[]}
+                onChange={() => router.refresh()}
+              />
+            </div>
+            <div className="flex justify-end px-6 py-4 divider-t-half">
+              <Button
+                type="button"
+                size="compact"
+                onClick={() => setPhotos(false)}
+              >
+                Done
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       ) : null}
     </div>
   );

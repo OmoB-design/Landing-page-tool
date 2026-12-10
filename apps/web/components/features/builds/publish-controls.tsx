@@ -43,6 +43,7 @@ const OVERRIDE_LABELS: Record<string, string> = {
   offer_checkout: "an offer price the store won’t charge",
   claims: "claims marked Fix",
   placeholder_images: "placeholder images",
+  template_product_shot: "the template’s product shot",
   residue: "the source brand still visible",
 };
 
@@ -149,6 +150,12 @@ export function PublishButton() {
                   <span className="block text-heading-05">
                     Real images arrive with fal credits; the owner can allow
                     publishing them for testing in Settings → General.
+                  </span>
+                ) : null}
+                {blocker.code === "template_product_shot" ? (
+                  <span className="block text-heading-05">
+                    Add the product’s photos on its page and build the page
+                    again, or replace the picture in the editor.
                   </span>
                 ) : null}
               </li>

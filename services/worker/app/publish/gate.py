@@ -1,11 +1,11 @@
 """The publish gate (BUILD_SPEC §12.1, D4, D87). Pure.
 
 Before every publish: copy the build couldn't write, high-risk claims, an offer price the store
-won't charge (B7.2b), placeholder images and, for clones, a residue score under the threshold or
-any mention of the source brand (B2.3) block it.
-The user may publish anyway after confirming
-the reasons (recorded on the publication), except placeholder images, which can be published only
-while the org's testing switch is on.
+won't charge (B7.2b), placeholder images, the template's product shot (B15.4a) and, for clones,
+a residue score under the threshold or any mention of the source brand (B2.3) block it. The user
+may publish anyway after confirming the reasons (recorded on the publication), except placeholder
+images and the template's product shot, which can be published only while the org's testing
+switch is on.
 """
 
 from dataclasses import dataclass
@@ -45,6 +45,20 @@ def blockers(
             Blocker(
                 "placeholder_images",
                 "The page still has placeholder images."
+                + (" Your testing switch allows publishing it." if allow_placeholders else ""),
+                allow_placeholders,
+            )
+        )
+    # B15.4a (D166): a product slot still showing the template's picture (its demo product or an
+    # empty box). Like placeholders, only the testing switch lets it through. Pages checked before
+    # B15.4a have no count until their next change, and aren't blocked.
+    shots = int((report.get("images") or {}).get("template_product_shots") or 0)
+    if shots:
+        where = "1 product picture is" if shots == 1 else f"{shots} product pictures are"
+        found.append(
+            Blocker(
+                "template_product_shot",
+                f"The product shot is still the template's ({where} not your product's)."
                 + (" Your testing switch allows publishing it." if allow_placeholders else ""),
                 allow_placeholders,
             )

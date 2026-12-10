@@ -26,6 +26,7 @@ from app import (
     members,
     mobile,
     offer_change,
+    products,
     publish_all,
     publishing,
     qa,
@@ -101,6 +102,13 @@ from app.models.members import (
     InviteRequest,
     MembersState,
     RoleRequest,
+)
+from app.models.product import (
+    ManualProductCreated,
+    ManualProductRequest,
+    ProductPhotoOrder,
+    ProductPhotos,
+    ProductPhotoUpload,
 )
 from app.models.publishing import (
     IntegrationsState,
@@ -451,6 +459,46 @@ def make_variants(build_id: UUID, body: VariantsRequest, user: CurrentUser) -> V
 
 # An offer's pages can be more than a batch's.
 MAX_OFFER_PAGES = 200
+
+
+def _product_call(fn: Any, *args: Any) -> Any:
+    try:
+        return fn(*args)
+    except products.ProductNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That product isn't available.") from exc
+    except products.ProductEditError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@app.post("/brands/{brand_id}/products", status_code=status.HTTP_201_CREATED)
+def product_create(
+    brand_id: UUID, body: ManualProductRequest, user: CurrentUser
+) -> ManualProductCreated:
+    """A product entered by hand (B15.4a, D166), when the brand's store can't be read."""
+    require_org_member(user, body.org_id)
+    created: ManualProductCreated = _product_call(products.create_manual, brand_id, body)
+    return created
+
+
+@app.post("/products/{product_id}/photos")
+def product_photo_add(
+    product_id: UUID, body: ProductPhotoUpload, user: CurrentUser
+) -> ProductPhotos:
+    """A photo from the user's computer, added at the end of the product's photos."""
+    require_org_member(user, body.org_id)
+    photos: ProductPhotos = _product_call(products.add_photo, product_id, body)
+    return photos
+
+
+@app.put("/products/{product_id}/photos")
+def product_photo_order(
+    product_id: UUID, body: ProductPhotoOrder, user: CurrentUser
+) -> ProductPhotos:
+    """The product's photos in a new order; any left out are removed. The first is the main
+    product shot."""
+    require_org_member(user, body.org_id)
+    photos: ProductPhotos = _product_call(products.set_photos, product_id, body)
+    return photos
 
 
 class OfferPagesRequest(BaseModel):

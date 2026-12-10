@@ -10,6 +10,8 @@ export type WizardBrand = {
   name: string;
   hasVoice: boolean;
   hasPositioning: boolean;
+  /** Its products' currency (the first one's; USD without one): a product added by hand starts in it. */
+  currency: string;
   /** Primary, dark, tint and accent, as set in Brand DNA (only the ones that are set). */
   colours: { name: string; hex: string }[];
 };
@@ -129,6 +131,7 @@ export async function getWizardData(orgId: string) {
       name: b.name,
       hasVoice: Boolean(b.voice || b.brand_md),
       hasPositioning: Boolean(b.positioning),
+      currency: currency.get(b.id) ?? "USD",
       colours: paletteColours(b.palette),
     })),
     products: products.data

@@ -1,45 +1,5 @@
-import { ImageIcon } from "@/components/ui/icons";
 import { formatPrice } from "@/lib/products/form";
 import type { ProductDetail } from "@/lib/products/queries";
-
-/**
- * The product's stored images (from the pull; Figma Brands Details: square Foreground-01 tiles with
- * 6 px corners, four to a row, 16 px apart). Replacing them comes with the editor.
- */
-export function ProductImages({ images }: { images: ProductDetail["images"] }) {
-  if (images.length === 0) {
-    return (
-      <p className="text-type-body-small font-medium text-heading-04">
-        No images found.
-      </p>
-    );
-  }
-  return (
-    <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4">
-      {images.map((image, index) => (
-        <li
-          key={image.source_url}
-          className="flex aspect-square items-center justify-center overflow-hidden rounded-sm bg-foreground-01"
-        >
-          {image.url ? (
-            // Product images are stored in the public assets bucket.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image.url}
-              alt={image.alt ?? `Product image ${index + 1}`}
-              className="size-full object-contain"
-            />
-          ) : (
-            <span className="flex flex-col items-center gap-1 p-2 text-center text-type-caption-2 text-caption-1">
-              <ImageIcon aria-hidden className="size-4" />
-              Not downloaded
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** Options (variants) and other ways to buy (subscriptions), as read from the store. */
 export function ProductOptions({

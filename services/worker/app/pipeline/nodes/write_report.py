@@ -7,6 +7,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from app.db import transaction
+from app.engines import images as image_engine
 from app.pipeline.runtime import BUCKET, PipelineContext, build_prefix, node, read_page
 from app.pipeline.state import BuildState
 from app.providers import storage
@@ -42,9 +43,8 @@ def _competitors(competitors: list[dict[str, Any]]) -> list[dict[str, Any]]:
 @node("write_report", "Wrote the report")
 def write_report(state: BuildState, ctx: PipelineContext) -> dict[str, Any]:
     path = f"{build_prefix(state['org_id'], state['build_id'])}/working.html"
-    storage.upload(
-        BUCKET, path, read_page(state).encode("utf-8"), "text/html; charset=utf-8", upsert=True
-    )
+    page = read_page(state)
+    storage.upload(BUCKET, path, page.encode("utf-8"), "text/html; charset=utf-8", upsert=True)
     with transaction() as conn:
         rows = conn.execute(
             """
@@ -60,7 +60,13 @@ def write_report(state: BuildState, ctx: PipelineContext) -> dict[str, Any]:
         by_node[row["node"] or "other"] = by_node.get(row["node"] or "other", 0) + _money(
             row["cost"]
         )
-    images = state.get("images", {})
+    # B15.4a (D166): product slots still showing the template's picture block publishing.
+    shots = image_engine.template_product_shots(
+        page,
+        [storage.public_url("assets", f"{state['org_id']}/")],
+        [str(url) for url in (state.get("product") or {}).get("images") or []],
+    )
+    images = {**state.get("images", {}), "template_product_shots": shots}
     report: dict[str, Any] = {
         "mode": state["origin"],
         "template": {k: state["template"][k] for k in ("id", "slug", "name", "type", "version")},
