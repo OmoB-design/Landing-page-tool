@@ -1017,13 +1017,19 @@
   /* Autofill (owner, 2026-12-10: "make it standard"): a field the browser or a password manager
      fills looks the same as one the person typed in, in both themes. Chromium and Safari paint an
      autofilled input pale blue with black text (!important, so it can't be overridden), and only
-     the inner box, not the field's icon or eye; the long transition keeps that paint from arriving
-     and text-fill-color keeps our text colour. Firefox tints autofilled fields with a filter. */
+     the inner box, not the field's icon or eye. Clipping the background to the text hides that
+     paint under the letters, which text-fill-color then draws in our colour. (A long transition
+     alone isn't enough: a field filled as it appears, e.g. after moving from sign-up to sign-in,
+     gets the blue with nothing to transition from.) A plain Input's own fill is clipped too, so
+     while autofilled it shows the surface behind it: the same white in light mode. Firefox tints
+     autofilled fields with a filter. */
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   textarea:-webkit-autofill,
   select:-webkit-autofill {
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: var(--color-heading-02);
     caret-color: var(--color-heading-02);
     transition:
