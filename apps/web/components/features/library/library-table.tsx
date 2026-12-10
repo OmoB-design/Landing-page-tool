@@ -32,7 +32,8 @@ export type LibraryTableRow = {
   title: string;
   status: string;
   origin: "owned" | "cloned";
-  costUsd: number;
+  /** What it cost us; null for anyone but Lander staff (B15.2, D164). */
+  costUsd: number | null;
   /** Formatted on the server ("28 Oct 2026"). */
   created: string;
   brand: string | null;
@@ -51,14 +52,23 @@ function glyph(status: string): StatusGlyphKind {
 
 /**
  * The Library's table (Quality's table, D92): every page with its brand, template, status, origin,
- * cost and date. A row opens to its paid calls (BUILD_SPEC §14), loaded when opened.
+ * cost and date. A row opens to its paid calls (BUILD_SPEC §14), loaded when opened. The cost and
+ * the paid calls are for Lander staff only (`costs`, B15.2, D164).
  */
-export function LibraryTable({ rows }: { rows: LibraryTableRow[] }) {
+export function LibraryTable({
+  rows,
+  costs = false,
+}: {
+  rows: LibraryTableRow[];
+  costs?: boolean;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Table className="min-w-200">
-      <caption className="sr-only">Every page and what it cost</caption>
-      <LibraryTableHeader />
+      <caption className="sr-only">
+        {costs ? "Every page and what it cost" : "Every page"}
+      </caption>
+      <LibraryTableHeader costs={costs} />
       <TableBody>
         {rows.map((row) => {
           const opened = open === row.id;
@@ -67,20 +77,22 @@ export function LibraryTable({ rows }: { rows: LibraryTableRow[] }) {
               <TableRow className={cn(opened && "border-b-0")}>
                 <TableCell>
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-expanded={opened}
-                      aria-label={`${opened ? "Hide" : "Show"} what ${row.key} cost`}
-                      onClick={() => setOpen(opened ? null : row.id)}
-                      className="flex size-5 shrink-0 items-center justify-center rounded-xsm text-icon-system outline-none hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <GroupChevronIcon
-                        className={cn(
-                          "transition-transform duration-150 ease-out",
-                          !opened && "-rotate-90",
-                        )}
-                      />
-                    </button>
+                    {costs ? (
+                      <button
+                        type="button"
+                        aria-expanded={opened}
+                        aria-label={`${opened ? "Hide" : "Show"} what ${row.key} cost`}
+                        onClick={() => setOpen(opened ? null : row.id)}
+                        className="flex size-5 shrink-0 items-center justify-center rounded-xsm text-icon-system outline-none hover:bg-foreground-02 focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <GroupChevronIcon
+                          className={cn(
+                            "transition-transform duration-150 ease-out",
+                            !opened && "-rotate-90",
+                          )}
+                        />
+                      </button>
+                    ) : null}
                     <Link
                       href={`/pages/${row.id}`}
                       className="min-w-0 truncate outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -110,14 +122,16 @@ export function LibraryTable({ rows }: { rows: LibraryTableRow[] }) {
                 <TableCell>
                   <OriginBadge origin={row.origin} />
                 </TableCell>
-                <TableCell className="text-right text-heading-05 tabular-nums">
-                  {formatCost(row.costUsd)}
-                </TableCell>
+                {costs ? (
+                  <TableCell className="text-right text-heading-05 tabular-nums">
+                    {row.costUsd === null ? "—" : formatCost(row.costUsd)}
+                  </TableCell>
+                ) : null}
                 <TableCell className="text-right whitespace-nowrap text-heading-05">
                   {row.created}
                 </TableCell>
               </TableRow>
-              {opened ? (
+              {costs && opened ? (
                 <TableRow className="h-auto">
                   <TableCell colSpan={7} className="px-3 pb-3">
                     <PaidCalls buildId={row.id} />
@@ -211,7 +225,7 @@ function PaidCalls({ buildId }: { buildId: string }) {
 }
 
 /** The columns, shared with the loading table so its frame matches exactly. */
-function LibraryTableHeader() {
+function LibraryTableHeader({ costs }: { costs: boolean }) {
   return (
     <TableHeader>
       <TableRow>
@@ -230,9 +244,11 @@ function LibraryTableHeader() {
         <TableHead scope="col" className="w-2/25">
           Origin
         </TableHead>
-        <TableHead scope="col" className="w-2/25 text-right">
-          Cost
-        </TableHead>
+        {costs ? (
+          <TableHead scope="col" className="w-2/25 text-right">
+            Cost
+          </TableHead>
+        ) : null}
         <TableHead scope="col" className="w-1/10 text-right">
           Created
         </TableHead>
@@ -243,18 +259,18 @@ function LibraryTableHeader() {
 
 /**
  * The Library's table while it loads (measured against the loaded table, 2026-10-31): the real
- * column headers over three 40 px rows, each cell a line where its value will be.
+ * column headers over three 40 px rows, each cell a line where its value will be. It's drawn as
+ * customers see it (no Cost, no row chevron); staff's table adds them once loaded (D164).
  */
 export function LibraryTableSkeleton() {
   return (
     <Table className="min-w-200" aria-hidden>
-      <LibraryTableHeader />
+      <LibraryTableHeader costs={false} />
       <TableBody>
         {[0, 1, 2].map((row) => (
           <TableRow key={row}>
             <TableCell>
               <span className="flex items-center gap-1.5">
-                <span className="size-5 shrink-0" />
                 <SkeletonText className="text-type-body-small" width={200} />
               </span>
             </TableCell>
@@ -263,7 +279,7 @@ export function LibraryTableSkeleton() {
                 <SkeletonText className="text-type-body-small" width={width} />
               </TableCell>
             ))}
-            {[40, 72].map((width) => (
+            {[72].map((width) => (
               <TableCell key={width}>
                 <span className="flex justify-end">
                   <SkeletonText

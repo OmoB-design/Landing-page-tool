@@ -22,7 +22,8 @@ export type PageListItem = {
   templateType: string;
   /** Clones only, once residue_scan has run. */
   residueScore: number | null;
-  costUsd: number;
+  /** What it cost us; null for anyone but Lander staff (B15.2, D164). */
+  costUsd: number | null;
   createdAt: Date;
   updatedAt: Date;
   /** Set for a re-build or a copy, which nests under the original (the family's first page). */
@@ -104,7 +105,9 @@ export function foldBatches(pages: PageListItem[]): PageListItem[] {
       status,
       templateType: "batch",
       residueScore: null,
-      costUsd: members.reduce((sum, m) => sum + m.costUsd, 0),
+      costUsd: members.some((m) => m.costUsd === null)
+        ? null
+        : members.reduce((sum, m) => sum + (m.costUsd ?? 0), 0),
       createdAt: first.createdAt,
       updatedAt: new Date(
         Math.max(...members.map((m) => m.updatedAt.getTime())),
@@ -174,7 +177,8 @@ const COMPARE: Record<
   updated: (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
   created: (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   cost: (a, b) =>
-    b.costUsd - a.costUsd || b.updatedAt.getTime() - a.updatedAt.getTime(),
+    (b.costUsd ?? 0) - (a.costUsd ?? 0) ||
+    b.updatedAt.getTime() - a.updatedAt.getTime(),
 };
 
 /**

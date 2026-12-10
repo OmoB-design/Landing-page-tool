@@ -107,7 +107,7 @@ class BatchPage(BaseModel):
     # For the batch screen's list (B3.5b), as the Pages list shows them.
     origin: str
     residue_score: int | None
-    cost_usd: float
+    cost_usd: float | None = None  # Lander staff only (D164)
     created_by: UUID | None
     updated_at: datetime
     started_at: datetime | None  # its build job's, for the time it's been building

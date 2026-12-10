@@ -223,7 +223,8 @@ def test_the_check_is_automatic_and_the_match_is_one_undoable_change(
     assert checked["result"]["to_fix"] == 1 and bath_is_wrong["n"] == 1
     ready = studio(client, user, pictured, 3).json()["match"]
     assert ready["status"] == "ready" and ready["to_fix"] == 1 and ready["checked"] == 1
-    assert ready["price"] == "0.15" and ready["job_id"] is None  # nothing queued again: up to date
+    # Nothing queued again: up to date. The price is Lander staff's only (D164).
+    assert ready["price"] is None and ready["job_id"] is None
 
     version = desk(client, user, pictured)["build"]["page_version"]
     started = match(client, user, pictured)

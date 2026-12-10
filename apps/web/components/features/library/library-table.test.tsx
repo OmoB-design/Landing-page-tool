@@ -17,13 +17,17 @@ const ROW: LibraryTableRow = {
   template: "Advertorial",
 };
 
-function renderTable() {
+/** Lander staff see what each page cost (D164); everyone else doesn't. */
+function renderTable(costs = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <LibraryTable rows={[ROW]} />
+      <LibraryTable
+        rows={[costs ? ROW : { ...ROW, costUsd: null }]}
+        costs={costs}
+      />
     </QueryClientProvider>,
   );
 }
@@ -45,6 +49,14 @@ describe("LibraryTable", () => {
       "29 Oct 2026",
     ])
       expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it("shows customers no cost and no paid calls (D164)", () => {
+    renderTable(false);
+    expect(screen.getByText("Lumé")).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /cost/ })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Cost" })).toBeNull();
   });
 
   it("opens a row to its paid calls", async () => {

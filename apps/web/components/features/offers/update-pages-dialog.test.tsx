@@ -10,6 +10,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { StaffProvider } from "@/components/app/staff";
+
 import { UpdatePagesDialog } from "./update-pages-dialog";
 
 vi.mock("next/navigation", () => ({
@@ -99,15 +101,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = () =>
+/** Lander staff hear what the update costs (D164); everyone else doesn't. */
+const open = (staff = true) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <UpdatePagesDialog
-        open
-        onOpenChange={() => {}}
-        offerId="o1"
-        offerName="Ten off"
-      />
+      <StaffProvider staff={staff}>
+        <UpdatePagesDialog
+          open
+          onOpenChange={() => {}}
+          offerId="o1"
+          offerName="Ten off"
+        />
+      </StaffProvider>
     </QueryClientProvider>,
   );
 
@@ -133,6 +138,14 @@ describe("Update the pages that use an offer (B7.4)", () => {
     expect(screen.getByText("About 2¢ a page.")).toBeTruthy();
     fireEvent.click(box("TBK-2"));
     expect(screen.getByRole("button", { name: "Update 1 page" })).toBeTruthy();
+  });
+
+  it("doesn't say what it costs to anyone but staff (D164)", async () => {
+    open(false);
+    expect(
+      await screen.findByText("Update the 2 pages that use it"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/¢/)).toBeNull();
   });
 
   it("follows each page to Updated, then offers Approve and publish all", async () => {

@@ -104,6 +104,12 @@ def user() -> Iterator[DbUser]:
         conn.execute("delete from auth.users where id = %(id)s", {"id": user_id})
 
 
+def make_staff(user: DbUser) -> None:
+    """Make the test user Lander staff (D164), who see amounts; the row goes with the user."""
+    with transaction() as conn:
+        conn.execute("insert into staff (user_id) values (%(u)s)", {"u": user.id})
+
+
 @pytest.fixture
 def other_org() -> Iterator[uuid.UUID]:
     """An org the test user is not a member of."""

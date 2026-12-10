@@ -2,13 +2,16 @@ import { NextResponse } from "next/server";
 
 import { getApiSession, unauthorized } from "@/lib/auth/api-session";
 
-/** GET /api/builds/[buildId]/ledger: the page's paid calls, oldest first (the Library). */
+/** GET /api/builds/[buildId]/ledger: the page's paid calls, oldest first (the Library; staff only). */
 export async function GET(
   _request: Request,
   { params }: RouteContext<"/api/builds/[buildId]/ledger">,
 ) {
   const session = await getApiSession();
   if (!session) return unauthorized();
+  // What the AI cost is for Lander staff only (B15.2, D164); the database agrees.
+  if (!session.staff)
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
   const { buildId } = await params;
   const { data, error } = await session.supabase
     .from("ledger_entries")

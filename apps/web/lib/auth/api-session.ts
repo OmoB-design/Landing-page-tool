@@ -10,6 +10,8 @@ export type ApiSession = {
   orgId: string;
   /** Forwarded to the worker, which verifies it itself (DECISIONS.md D43). */
   accessToken: string;
+  /** Lander staff (B15.2, D164): may read what the AI costs. */
+  staff: boolean;
 };
 
 /** The signed-in user for a Route Handler, or null (respond with `unauthorized()`). */
@@ -23,13 +25,14 @@ export async function getApiSession(): Promise<ApiSession | null> {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) return null;
-  const { currentOrg } = await loadMembership(supabase, claims.sub);
+  const { currentOrg, staff } = await loadMembership(supabase, claims.sub);
   if (currentOrg.waitlisted) return null; // on the waitlist (D161): nothing to act on yet
   return {
     supabase,
     userId: claims.sub,
     orgId: currentOrg.id,
     accessToken: session.access_token,
+    staff,
   };
 }
 

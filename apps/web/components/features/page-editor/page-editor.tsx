@@ -27,6 +27,7 @@ import {
   suggestions as suggestionsFor,
 } from "@/lib/pages/buddy";
 import { useJob } from "@/lib/queries/jobs";
+import { useUsage } from "@/lib/queries/usage";
 import { addedKey, selectionAfterRemove } from "@/lib/templates/editor";
 import {
   type ImageAiInput,
@@ -247,6 +248,7 @@ function Editor({
     await settleRef.current?.();
   }, []);
   const buddy = useBuddy(build.id, settle);
+  const usage = useUsage();
 
   // The section list: closed by default, its state and width remembered per browser.
   const savedOpen = useStored(STORE.sections, (raw) =>
@@ -928,6 +930,7 @@ function Editor({
                       focusSignal={focusSignal}
                       onClearTarget={() => setWholePage(true)}
                       onSend={(text, images) => send(text, target, images)}
+                      requestsLeft={usage.data?.buddy_requests_left ?? null}
                     />
                   }
                 />

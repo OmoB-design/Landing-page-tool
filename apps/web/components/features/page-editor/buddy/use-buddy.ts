@@ -1,10 +1,12 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 
 import { toast } from "@/components/app/toaster";
 import { apiFetch } from "@/lib/api/client";
+import { USAGE_KEY } from "@/lib/queries/usage";
 import {
   type BuddyTarget,
   type BuddyTurn,
@@ -152,6 +154,7 @@ export function useBuddy(buildId: string, settle: () => Promise<void>) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [stopping, setStopping] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   // The newest conversation, once, when the editor opens.
   const runningJob =
@@ -259,6 +262,8 @@ export function useBuddy(buildId: string, settle: () => Promise<void>) {
         images,
       });
       if (started) setThreadId(started.thread_id);
+      // The hour's allowance just went down by one (B15.2).
+      void queryClient.invalidateQueries({ queryKey: USAGE_KEY });
       setTurns((all) =>
         all.map((t) =>
           t.id === id
@@ -274,7 +279,7 @@ export function useBuddy(buildId: string, settle: () => Promise<void>) {
         ),
       );
     },
-    [settle, startAgent, threadId, working],
+    [queryClient, settle, startAgent, threadId, working],
   );
 
   const stop = useCallback(async () => {

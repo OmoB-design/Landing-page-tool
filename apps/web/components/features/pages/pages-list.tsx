@@ -187,7 +187,9 @@ function PageRow({
             <ScoreChip score={page.residueScore} min={RESIDUE_MIN_SCORE} />
           ) : null}
           {shows("origin") ? <OriginBadge origin={page.origin} /> : null}
-          {shows("cost") ? <CostLabel costUsd={page.costUsd} /> : null}
+          {shows("cost") && page.costUsd !== null ? (
+            <CostLabel costUsd={page.costUsd} />
+          ) : null}
           {shows("updated") ? <RelativeTime date={page.updatedAt} /> : null}
           {shows("creator") ? (
             <PersonAvatar name={page.createdBy.name} />

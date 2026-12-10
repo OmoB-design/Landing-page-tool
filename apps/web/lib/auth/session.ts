@@ -25,13 +25,15 @@ export type SessionContext = {
   orgs: SessionOrg[];
   /** The org the user is working in: profiles.default_org_id, or their first org. */
   currentOrg: SessionOrg;
+  /** Lander staff (B15.2, D164): sees what the AI costs (page costs, spend, prices, budgets). */
+  staff: boolean;
 };
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /** The user's display name, orgs (by name) and current org: profiles.default_org_id, or the first. */
 export async function loadMembership(supabase: ServerClient, userId: string) {
-  const [profileResult, membershipsResult] = await Promise.all([
+  const [profileResult, membershipsResult, staffResult] = await Promise.all([
     supabase
       .from("profiles")
       .select("display_name, default_org_id, avatar_url")
@@ -41,6 +43,7 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
       .from("org_members")
       .select("role, orgs(id, name, waitlisted_at)")
       .eq("user_id", userId),
+    supabase.rpc("is_staff"),
   ]);
   if (profileResult.error)
     throw new Error(
@@ -76,6 +79,8 @@ export async function loadMembership(supabase: ServerClient, userId: string) {
     avatarPath: profileResult.data?.avatar_url ?? null,
     orgs,
     currentOrg,
+    // Not staff when the check fails: costs stay hidden rather than showing by mistake.
+    staff: staffResult.data === true,
   };
 }
 
@@ -92,10 +97,8 @@ export const getWaitlistSession = cache(async (): Promise<SessionContext> => {
   const claims = data?.claims;
   if (!claims) redirect("/sign-in");
 
-  const { displayName, avatarPath, orgs, currentOrg } = await loadMembership(
-    supabase,
-    claims.sub,
-  );
+  const { displayName, avatarPath, orgs, currentOrg, staff } =
+    await loadMembership(supabase, claims.sub);
   const email = claims.email ?? "";
   return {
     user: {
@@ -106,6 +109,7 @@ export const getWaitlistSession = cache(async (): Promise<SessionContext> => {
     },
     orgs,
     currentOrg,
+    staff,
   };
 });
 

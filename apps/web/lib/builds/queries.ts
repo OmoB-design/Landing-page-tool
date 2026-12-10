@@ -74,8 +74,8 @@ function runningTest(
 export async function getOrgPages(
   orgId: string,
   me: { id: string; name: string },
-  /** Only one brand's pages (the brand's Pages tab, B6.9). */
-  options: { brandId?: string } = {},
+  /** Only one brand's pages (the brand's Pages tab, B6.9); `costs`: Lander staff (D164). */
+  options: { brandId?: string; costs?: boolean } = {},
 ): Promise<PageListItem[]> {
   const supabase = await createClient();
   let query = supabase
@@ -119,7 +119,7 @@ export async function getOrgPages(
       typeof build.residue === "string" && build.residue !== ""
         ? Number(build.residue)
         : null,
-    costUsd: Number(build.cost_usd),
+    costUsd: options.costs ? Number(build.cost_usd) : null,
     createdAt: new Date(build.created_at),
     updatedAt: new Date(build.updated_at),
     parentId: build.parent_build_id,

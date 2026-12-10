@@ -506,13 +506,15 @@ function BatchRow({
           {page.offer_name ? <OfferBadge name={page.offer_name} /> : null}
           {inTest ? <TestingBadge testKey={inTest.key} /> : null}
           <OriginBadge origin={page.origin} />
-          <span className="text-type-caption-1 text-sub-text tabular-nums">
-            {building ? (
-              <MorphText>{`$${page.cost_usd.toFixed(2)}`}</MorphText>
-            ) : (
-              <CostLabel costUsd={page.cost_usd} />
-            )}
-          </span>
+          {page.cost_usd !== null ? (
+            <span className="text-type-caption-1 text-sub-text tabular-nums">
+              {building ? (
+                <MorphText>{`$${page.cost_usd.toFixed(2)}`}</MorphText>
+              ) : (
+                <CostLabel costUsd={page.cost_usd} />
+              )}
+            </span>
+          ) : null}
           {building && elapsed ? (
             <span className="w-10 text-right text-type-caption-1 text-sub-text tabular-nums">
               <MorphText>{elapsed}</MorphText>

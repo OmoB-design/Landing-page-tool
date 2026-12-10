@@ -242,9 +242,10 @@ def _score(value: Any) -> int | None:
         return None
 
 
-def batch_state(org_id: UUID, batch_id: UUID) -> BatchState:
+def batch_state(org_id: UUID, batch_id: UUID, costs: bool = False) -> BatchState:
     """A batch's pages with how each is getting on: its build's status, what its job is doing now,
-    its place in line while it waits (a workspace runs two builds at a time), or why it failed."""
+    its place in line while it waits (a workspace runs two builds at a time), or why it failed.
+    Each page's cost is sent to Lander staff only (`costs`, D164)."""
     with transaction() as conn:
         rows = conn.execute(
             """
@@ -304,7 +305,7 @@ def batch_state(org_id: UUID, batch_id: UUID) -> BatchState:
             error=r["error"] if r["status"] == "failed" else None,
             origin=r["origin"],
             residue_score=_score(r["residue"]),
-            cost_usd=float(r["cost_usd"] or 0),
+            cost_usd=float(r["cost_usd"] or 0) if costs else None,
             created_by=r["created_by"],
             updated_at=r["updated_at"],
             started_at=r["started_at"],

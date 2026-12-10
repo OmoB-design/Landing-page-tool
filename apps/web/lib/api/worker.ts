@@ -26,6 +26,7 @@ import {
   type AnalyticsRange,
   analyticsSchema,
 } from "@/lib/validators/analytics";
+import { type Usage, usageSchema } from "@/lib/validators/usage";
 import {
   type TrashKind,
   type TrashState,
@@ -1447,9 +1448,24 @@ export function deleteFromTrash(
   );
 }
 
+// ── Usage (B15.2, D164) ──────────────────────────────────────────────────────
+
+/** Pages made this month and Buddy requests left this hour. */
+export function getUsage(accessToken: string, orgId: string): Promise<Usage> {
+  return callWorker(
+    "GET",
+    `/usage?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    usageSchema,
+    "Could not load usage.",
+  );
+}
+
 // ── Analytics (B1.6b) ────────────────────────────────────────────────────────
 
-/** The workspace's AI spend and pages over 30 days, 90 days or 12 months. */
+/** The workspace's pages and edits (and, for Lander staff, AI spend) over 30 days, 90 days or
+ * 12 months (D164). */
 export function getAnalytics(
   accessToken: string,
   orgId: string,

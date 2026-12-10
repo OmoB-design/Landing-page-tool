@@ -255,9 +255,11 @@ def test_a_requests_budget_is_rounds_money_and_time() -> None:
     assert budget.left(0) and budget.note(1) is None
     assert "2 rounds" in (budget.note(6) or "")  # a quarter left: Claude is told
     budget.spend(Decimal("0.80"))
-    assert "$0.20" in (budget.note(1) or "")
+    # A share, never an amount (D164): Buddy can't repeat what the work costs.
+    assert "about 20% of its AI allowance" in (budget.note(1) or "")
+    assert "$" not in (budget.note(1) or "")
     budget.spend(Decimal("0.25"))
-    assert not budget.left(1) and budget.describe() == "$1.00"
+    assert not budget.left(1) and budget.describe() == "its AI allowance"
     assert agent.Budget(max_rounds=8, max_usd=Decimal(1), max_seconds=300).describe() == "8 rounds"
 
 

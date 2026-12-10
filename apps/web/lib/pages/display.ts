@@ -63,6 +63,19 @@ export function parsePageDisplay(
   };
 }
 
+/**
+ * The display as a viewer may have it: only Lander staff order or label pages by cost (B15.2,
+ * D164), so anyone else's ?order=cost and hide=cost fall back to the defaults.
+ */
+export function displayFor(display: PageDisplay, staff: boolean): PageDisplay {
+  if (staff) return display;
+  return {
+    ...display,
+    order: display.order === "cost" ? DEFAULT_DISPLAY.order : display.order,
+    hide: display.hide.filter((id) => id !== "cost"),
+  };
+}
+
 /** How many choices differ from the defaults (shown on the Display button). */
 export function changedDisplayCount(display: PageDisplay): number {
   return (

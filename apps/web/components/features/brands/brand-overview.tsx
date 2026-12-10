@@ -30,8 +30,8 @@ export function BrandOverview({
   spentUsd,
 }: {
   brand: Brand;
-  /** This month's AI spend (D54). */
-  spentUsd: number;
+  /** This month's AI spend (D54); null for anyone but Lander staff, who alone see the budget. */
+  spentUsd: number | null;
 }) {
   const { row } = brand;
   const palette = (row.palette ?? {}) as Record<
@@ -54,15 +54,17 @@ export function BrandOverview({
     <BrandFrame header={<OverviewHeader brand={brand} />}>
       <BrandColumn>
         <div className="flex flex-col gap-10">
-          <Detail title="AI budget">
-            <BudgetMeter
-              spentUsd={spentUsd}
-              budgetUsd={
-                row.monthly_budget_usd ? Number(row.monthly_budget_usd) : null
-              }
-              resets={resetsOn()}
-            />
-          </Detail>
+          {spentUsd !== null ? (
+            <Detail title="AI budget">
+              <BudgetMeter
+                spentUsd={spentUsd}
+                budgetUsd={
+                  row.monthly_budget_usd ? Number(row.monthly_budget_usd) : null
+                }
+                resets={resetsOn()}
+              />
+            </Detail>
+          ) : null}
           <Detail title="Colours">
             {swatches.length > 0 ? (
               <ul className="grid grid-cols-2 gap-4 sm:flex sm:justify-between sm:gap-2">
@@ -205,18 +207,8 @@ export function BrandOverviewSkeleton() {
       }
     >
       <BrandColumn>
+        {/* As customers see it: the AI budget is staff's only (D164). */}
         <div aria-hidden className="flex flex-col gap-10">
-          <Detail title="AI budget">
-            <div className="flex flex-col gap-2">
-              <div className="flex h-7 items-center gap-1">
-                <span className="text-type-body-small font-medium text-heading-01">
-                  This month
-                </span>
-                <SkeletonText className="text-type-caption-2" width={64} />
-              </div>
-              <SkeletonText className="text-type-caption-2" width={240} />
-            </div>
-          </Detail>
           <Detail title="Colours">
             <ul className="grid grid-cols-2 gap-4 sm:flex sm:justify-between sm:gap-2">
               {SWATCHES.map((swatch) => (

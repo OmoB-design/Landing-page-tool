@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DISPLAY,
   changedDisplayCount,
+  displayFor,
   parsePageDisplay,
 } from "@/lib/pages/display";
 import {
@@ -121,5 +122,21 @@ describe("groupPages", () => {
     ];
     const [group] = groupPages(started, { group: "status", order: "created" });
     expect(group?.rows.map((r) => r.id)).toEqual(["new", "old"]);
+  });
+});
+
+describe("displayFor (D164)", () => {
+  const byCost = {
+    ...DEFAULT_DISPLAY,
+    order: "cost" as const,
+    hide: ["cost" as const, "origin" as const],
+  };
+  it("leaves staff's choices as they are", () => {
+    expect(displayFor(byCost, true)).toEqual(byCost);
+  });
+  it("drops cost from everyone else's order and hidden columns", () => {
+    const shown = displayFor(byCost, false);
+    expect(shown.order).toBe(DEFAULT_DISPLAY.order);
+    expect(shown.hide).toEqual(["origin"]);
   });
 });

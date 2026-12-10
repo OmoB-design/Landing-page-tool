@@ -71,7 +71,7 @@ export function FolderRow({
           <span className="flex shrink-0 items-center rounded-sm px-1.5 text-type-caption-1 text-sub-text tabular-nums ring-thin ring-stroke">
             <MorphText>{progress}</MorphText>
           </span>
-          <CostLabel costUsd={page.costUsd} />
+          {page.costUsd !== null ? <CostLabel costUsd={page.costUsd} /> : null}
           <RelativeTime date={page.updatedAt} />
           <PersonAvatar name={page.createdBy.name} />
         </>

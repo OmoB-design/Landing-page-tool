@@ -252,6 +252,9 @@ pnpm gen:types                   # regenerate apps/web/types/database.ts from th
 #   update orgs set waitlisted_at = null where id = '<org id>';   -- let a workspace in
 #   update orgs set settings = settings || '{"daily_ai_limit_usd": "50"}' where id = '<org id>';
 #                                    -- one workspace's daily AI ceiling (default $20; "0" = none)
+# Lander staff (B15.2, D164): only they see amounts (costs, budgets, the ledger, the Testing switch).
+#   insert into staff (user_id) select id from auth.users where email = '<email>';
+#   delete from staff where user_id = (select id from auth.users where email = '<email>');
 # Dashboard: https://supabase.com/dashboard/project/vfwzbivlkwkcbdjoqezg (Table editor, Auth users,
 # Storage, logs). Free plan: pauses after 7 days idle (Restore in the dashboard). Never reset the
 # cloud database without the owner's go; it wipes accounts and builds.

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState } from "react";
 
+import { useStaff } from "@/components/app/staff";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import { AlertIcon, CheckIcon, RefreshIcon } from "@/components/ui/icons";
@@ -255,6 +256,8 @@ function PhoneCheckList({
   fixing: boolean;
   onFix: () => void;
 }) {
+  // What a fix costs us is for Lander staff only (B15.2, D164).
+  const staff = useStaff();
   if (check.passed)
     return (
       <p className="flex items-start gap-1.5 rounded-md bg-foreground-01 px-2.5 py-2 text-type-caption-1 text-sub-text">
@@ -315,7 +318,9 @@ function PhoneCheckList({
         >
           <SparkleFigmaIcon aria-hidden className="size-3.5" />
           Fix for phone
-          <span className="font-normal text-sub-text">· about 10¢</span>
+          {staff ? (
+            <span className="font-normal text-sub-text">· about 10¢</span>
+          ) : null}
         </Button>
       )}
     </div>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/app/page-header";
+import { StaffProvider } from "@/components/app/staff";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
 import { BuildDemo } from "@/components/features/builds/build-demo";
 import {
@@ -100,7 +101,7 @@ async function Build({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { buildId } = await params;
-  const { currentOrg, user } = await getSessionContext();
+  const { currentOrg, user, staff } = await getSessionContext();
   const build = await getBuild(currentOrg.id, buildId);
   if (!build) notFound();
   const failed = build.status === "failed";
@@ -139,8 +140,11 @@ async function Build({
       />
       {build.report ? (
         <BuildReport
-          report={build.report}
-          costUsd={Number(build.cost_usd)}
+          // What the page cost is for Lander staff only (B15.2, D164).
+          report={
+            staff ? build.report : { ...build.report, cost: { total_usd: 0 } }
+          }
+          costUsd={staff ? Number(build.cost_usd) : undefined}
           offer={pageOfferSchema.safeParse(build.offer).data?.name ?? null}
           buildId={build.id}
           published={build.status === "published"}
@@ -253,28 +257,31 @@ async function Build({
     ready && build.report
       ? await loadDeskAndPublishing(currentOrg.id, build.id)
       : [null, null];
-  if (!desk) return page(false, false);
+  if (!desk)
+    return <StaffProvider staff={staff}>{page(false, false)}</StaffProvider>;
   return (
-    <DeskProvider buildId={build.id} meId={user.id} initial={desk}>
-      {publishing ? (
-        <PublishProvider
-          buildId={build.id}
-          initial={publishing}
-          page={{
-            key: build.key,
-            title: build.title,
-            brandId: build.brand?.id ?? null,
-            brand: build.brand?.name ?? null,
-            product: build.product?.name ?? null,
-            template: build.report?.template.name ?? null,
-          }}
-        >
-          {page(true, true)}
-        </PublishProvider>
-      ) : (
-        page(true, false)
-      )}
-    </DeskProvider>
+    <StaffProvider staff={staff}>
+      <DeskProvider buildId={build.id} meId={user.id} initial={desk}>
+        {publishing ? (
+          <PublishProvider
+            buildId={build.id}
+            initial={publishing}
+            page={{
+              key: build.key,
+              title: build.title,
+              brandId: build.brand?.id ?? null,
+              brand: build.brand?.name ?? null,
+              product: build.product?.name ?? null,
+              template: build.report?.template.name ?? null,
+            }}
+          >
+            {page(true, true)}
+          </PublishProvider>
+        ) : (
+          page(true, false)
+        )}
+      </DeskProvider>
+    </StaffProvider>
   );
 }
 

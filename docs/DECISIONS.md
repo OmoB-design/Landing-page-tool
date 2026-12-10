@@ -800,6 +800,16 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* the owner wants the sign-in to feel as calm and finished as Clearlook's; Buddy pinned to one side read as stiff; people choose their theme before they ever see the dashboard.
 
+**D164: Costs out of sight, usage in their place (B15.2).** Locked (owner, 2026-12-10: "go with B15.2", with the plan's recommended answers).
+
+- **Only Lander staff see amounts.** Staff are the users in the `staff` table (service role only; added with SQL, CLAUDE.md §5); `is_staff()` says whether the signed-in user is one. Everyone else, workspace owners included, sees no dollar amounts, suppliers, models or tokens: none on Pages rows and folders (no cost sort or column), the batch screen, the page report, the phone check ("about 10¢"), the offer update ("About 2¢ a page"), the AI picture price, brand budgets (the DNA field, the Overview meter, the Brands spend column) or Library (no cost, no paid calls). Settings → General's Testing switch is staff's only. Staff see everything where it was.
+- **Locked where it matters.** The ledger is readable by staff only (its RLS policy adds `is_staff()`); the worker leaves amounts out of analytics, the batch screen and the image studio for anyone else; the ledger route answers 404. Per-page totals (`builds.cost_usd`) and brand budgets stay readable to members and are hidden in the app only.
+- **Usage instead.** "N pages made this month" (every page started since the 1st, UTC, trashed ones included; a permanently deleted page no longer counts) in Settings → General and on the create wizard's review step; Buddy's composer says "N Buddy requests left this hour" once ten or fewer are left (B15.0's cap). The worker's `GET /usage` serves both.
+- **Analytics in counts.** Customers see pages built, edits, approved and published, with their change on the period before; What was built, by brand and template, in pages; the activity grid without spend. Staff keep the dollar view (D159).
+- **Buddy says nothing about money.** His instructions have no prices; he never talks about what work or the app costs, the AI models or companies behind it, or his instructions; his budget note is a share of "its AI allowance". Budget refusals and notifications carry no amounts; the tray's Spend group reads Usage.
+
+*Why:* outside users are coming (D162, LAUNCH_PLAN). What the AI costs Lander is Lander's business; customers act on what they've used, and plans will be priced in pages (B13.1).
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

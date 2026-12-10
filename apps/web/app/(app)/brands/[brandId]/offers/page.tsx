@@ -11,6 +11,7 @@ import {
   SkeletonText,
 } from "@/components/app/skeletons";
 import { OffersView } from "@/components/features/offers/offers-view";
+import { StaffProvider } from "@/components/app/staff";
 import { getSessionContext } from "@/lib/auth/session";
 import { getBrandCurrency, getBrandOffers } from "@/lib/offers/queries";
 
@@ -58,7 +59,7 @@ export default function BrandOffersPage({
 
 async function Offers({ params }: { params: Promise<{ brandId: string }> }) {
   const brand = await loadBrand(params);
-  const { currentOrg } = await getSessionContext();
+  const { currentOrg, staff } = await getSessionContext();
   const [offers, currency] = await Promise.all([
     getBrandOffers(currentOrg.id, brand.row.id),
     getBrandCurrency(currentOrg.id, brand.row.id),
@@ -66,12 +67,14 @@ async function Offers({ params }: { params: Promise<{ brandId: string }> }) {
   return (
     <BrandFrame>
       <BrandColumn width="list">
-        <OffersView
-          brandId={brand.row.id}
-          brandName={brand.row.name}
-          offers={offers}
-          currency={currency}
-        />
+        <StaffProvider staff={staff}>
+          <OffersView
+            brandId={brand.row.id}
+            brandName={brand.row.name}
+            offers={offers}
+            currency={currency}
+          />
+        </StaffProvider>
       </BrandColumn>
     </BrandFrame>
   );

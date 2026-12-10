@@ -205,10 +205,6 @@ def _budget(conn: Any, org_id: UUID, brand_id: UUID) -> tuple[str, Decimal | Non
     return row["name"], budget, Decimal(row["spent"])
 
 
-def _money(value: Decimal) -> str:
-    return f"${value:,.2f}"
-
-
 def check_budget() -> None:
     """Before a paid call: refuses it when the brand has spent its monthly budget."""
     ctx = require_context()
@@ -223,9 +219,10 @@ def check_budget() -> None:
             return
         name, budget, spent = _budget(conn, ctx.org_id, ctx.brand_id)
     if budget is not None and spent >= budget:
+        # No amounts (D164): customers don't see what the AI costs.
         raise BudgetExceededError(
-            f"{name} has reached its {_money(budget)} monthly AI budget "
-            f"({_money(spent)} spent this month). Raise it in the brand's DNA to continue."
+            f"{name} has reached its monthly AI budget, so paid steps for this brand are paused "
+            "until next month."
         )
 
 
@@ -280,10 +277,11 @@ def _notify_thresholds(org_id: UUID, brand_id: UUID) -> None:
                 if level == 100
                 else f"{name} has used 80% of its monthly AI budget"
             )
-            body = f"{_money(spent)} of {_money(budget)} this month. " + (
-                "Paid steps for this brand stop until next month or until the budget is raised."
+            # No amounts (D164).
+            body = (
+                "Paid steps for this brand are paused until next month."
                 if level == 100
-                else "Paid steps stop at 100%."
+                else "Paid steps for this brand pause when it reaches 100%."
             )
             conn.execute(
                 """

@@ -55,8 +55,14 @@ export async function getBrandMonthSpend(
   return new Map(data.map((row) => [row.brand_id, Number(row.spend_usd)]));
 }
 
-/** The Brands list: each brand with its product count and this month's AI spend. */
-export async function getBrandList(orgId: string): Promise<BrandSummary[]> {
+/**
+ * The Brands list: each brand with its product count, and for Lander staff (`costs`, B15.2, D164)
+ * its budget and this month's AI spend; everyone else gets no budget and no spend.
+ */
+export async function getBrandList(
+  orgId: string,
+  { costs = false }: { costs?: boolean } = {},
+): Promise<BrandSummary[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("brands")
@@ -68,7 +74,9 @@ export async function getBrandList(orgId: string): Promise<BrandSummary[]> {
     .is("products.deleted_at", null)
     .order("name");
   if (error) throw new Error(`Could not load brands: ${error.message}`);
-  const spend = await getBrandMonthSpend(orgId);
+  const spend = costs
+    ? await getBrandMonthSpend(orgId)
+    : new Map<string, number>();
   return data.map((brand) => ({
     id: brand.id,
     name: brand.name,
@@ -78,9 +86,10 @@ export async function getBrandList(orgId: string): Promise<BrandSummary[]> {
     primary: primaryOf(brand.palette),
     productCount: brand.products[0]?.count ?? 0,
     updatedAt: new Date(brand.updated_at),
-    budgetUsd: brand.monthly_budget_usd
-      ? Number(brand.monthly_budget_usd)
-      : null,
+    budgetUsd:
+      costs && brand.monthly_budget_usd
+        ? Number(brand.monthly_budget_usd)
+        : null,
     spentUsd: spend.get(brand.id) ?? 0,
   }));
 }

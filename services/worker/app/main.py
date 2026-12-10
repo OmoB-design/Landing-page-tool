@@ -32,8 +32,9 @@ from app import (
     split_tests,
     templates,
     trash,
+    usage,
 )
-from app.auth import CurrentUser, require_org_member
+from app.auth import CurrentUser, is_staff, require_org_member
 from app.config import get_settings
 from app.jobs import queue
 from app.jobs.models import Job
@@ -78,6 +79,7 @@ from app.models.images import (
     ImageStudio,
     ImageUpload,
     MatchStarted,
+    ProductMatch,
     UploadedImage,
 )
 from app.models.members import (
@@ -104,6 +106,7 @@ from app.models.qa import QaStart, QaStarted, QaState
 from app.models.share import ReviewInfo, ShareRequest, ShareState
 from app.models.template import LayoutAction, TemplateEditorState, TemplateInstructions
 from app.models.trash import TrashKind, TrashRequest, TrashState
+from app.models.usage import Usage
 from app.publish import shopify_page
 
 configure_logging(get_settings().log_level)
@@ -271,7 +274,7 @@ def get_batch(batch_id: UUID, org_id: UUID, user: CurrentUser) -> BatchState:
     """A batch's pages and how each is getting on (B3.5): the batch screen polls this."""
     require_org_member(user, org_id)
     try:
-        return builds.batch_state(org_id, batch_id)
+        return builds.batch_state(org_id, batch_id, costs=is_staff(user))
     except builds.BuildNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That batch isn't available.") from exc
 
@@ -929,7 +932,10 @@ def image_studio(build_id: UUID, number: int, org_id: UUID, user: CurrentUser) -
     require_org_member(user, org_id)
     found: ImageStudio = _desk_call(images.studio, org_id, build_id, number)
     # Match product everywhere (B3.2c): the page's product check, run again when out of date.
-    match = _desk_call(fidelity.studio_match, org_id, build_id, user.id)
+    match: ProductMatch = _desk_call(fidelity.studio_match, org_id, build_id, user.id)
+    if not is_staff(user):  # what a picture costs us is for Lander staff only (D164)
+        found = found.model_copy(update={"ai": found.ai.model_copy(update={"price": None})})
+        match = match.model_copy(update={"price": None})
     return found.model_copy(update={"match": match})
 
 
@@ -1265,9 +1271,17 @@ def unpublish_build(build_id: UUID, body: UnpublishRequest, user: CurrentUser) -
 
 @app.get("/analytics")
 def get_analytics(org_id: UUID, user: CurrentUser, range: AnalyticsRange = "30d") -> AnalyticsState:
-    """The workspace's AI spend and pages over 30 days, 90 days or 12 months."""
+    """The workspace's pages, edits and publishes over 30 days, 90 days or 12 months, and for
+    Lander staff its AI spend (D164)."""
     require_org_member(user, org_id)
-    return analytics.analytics(org_id, range)
+    return analytics.analytics(org_id, range, costs=is_staff(user))
+
+
+@app.get("/usage")
+def get_usage(org_id: UUID, user: CurrentUser) -> Usage:
+    """Pages made this month and Buddy requests left this hour (B15.2, D164)."""
+    require_org_member(user, org_id)
+    return usage.usage(org_id)
 
 
 # ── Trash (B1.6a, D92) ────────────────────────────────────────────────────────

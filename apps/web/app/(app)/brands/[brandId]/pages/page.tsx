@@ -55,11 +55,11 @@ async function BrandPages({
   params: Promise<{ brandId: string }>;
 }) {
   const brand = await loadBrand(params);
-  const { user, currentOrg } = await getSessionContext();
+  const { user, currentOrg, staff } = await getSessionContext();
   const pages = await getOrgPages(
     currentOrg.id,
     { id: user.id, name: user.displayName },
-    { brandId: brand.row.id },
+    { brandId: brand.row.id, costs: staff },
   );
   return (
     <BrandFrame>

@@ -68,7 +68,7 @@ const GROUPS: Record<
   publishing: { label: "Publishing", icon: PublishingIcon },
   tests: { label: "Tests", icon: SplitTestIcon },
   brands: { label: "Brands", icon: NavBrandsIcon },
-  spend: { label: "Spend", icon: SpendIcon },
+  spend: { label: "Usage", icon: SpendIcon }, // D164: words, not amounts
   other: { label: "", icon: BellIcon },
 };
 

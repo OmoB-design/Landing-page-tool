@@ -63,7 +63,8 @@ export const batchStateSchema = z.object({
       // For the list (B3.5b), as the Pages list shows them.
       origin: z.enum(["owned", "cloned"]).catch("owned"),
       residue_score: z.number().nullable().catch(null),
-      cost_usd: z.number().catch(0),
+      // Lander staff only (B15.2, D164): null for everyone else.
+      cost_usd: z.number().nullable().catch(null),
       created_by: z.string().nullable().catch(null),
       updated_at: z.string(),
       started_at: z.string().nullable().catch(null),

@@ -38,7 +38,7 @@ export async function LibraryView({
   filters: LibraryFilters;
   show: number;
 }) {
-  const { currentOrg } = await getSessionContext();
+  const { currentOrg, staff } = await getSessionContext();
   const [{ rows, total }, options] = await Promise.all([
     getLibrary(currentOrg.id, filters, show),
     getLibraryOptions(currentOrg.id),
@@ -50,7 +50,8 @@ export async function LibraryView({
     title: row.title,
     status: row.status,
     origin: row.origin,
-    costUsd: row.costUsd,
+    // What it cost is for Lander staff only (B15.2, D164).
+    costUsd: staff ? row.costUsd : null,
     created: DAY.format(new Date(row.createdAt)),
     brand: row.brand,
     template: row.template,
@@ -60,11 +61,11 @@ export async function LibraryView({
     <>
       <PageHeader icon={LibraryIcon} title="Library" />
       <div className="mx-auto box-content flex w-full max-w-pages flex-col gap-4 px-6 py-12">
-        <LibraryTitle />
+        <LibraryTitle costs={staff} />
         <div className="flex items-center justify-between gap-3">
           <p className="text-type-body-small font-medium text-heading-05 tabular-nums">
             {total} {total === 1 ? "page" : "pages"}
-            {rows.length > 0
+            {staff && rows.length > 0
               ? ` · ${formatCost(shownCost)}${rows.length < total ? ` for these ${rows.length}` : ""}`
               : ""}
           </p>
@@ -81,7 +82,7 @@ export async function LibraryView({
             </p>
           </div>
         ) : (
-          <LibraryTable rows={tableRows} />
+          <LibraryTable rows={tableRows} costs={staff} />
         )}
         {rows.length < total ? (
           <Link
@@ -97,14 +98,16 @@ export async function LibraryView({
   );
 }
 
-function LibraryTitle() {
+function LibraryTitle({ costs = false }: { costs?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5 pr-1 pb-6">
       <h1 className="font-serif text-type-title font-medium text-button-secondary-text">
         Library
       </h1>
       <p className="text-type-body-small leading-5 font-medium text-sub-text">
-        Every page you’ve built, with what it cost.
+        {costs
+          ? "Every page you’ve built, with what it cost."
+          : "Every page you’ve built."}
       </p>
     </div>
   );

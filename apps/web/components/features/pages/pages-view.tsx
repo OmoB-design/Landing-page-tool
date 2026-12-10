@@ -16,7 +16,11 @@ import { FilterIcon, PagesIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/shimmer-loader";
 import { getSessionContext } from "@/lib/auth/session";
 import { getOrgPages } from "@/lib/builds/queries";
-import { DEFAULT_DISPLAY, type PageDisplay } from "@/lib/pages/display";
+import {
+  DEFAULT_DISPLAY,
+  type PageDisplay,
+  displayFor,
+} from "@/lib/pages/display";
 import {
   type PageFilters,
   NO_FILTERS,
@@ -46,7 +50,7 @@ export type PagesViewId = "all" | "mine";
 export async function PagesView({
   view,
   filters = NO_FILTERS,
-  display = DEFAULT_DISPLAY,
+  display: asked = DEFAULT_DISPLAY,
   sample = false,
 }: {
   view: PagesViewId;
@@ -54,10 +58,15 @@ export async function PagesView({
   display?: PageDisplay;
   sample?: boolean;
 }) {
-  const { user, currentOrg } = await getSessionContext();
+  const { user, currentOrg, staff } = await getSessionContext();
+  const display = displayFor(asked, staff);
   const all = sample
     ? samplePages(new Date(), user.displayName)
-    : await getOrgPages(currentOrg.id, { id: user.id, name: user.displayName });
+    : await getOrgPages(
+        currentOrg.id,
+        { id: user.id, name: user.displayName },
+        { costs: staff },
+      );
   const allShown = filterPages(all, filters);
   const mineShown = allShown.filter((page) => page.createdBy.isMe);
   const pages = view === "mine" ? mineShown : allShown;
@@ -89,7 +98,12 @@ export async function PagesView({
           <ViewTabs label="Page views" tabs={tabs} active={view} />
           <div className="flex items-center gap-1.5">
             <PagesFilter view={view} filters={filters} display={display} />
-            <PagesDisplay view={view} filters={filters} display={display} />
+            <PagesDisplay
+              view={view}
+              filters={filters}
+              display={display}
+              staff={staff}
+            />
             <PagesLayoutToggle />
           </div>
         </div>

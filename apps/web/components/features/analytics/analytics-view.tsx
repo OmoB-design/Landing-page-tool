@@ -141,7 +141,8 @@ const axisCount = (value: number) =>
 
 // ── The page ─────────────────────────────────────────────────────────────────────────────────
 
-type Metric = "spend" | "pages" | "average" | "published";
+type Metric =
+  "spend" | "pages" | "average" | "published" | "edits" | "approved";
 
 /** True once `on` has stayed true for `ms` (a loader that never flashes on a quick load). */
 function useLate(on: boolean, ms: number) {
@@ -168,6 +169,8 @@ function useLate(on: boolean, ms: number) {
  * - Where the money went (brands, templates, kinds of call) as a sheet with share bars behind the
  *   rows; from built to live as Clearlook's funnel; and the past year day by day as the People
  *   page's activity grid.
+ * - Amounts are Lander staff's only (D164): everyone else sees counts (pages built, edits,
+ *   approved, published), pages by brand and template, and the activity without spend.
  */
 export function AnalyticsView({ data }: { data: Analytics | null }) {
   const router = useRouter();
@@ -187,7 +190,7 @@ export function AnalyticsView({ data }: { data: Analytics | null }) {
       <PageHeader icon={AnalyticsIcon} title="Analytics" />
       <PageBody width="pages" className="reveal-children gap-6.25 py-12">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <AnalyticsTitle />
+          <AnalyticsTitle costs={data?.costs ?? false} />
           {data === null ? null : (
             <div className="flex items-center gap-2.5">
               {loading ? (
@@ -217,21 +220,23 @@ export function AnalyticsView({ data }: { data: Analytics | null }) {
   );
 }
 
-function AnalyticsTitle() {
+function AnalyticsTitle({ costs }: { costs: boolean }) {
   return (
     <div className="flex flex-col gap-1.5 pr-1">
       <h1 className="font-serif text-type-title font-medium text-button-secondary-text">
         Analytics
       </h1>
       <p className="text-type-body-small leading-5 font-medium text-sub-text">
-        What your workspace spent on AI, and what it built.
+        {costs
+          ? "What your workspace spent on AI, and what it built."
+          : "What your workspace built, edited and published."}
       </p>
     </div>
   );
 }
 
 function Loaded({ data }: { data: Analytics }) {
-  const [metric, setMetric] = useState<Metric>("spend");
+  const [metric, setMetric] = useState<Metric>(data.costs ? "spend" : "pages");
   return (
     <>
       <OverviewTray data={data} metric={metric} onMetric={setMetric} />
@@ -326,64 +331,40 @@ function OverviewTray({
         panelId={panel}
         value={metric}
         onChange={onMetric}
-        tabs={[
-          {
-            id: "spend",
-            label: "AI spend",
-            value: <CountUp value={data.spend_usd} format={formatCost} />,
-            change: (
-              <Change
-                now={data.spend_usd}
-                before={before?.spend_usd}
-                range={data.range}
-              />
-            ),
-          },
-          {
-            id: "pages",
-            label: "Pages built",
-            value: <CountUp value={data.pages_built} format={count} />,
-            change: (
-              <Change
-                now={data.pages_built}
-                before={before?.pages_built}
-                range={data.range}
-              />
-            ),
-          },
-          {
-            id: "average",
-            label: "Average cost per page",
-            value:
-              data.average_page_cost_usd === null ? (
-                "—"
-              ) : (
-                <CountUp
-                  value={data.average_page_cost_usd}
-                  format={formatCost}
-                />
-              ),
-            change: (
-              <Change
-                now={data.average_page_cost_usd}
-                before={before?.average_page_cost_usd}
-                range={data.range}
-              />
-            ),
-          },
-          {
-            id: "published",
-            label: "Published",
-            value: <CountUp value={data.pages_published} format={count} />,
-            change: (
-              <Change
-                now={data.pages_published}
-                before={before?.pages_published}
-                range={data.range}
-              />
-            ),
-          },
-        ]}
+        tabs={
+          data.costs
+            ? costTabs(data)
+            : [
+                countTab(
+                  "pages",
+                  "Pages built",
+                  data.pages_built,
+                  before?.pages_built,
+                  data.range,
+                ),
+                countTab(
+                  "edits",
+                  "Edits",
+                  data.edits,
+                  before?.edits,
+                  data.range,
+                ),
+                countTab(
+                  "approved",
+                  "Approved",
+                  data.pages_approved,
+                  before?.pages_approved,
+                  data.range,
+                ),
+                countTab(
+                  "published",
+                  "Published",
+                  data.pages_published,
+                  before?.pages_published,
+                  data.range,
+                ),
+              ]
+        }
       />
       <div
         id={panel}
@@ -396,6 +377,92 @@ function OverviewTray({
     </Tray>
   );
 }
+
+/** A figure that's a count, with its change on the period before. */
+function countTab(
+  id: Metric,
+  label: string,
+  now: number,
+  before: number | undefined,
+  range: AnalyticsRange,
+) {
+  return {
+    id,
+    label,
+    value: <CountUp value={now} format={count} />,
+    change: <Change now={now} before={before} range={range} />,
+  };
+}
+
+/** Lander staff's figures (D164): spend, pages, the average cost and publishes. */
+function costTabs(data: Analytics) {
+  const before = data.previous;
+  return [
+    {
+      id: "spend" as const,
+      label: "AI spend",
+      value: <CountUp value={data.spend_usd} format={formatCost} />,
+      change: (
+        <Change
+          now={data.spend_usd}
+          before={before?.spend_usd}
+          range={data.range}
+        />
+      ),
+    },
+    countTab(
+      "pages",
+      "Pages built",
+      data.pages_built,
+      before?.pages_built,
+      data.range,
+    ),
+    {
+      id: "average" as const,
+      label: "Average cost per page",
+      value:
+        data.average_page_cost_usd === null ? (
+          "—"
+        ) : (
+          <CountUp value={data.average_page_cost_usd} format={formatCost} />
+        ),
+      change: (
+        <Change
+          now={data.average_page_cost_usd}
+          before={before?.average_page_cost_usd}
+          range={data.range}
+        />
+      ),
+    },
+    countTab(
+      "published",
+      "Published",
+      data.pages_published,
+      before?.pages_published,
+      data.range,
+    ),
+  ];
+}
+
+/** Each count's value in a period's bar, and over the whole period. */
+const COUNTED = {
+  pages: {
+    point: (p: AnalyticsPoint) => p.pages_built,
+    all: (d: Analytics) => d.pages_built,
+  },
+  edits: {
+    point: (p: AnalyticsPoint) => p.edits,
+    all: (d: Analytics) => d.edits,
+  },
+  approved: {
+    point: (p: AnalyticsPoint) => p.pages_approved,
+    all: (d: Analytics) => d.pages_approved,
+  },
+  published: {
+    point: (p: AnalyticsPoint) => p.pages_published,
+    all: (d: Analytics) => d.pages_published,
+  },
+};
 
 function MetricChart({ data, metric }: { data: Analytics; metric: Metric }) {
   const points = data.spend_over_time;
@@ -421,11 +488,7 @@ function MetricChart({ data, metric }: { data: Analytics; metric: Metric }) {
       return { key, label, values, total: p.spend_usd };
     }
     const total =
-      metric === "pages"
-        ? p.pages_built
-        : metric === "published"
-          ? p.pages_published
-          : p.average_page_cost_usd;
+      metric === "average" ? p.average_page_cost_usd : COUNTED[metric].point(p);
     return { key, label, values: { [metric]: total ?? 0 }, total };
   };
   const columns = points.map(column);
@@ -433,16 +496,16 @@ function MetricChart({ data, metric }: { data: Analytics; metric: Metric }) {
   const average =
     metric === "spend"
       ? data.spend_usd / n
-      : metric === "pages"
-        ? data.pages_built / n
-        : metric === "published"
-          ? data.pages_published / n
-          : data.average_page_cost_usd;
+      : metric === "average"
+        ? data.average_page_cost_usd
+        : COUNTED[metric].all(data) / n;
   const word = {
     spend: "AI spend",
     pages: "Pages built",
     average: "Average cost per page",
     published: "Published",
+    edits: "Edits",
+    approved: "Approved",
   }[metric];
   const spentBy = new Map(data.by_kind.map((s) => [s.key, s.spend_usd]));
 
@@ -473,7 +536,11 @@ function MetricChart({ data, metric }: { data: Analytics; metric: Metric }) {
               ? `${pages(c.total)} built`
               : metric === "published"
                 ? `${count(c.total)} published`
-                : formatCost(c.total);
+                : metric === "approved"
+                  ? `${count(c.total)} approved`
+                  : metric === "edits"
+                    ? `${count(c.total)} ${c.total === 1 ? "edit" : "edits"}`
+                    : formatCost(c.total);
         return `${period(p.start, data.bucket)}: ${value}`;
       }}
       renderTip={(i) => (
@@ -485,20 +552,37 @@ function MetricChart({ data, metric }: { data: Analytics; metric: Metric }) {
           data={data}
         />
       )}
-      empty={
-        metric === "spend"
-          ? {
-              title: "Nothing spent in this period",
-              text: "Build a page and its AI costs show here.",
-            }
-          : {
-              title: "No pages built in this period",
-              text: "Pick a longer period, or build a page.",
-            }
-      }
+      empty={EMPTY[metric]}
     />
   );
 }
+
+const EMPTY: Record<Metric, { title: string; text: string }> = {
+  spend: {
+    title: "Nothing spent in this period",
+    text: "Build a page and its AI costs show here.",
+  },
+  pages: {
+    title: "No pages built in this period",
+    text: "Pick a longer period, or build a page.",
+  },
+  average: {
+    title: "No pages built in this period",
+    text: "Pick a longer period, or build a page.",
+  },
+  published: {
+    title: "No pages built in this period",
+    text: "Pick a longer period, or build a page.",
+  },
+  approved: {
+    title: "No pages built in this period",
+    text: "Pick a longer period, or build a page.",
+  },
+  edits: {
+    title: "No edits in this period",
+    text: "Edits to any page, by you or Buddy, show here.",
+  },
+};
 
 function MetricTip({
   point,
@@ -575,13 +659,44 @@ function MetricTip({
       </>
     );
   }
+  if (metric === "edits") {
+    return (
+      <>
+        <ChartTipHead title={head} note="Edits" />
+        <ChartTipRow
+          swatch="bg-series-a"
+          label="Edits"
+          value={count(point.edits)}
+          lit
+        />
+        <ChartTipRow label="Pages built" value={count(point.pages_built)} />
+      </>
+    );
+  }
   const built = point.pages_built;
+  const approved = point.pages_approved;
   const published = point.pages_published;
+  const foot =
+    metric === "published"
+      ? `${WHOLE.format((published / built) * 100)}% of them went live`
+      : metric === "approved"
+        ? `${WHOLE.format((approved / built) * 100)}% of them approved`
+        : !data.costs
+          ? null
+          : point.average_page_cost_usd !== null
+            ? `${formatCost(point.average_page_cost_usd)} a page on average`
+            : "None cost anything";
   return (
     <>
       <ChartTipHead
         title={head}
-        note={metric === "pages" ? "Pages built" : "Published"}
+        note={
+          metric === "pages"
+            ? "Pages built"
+            : metric === "approved"
+              ? "Approved"
+              : "Published"
+        }
       />
       <ChartTipRow
         swatch={metric === "pages" ? "bg-series-a" : undefined}
@@ -589,21 +704,21 @@ function MetricTip({
         value={count(built)}
         lit={metric === "pages"}
       />
+      {data.costs ? null : (
+        <ChartTipRow
+          swatch={metric === "approved" ? "bg-series-a" : undefined}
+          label="Approved now"
+          value={count(approved)}
+          lit={metric === "approved"}
+        />
+      )}
       <ChartTipRow
         swatch={metric === "published" ? "bg-series-a" : undefined}
         label="Published now"
         value={count(published)}
         lit={metric === "published"}
       />
-      {built > 0 ? (
-        <ChartTipFoot>
-          {metric === "published"
-            ? `${WHOLE.format((published / built) * 100)}% of them went live`
-            : point.average_page_cost_usd !== null
-              ? `${formatCost(point.average_page_cost_usd)} a page on average`
-              : "None cost anything"}
-        </ChartTipFoot>
-      ) : null}
+      {built > 0 && foot ? <ChartTipFoot>{foot}</ChartTipFoot> : null}
     </>
   );
 }
@@ -640,6 +755,9 @@ const VIEWS: {
     noun: "kind",
   },
 ];
+
+/** Customers' split (D164): pages by brand and template, no kinds of call. */
+const COUNT_VIEWS = VIEWS.filter((v) => v.id !== "kind");
 
 /** Past six slices, the five largest stay and the rest fold into Other (n). */
 function fold(shares: Share[]): Share[] {
@@ -723,27 +841,31 @@ function SpendTray({
   data: Analytics;
   className?: string;
 }) {
+  const costs = data.costs;
   const [view, setView] = useState<View>("brand");
   const panel = useId();
-  const chosen = VIEWS.find((v) => v.id === view)!;
+  const views = costs ? VIEWS : COUNT_VIEWS;
+  const chosen = views.find((v) => v.id === view) ?? views[0]!;
   const shares =
-    view === "brand"
+    chosen.id === "brand"
       ? data.by_brand
-      : view === "template"
+      : chosen.id === "template"
         ? data.by_template
         : data.by_kind;
   const rows = fold(shares);
-  const total = shares.reduce((sum, s) => sum + s.spend_usd, 0);
-  const most = Math.max(0, ...rows.map((r) => r.spend_usd));
+  // Staff weigh the slices by spend; everyone else by pages (D164).
+  const measure = (s: Share) => (costs ? s.spend_usd : s.count);
+  const total = shares.reduce((sum, s) => sum + measure(s), 0);
+  const most = Math.max(0, ...rows.map(measure));
   return (
     <Tray
-      title="Where the money went"
+      title={costs ? "Where the money went" : "What was built"}
       className={className}
       sheetClassName="flex flex-1 flex-col"
       action={
         <HeaderTabs
           label="Split by"
-          tabs={VIEWS}
+          tabs={views}
           value={view}
           onChange={setView}
           panelId={panel}
@@ -760,24 +882,28 @@ function SpendTray({
         >
           {rows.length === 0 ? (
             <p className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05">
-              No spend in this period
+              {costs
+                ? "No spend in this period"
+                : "No pages built in this period"}
             </p>
           ) : (
             <div className={SHEET_SCROLL}>
               <div
                 role="table"
-                aria-label={`Spend by ${chosen.heading.toLowerCase()}`}
+                aria-label={`${costs ? "Spend" : "Pages"} by ${chosen.heading.toLowerCase()}`}
                 className={cn(SHEET_TABLE, "min-w-90")}
-                style={{ "--cols": 3 } as CSSProperties}
+                style={{ "--cols": costs ? 3 : 2 } as CSSProperties}
               >
                 <div role="row" className={SHEET_HEAD}>
                   <span role="columnheader">{chosen.heading}</span>
                   <span role="columnheader" className="text-right">
                     {chosen.count}
                   </span>
-                  <span role="columnheader" className="text-right">
-                    Spend
-                  </span>
+                  {costs ? (
+                    <span role="columnheader" className="text-right">
+                      Spend
+                    </span>
+                  ) : null}
                   <span role="columnheader" className="text-right">
                     Share
                   </span>
@@ -795,7 +921,7 @@ function SpendTray({
                       aria-hidden
                       className="absolute inset-y-1 left-1 rounded-icon bg-foreground-02 transition-all duration-200 ease-out motion-reduce:transition-none"
                       style={{
-                        width: `calc((100% - 0.5rem) * ${most > 0 ? row.spend_usd / most : 0})`,
+                        width: `calc((100% - 0.5rem) * ${most > 0 ? measure(row) / most : 0})`,
                       }}
                     />
                     <span
@@ -807,13 +933,15 @@ function SpendTray({
                     <span role="cell" className="relative text-right">
                       {count(row.count)}
                     </span>
-                    <span role="cell" className="relative text-right">
-                      {formatCost(row.spend_usd)}
-                    </span>
+                    {costs ? (
+                      <span role="cell" className="relative text-right">
+                        {formatCost(row.spend_usd)}
+                      </span>
+                    ) : null}
                     <span role="cell" className="relative flex justify-end">
                       <span className="rounded-sm bg-surface-primary px-1.5 py-0.5 text-type-caption-2 text-heading-03 ring-half ring-stroke-strong ring-inset">
                         {total > 0
-                          ? `${SHARE.format((row.spend_usd / total) * 100)}%`
+                          ? `${SHARE.format((measure(row) / total) * 100)}%`
                           : "—"}
                       </span>
                     </span>
@@ -834,7 +962,7 @@ function SpendTray({
           <span className="tabular-nums">
             Total{" "}
             <span className="font-medium text-heading-02">
-              {formatCost(total)}
+              {costs ? formatCost(total) : pages(total)}
             </span>
           </span>
         </div>
@@ -1059,7 +1187,9 @@ function ActivityTray({ data }: { data: Analytics }) {
           <Chip label="Edits" value={count(sums.edited)} />
           <Chip label="Approved" value={count(sums.approved)} />
           <Chip label="Published" value={count(sums.published)} />
-          <Chip label="Spent on AI" value={formatCost(sums.spend)} />
+          {data.costs ? (
+            <Chip label="Spent on AI" value={formatCost(sums.spend)} />
+          ) : null}
         </ul>
       </div>
     </Tray>
@@ -1099,7 +1229,7 @@ function Chip({ label, value }: { label: string; value: ReactNode }) {
 
 /**
  * Analytics while it loads (Clearlook §6): nothing for the first 180 ms, then the trays' frames
- * with their names, `·` for each figure over the dotted rules and an empty chart, all at their
+ * with their names as customers see them (D164; staff's differ only in words), `·` for each figure over the dotted rules and an empty chart, all at their
  * loaded heights (measured in the browser: tabs 90 px, the chart 294, the middle trays 396, the
  * activity grid 305), so nothing jumps when the data lands; after 4 s, a line that it's still loading.
  */
@@ -1120,7 +1250,7 @@ export function AnalyticsViewSkeleton() {
       <PageBody width="pages" className="gap-6.25 py-12">
         <SkeletonStatus label="Loading analytics" />
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <AnalyticsTitle />
+          <AnalyticsTitle costs={false} />
         </div>
         {shown ? (
           <div
@@ -1129,26 +1259,23 @@ export function AnalyticsViewSkeleton() {
           >
             <Tray title="The last 30 days">
               <div className="grid grid-cols-2 md:grid-cols-4">
-                {[
-                  "AI spend",
-                  "Pages built",
-                  "Average cost per page",
-                  "Published",
-                ].map((name) => (
-                  <div
-                    key={name}
-                    className="relative flex flex-col gap-1 px-4 pt-3.5 pb-4"
-                  >
-                    <span className="flex items-center gap-1.5 text-type-body-small leading-5 font-medium text-heading-05">
-                      <span className="size-1.5" />
-                      {name}
-                    </span>
-                    <span className="text-type-title leading-9 font-medium text-heading-06">
-                      ·
-                    </span>
-                    <span className="absolute inset-x-0 bottom-0 h-0.5 rule-dotted" />
-                  </div>
-                ))}
+                {["Pages built", "Edits", "Approved", "Published"].map(
+                  (name) => (
+                    <div
+                      key={name}
+                      className="relative flex flex-col gap-1 px-4 pt-3.5 pb-4"
+                    >
+                      <span className="flex items-center gap-1.5 text-type-body-small leading-5 font-medium text-heading-05">
+                        <span className="size-1.5" />
+                        {name}
+                      </span>
+                      <span className="text-type-title leading-9 font-medium text-heading-06">
+                        ·
+                      </span>
+                      <span className="absolute inset-x-0 bottom-0 h-0.5 rule-dotted" />
+                    </div>
+                  ),
+                )}
               </div>
               <div className="flex flex-col gap-3 px-4 pt-4 pb-3.5">
                 <span className="h-4.5" />
@@ -1171,7 +1298,7 @@ export function AnalyticsViewSkeleton() {
               </div>
             </Tray>
             <div className="grid gap-6.25 lg:grid-cols-5">
-              <Tray title="Where the money went" className="lg:col-span-3">
+              <Tray title="What was built" className="lg:col-span-3">
                 <div className="h-89.5" />
               </Tray>
               <Tray title="From built to live" className="lg:col-span-2">

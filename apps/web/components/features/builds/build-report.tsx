@@ -517,15 +517,16 @@ function reportFacts(
       copy.purged_terms.map((t) => t.term).join(", ") || "none",
     ],
     // A copy's Cost is its own (B7.1a): nothing to make, then whatever it's spent since (Buddy,
-    // redrafts); the other facts are its original's build, which "Copied from" names.
-    [
-      "Cost",
-      formatCost(
-        report.copied_from && costUsd !== undefined
-          ? costUsd
-          : report.cost.total_usd,
-      ),
-    ],
+    // redrafts); the other facts are its original's build, which "Copied from" names. Only for
+    // Lander staff, who are the only ones given `costUsd` (B15.2, D164).
+    ...(costUsd !== undefined
+      ? ([
+          [
+            "Cost",
+            formatCost(report.copied_from ? costUsd : report.cost.total_usd),
+          ],
+        ] as [string, string][])
+      : []),
     ...(report.copied_from
       ? ([["Copied from", report.copied_from.key]] as [string, string][])
       : []),

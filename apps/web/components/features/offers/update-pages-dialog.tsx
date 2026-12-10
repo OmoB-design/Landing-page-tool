@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useStaff } from "@/components/app/staff";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { MorphText } from "@/components/ui/text-morph";
@@ -101,6 +102,8 @@ function UpdatePages({
   onClose: () => void;
 }) {
   const router = useRouter();
+  // What an update costs us is for Lander staff only (B15.2, D164).
+  const staff = useStaff();
   const query = useQuery({
     queryKey: ["offer-pages", offerId],
     queryFn: () => apiFetch(`/api/offers/${offerId}/pages`, offerPagesSchema),
@@ -284,7 +287,7 @@ function UpdatePages({
           : `${offerName} changed. On each page, only the deal changes.`
       }
       error={error}
-      note={n > 0 && chosen.length > 0 ? COST_NOTE : null}
+      note={staff && n > 0 && chosen.length > 0 ? COST_NOTE : null}
       actions={
         n === 0 ? (
           <Button type="button" size="compact" onClick={close}>

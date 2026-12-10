@@ -222,13 +222,16 @@ def _run(ctx: JobContext, payload: AgentPayload, reply: dict[str, Any]) -> dict[
             fidelity.start(org_id, payload.build_id, ctx.job.created_by)
         except desk.DeskEditError as exc:
             return f"Couldn't start it: {exc}"
-        price = (
-            "free placeholders in mock mode" if get_settings().lp_mock_images else "$0.15 a picture"
+        # No prices for Buddy to repeat (D164).
+        placeholders = (
+            "; grey placeholders until AI pictures are switched on"
+            if get_settings().lp_mock_images
+            else ""
         )
         return (
             "Started. It checks every picture against the product photos, recreates the ones "
-            f"that show a different product (up to 10, {price}) and puts them on the page as one "
-            "change after this request is saved. Tell the user that, briefly."
+            f"that show a different product (up to 10{placeholders}) and puts them on the page "
+            "as one change after this request is saved. Tell the user that, briefly."
         )
 
     work = agent.Work(

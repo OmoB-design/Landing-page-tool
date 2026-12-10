@@ -94,7 +94,8 @@ def test_a_batch_makes_a_page_from_each_template_and_follows_them(
     assert [p["status"] for p in pages] == ["queued", "queued"]
     assert [p["waiting"] for p in pages] == [1, 2]  # in line: the workspace runs two at a time
     # What the batch screen's list shows (B3.5b).
-    assert pages[0]["origin"] == "owned" and pages[0]["cost_usd"] == 0
+    # Amounts are staff's only (D164).
+    assert pages[0]["origin"] == "owned" and pages[0]["cost_usd"] is None
     assert pages[0]["created_by"] == str(user.id) and pages[0]["residue_score"] is None
     assert pages[0]["started_at"] is None and pages[0]["updated_at"]
 

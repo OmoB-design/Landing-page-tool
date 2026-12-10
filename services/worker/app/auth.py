@@ -69,3 +69,13 @@ def require_org_member(user: AuthUser, org_id: UUID) -> None:
         ).fetchone()
     if row is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not a member of this workspace.")
+
+
+def is_staff(user: AuthUser) -> bool:
+    """Whether the user is Lander staff (B15.2, D164): only staff are sent what the AI costs us
+    (spend, page costs, prices). Everyone else gets counts, with the amounts left out."""
+    with read() as conn:
+        row = conn.execute(
+            "select 1 from staff where user_id = %(user_id)s", {"user_id": user.id}
+        ).fetchone()
+    return row is not None

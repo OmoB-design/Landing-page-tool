@@ -11,7 +11,7 @@ import { Unreachable } from "@/components/features/settings/unreachable";
 import { SettingsIcon } from "@/components/ui/icons";
 import { getSessionContext } from "@/lib/auth/session";
 
-import { loadIntegrations } from "../_load";
+import { loadIntegrations, loadUsage } from "../_load";
 
 export const metadata: Metadata = { title: "General · Settings" };
 
@@ -35,10 +35,18 @@ export default function GeneralPage() {
 }
 
 async function General() {
-  const { currentOrg } = await getSessionContext();
-  const state = await loadIntegrations(currentOrg.id);
+  const { currentOrg, staff } = await getSessionContext();
+  const [state, usage] = await Promise.all([
+    loadIntegrations(currentOrg.id),
+    loadUsage(currentOrg.id),
+  ]);
   if (!state) return <Unreachable />;
   return (
-    <GeneralSettings workspace={{ name: currentOrg.name }} initial={state} />
+    <GeneralSettings
+      workspace={{ name: currentOrg.name }}
+      initial={state}
+      pagesThisMonth={usage?.pages_this_month ?? null}
+      staff={staff}
+    />
   );
 }

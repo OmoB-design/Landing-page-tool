@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 
 import { SkeletonStatus } from "@/components/app/skeletons";
+import { useStaff } from "@/components/app/staff";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +46,8 @@ export function BrandForm({
   /** While the brand loads: the same form, empty and out of reach (the skeleton). */
   loading?: boolean;
 }) {
+  // The AI budget is for Lander staff only (B15.2, D164); one already set keeps working.
+  const staff = useStaff();
   const form = useForm<BrandFormValues>({
     resolver: zodResolver(brandFormSchema),
     defaultValues,
@@ -181,14 +184,16 @@ export function BrandForm({
           />
         </Section>
 
-        <Section title="AI budget">
-          <TextField
-            form={form}
-            name="monthly_budget_usd"
-            label="Monthly AI budget (USD)"
-            description="Paid AI steps for this brand stop once this month’s spend reaches it, and start again on the 1st (UTC). Leave empty for no cap."
-          />
-        </Section>
+        {staff ? (
+          <Section title="AI budget">
+            <TextField
+              form={form}
+              name="monthly_budget_usd"
+              label="Monthly AI budget (USD)"
+              description="Paid AI steps for this brand stop once this month’s spend reaches it, and start again on the 1st (UTC). Leave empty for no cap."
+            />
+          </Section>
+        ) : null}
       </div>
 
       {rootError ? (

@@ -97,7 +97,11 @@ def test_a_paid_call_over_the_budget_is_refused_before_any_charge(
     ):
         anthropic.generate(role="copy", ledger_kind="copy", prompt="Hi", mock=False)
     assert refused.value.code == "budget"
-    assert "Lume has reached its $1.00 monthly AI budget ($1.00 spent" in refused.value.message
+    # No amounts (D164).
+    assert refused.value.message == (
+        "Lume has reached its monthly AI budget, so paid steps for this brand are paused until "
+        "next month."
+    )
 
 
 @needs_db
@@ -120,4 +124,4 @@ def test_owners_hear_at_80_and_100_percent_once_each(
             {"u": user.id},
         ).fetchone()
     assert note is not None and note["title"] == "Lume has used its whole monthly AI budget"
-    assert note["body"].startswith("$1.05 of $1.00 this month.")
+    assert note["body"] == "Paid steps for this brand are paused until next month."  # D164

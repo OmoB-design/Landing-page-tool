@@ -16,7 +16,7 @@ from app.db import transaction
 from app.engines import image_edits
 from app.engines.html import parse
 from app.providers import anthropic, storage
-from tests.conftest import DbUser, needs_db
+from tests.conftest import DbUser, make_staff, needs_db
 from tests.test_agent import Script, ask, call, run_agent
 from tests.test_api import bearer, fake_jwks  # noqa: F401 (autouse fixture)
 from tests.test_desk import desk
@@ -407,7 +407,10 @@ def test_a_new_picture_is_a_job_that_lands_as_one_undoable_change(
     client: TestClient, user: DbUser, pictured: dict[str, Any]
 ) -> None:
     shown = studio(client, user, pictured, 3).json()
-    assert shown["ai"] == {"mock": True, "price": "0.15"} and shown["making"] is None
+    # The price is Lander staff's only (D164).
+    assert shown["ai"] == {"mock": True, "price": None} and shown["making"] is None
+    make_staff(user)
+    assert studio(client, user, pictured, 3).json()["ai"]["price"] == "0.15"
     version = desk(client, user, pictured)["build"]["page_version"]
     started = make_picture(client, user, pictured, 3, mode="generate", prompt="A warm bath at dusk")
     assert started.status_code == 200, started.text

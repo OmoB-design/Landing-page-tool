@@ -47,11 +47,16 @@ export function PagesDisplay({
   view,
   filters,
   display,
+  staff = false,
 }: {
   view: "all" | "mine";
   filters: PageFilters;
   display: PageDisplay;
+  /** Lander staff (B15.2, D164): only they can order or label pages by cost. */
+  staff?: boolean;
 }) {
+  const orders = ORDER_OPTIONS.filter((o) => staff || o.id !== "cost");
+  const properties = PROPERTY_OPTIONS.filter((o) => staff || o.id !== "cost");
   const router = useRouter();
   const [, startTransition] = useTransition();
   // Ticks move at once; the list follows when the server answers.
@@ -128,7 +133,7 @@ export function PagesDisplay({
               apply({ ...current, order: order as PageOrdering })
             }
           >
-            {ORDER_OPTIONS.map((option) => (
+            {orders.map((option) => (
               <DropdownMenuRadioItem
                 key={option.id}
                 value={option.id}
@@ -144,7 +149,7 @@ export function PagesDisplay({
           className={changed > 0 ? SECTION : "flex flex-col gap-0.5 pb-0.5"}
         >
           <DropdownMenuLabel className={LABEL}>Show</DropdownMenuLabel>
-          {PROPERTY_OPTIONS.map((option) => (
+          {properties.map((option) => (
             <DropdownMenuCheckboxItem
               key={option.id}
               checked={!current.hide.includes(option.id)}

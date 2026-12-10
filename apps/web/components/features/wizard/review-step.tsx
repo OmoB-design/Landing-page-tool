@@ -1,6 +1,8 @@
 "use client";
 
 import { SelectField } from "@/components/app/select-field";
+import { useUsage } from "@/lib/queries/usage";
+import { pagesMade } from "@/lib/validators/usage";
 import { chosenOffer } from "@/lib/wizard/offer";
 import type { WizardData } from "@/lib/wizard/queries";
 import {
@@ -155,6 +157,18 @@ export function ReviewStep({
           byline names stay.
         </p>
       </div>
+      <MonthUsage />
     </div>
+  );
+}
+
+/** What the workspace has made this month (B15.2, D164); nothing until the count arrives. */
+function MonthUsage() {
+  const { data } = useUsage();
+  if (!data) return null;
+  return (
+    <p className="text-type-caption-2 font-medium text-heading-05">
+      This workspace has made {pagesMade(data.pages_this_month)} this month.
+    </p>
   );
 }

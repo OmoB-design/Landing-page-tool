@@ -5,7 +5,6 @@ import { type ReactNode, useId } from "react";
 
 import { SkeletonText } from "@/components/app/skeletons";
 import { toast } from "@/components/app/toaster";
-import { Skeleton } from "@/components/ui/shimmer-loader";
 import { Switch } from "@/components/ui/switch";
 import { apiFetch } from "@/lib/api/client";
 import {
@@ -16,6 +15,7 @@ import {
   type IntegrationsState,
   integrationsStateSchema,
 } from "@/lib/validators/publishing";
+import { pagesMade } from "@/lib/validators/usage";
 
 import { SettingsDivider, SettingsPage } from "./settings-page";
 
@@ -49,16 +49,28 @@ function Row({
   );
 }
 
+const DESCRIPTION = "Your workspace and what it’s used this month.";
+const STAFF_DESCRIPTION =
+  "Your workspace, what it’s used this month, and settings for trying things out.";
+const PAGES_HINT =
+  "Pages started since the 1st (UTC), including any in the Trash.";
+
 /**
- * Settings → General (D88): the workspace's name, and Testing with the owner's switch that lets
- * pages with placeholder images be published (D87). Renaming arrives with Members (B1.6).
+ * Settings → General (D88): the workspace's name, its usage (pages made this month, B15.2), and
+ * for Lander staff only (D164) Testing with the owner's switch that lets pages with placeholder
+ * images be published (D87). Renaming arrives with Members (B1.6).
  */
 export function GeneralSettings({
   workspace,
   initial,
+  pagesThisMonth = null,
+  staff = false,
 }: {
   workspace: { name: string };
   initial: IntegrationsState;
+  /** Null when the worker couldn't say. */
+  pagesThisMonth?: number | null;
+  staff?: boolean;
 }) {
   const { data } = useIntegrations(initial);
   const save = useSetIntegrations();
@@ -82,7 +94,7 @@ export function GeneralSettings({
   return (
     <SettingsPage
       title="General"
-      description="Your workspace, and settings for trying things out."
+      description={staff ? STAFF_DESCRIPTION : DESCRIPTION}
     >
       <section className="flex flex-col gap-4">
         <h2 className="text-type-body-small font-medium text-heading-01">
@@ -94,6 +106,36 @@ export function GeneralSettings({
           </span>
         </Row>
       </section>
+      <SettingsDivider />
+      <section className="flex flex-col gap-4">
+        <h2 className="text-type-body-small font-medium text-heading-01">
+          Usage
+        </h2>
+        <Row label="Pages this month" hint={PAGES_HINT}>
+          <span className="shrink-0 text-type-body-small text-heading-05 tabular-nums">
+            {pagesThisMonth === null ? "—" : pagesMade(pagesThisMonth)}
+          </span>
+        </Row>
+      </section>
+      {staff ? (
+        <TestingSection data={data} switchId={switchId} toggle={toggle} />
+      ) : null}
+    </SettingsPage>
+  );
+}
+
+/** Testing (D87): Lander staff only (D164) until real images arrive, then it goes. */
+function TestingSection({
+  data,
+  switchId,
+  toggle,
+}: {
+  data: IntegrationsState;
+  switchId: string;
+  toggle: { isPending: boolean; mutate: (allow: boolean) => void };
+}) {
+  return (
+    <>
       <SettingsDivider />
       <section className="flex flex-col gap-4">
         <h2 className="text-type-body-small font-medium text-heading-01">
@@ -116,20 +158,18 @@ export function GeneralSettings({
           />
         </Row>
       </section>
-    </SettingsPage>
+    </>
   );
 }
 
 /**
  * General while it loads, measured against the loaded page (2026-10-31): the same title, sections
- * and rows; the workspace name and the switch are the only things still to come.
+ * and rows as customers see them (Testing is staff's only, D164); the workspace name and the
+ * page count are the only things still to come.
  */
 export function GeneralSettingsSkeleton() {
   return (
-    <SettingsPage
-      title="General"
-      description="Your workspace, and settings for trying things out."
-    >
+    <SettingsPage title="General" description={DESCRIPTION}>
       <section aria-hidden className="flex flex-col gap-4">
         <h2 className="text-type-body-small font-medium text-heading-01">
           Workspace
@@ -141,13 +181,10 @@ export function GeneralSettingsSkeleton() {
       <SettingsDivider />
       <section aria-hidden className="flex flex-col gap-4">
         <h2 className="text-type-body-small font-medium text-heading-01">
-          Testing
+          Usage
         </h2>
-        <Row
-          label="Publish with placeholder images"
-          hint="Until real images arrive, pages have placeholders, which normally block publishing. Each such publish is recorded as published anyway."
-        >
-          <Skeleton width={34} height={19} radius="var(--radius-max)" />
+        <Row label="Pages this month" hint={PAGES_HINT}>
+          <SkeletonText className="text-type-body-small" width={56} />
         </Row>
       </section>
     </SettingsPage>

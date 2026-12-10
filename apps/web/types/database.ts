@@ -1849,6 +1849,22 @@ export type Database = {
           },
         ]
       }
+      staff: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_connections: {
         Row: {
           brand_id: string
@@ -2140,6 +2156,7 @@ export type Database = {
       is_org_admin: { Args: { target_org: string }; Returns: boolean }
       is_org_member: { Args: { target_org: string }; Returns: boolean }
       is_org_member_path: { Args: { object_name: string }; Returns: boolean }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       make_default_offer: { Args: { target: string }; Returns: undefined }
       offer_out_of_date: {
         Args: {

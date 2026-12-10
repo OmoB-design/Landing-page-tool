@@ -118,6 +118,38 @@ describe("Buddy (B3.1b, B3.1c)", () => {
     expect(field.value).toBe("");
   });
 
+  it("says how many Buddy requests are left once ten or fewer are (B15.2)", () => {
+    const composer = (requestsLeft: number | null) => (
+      <BuddyComposer
+        target={HERO}
+        working={false}
+        hasThread={false}
+        stopping={false}
+        onStop={vi.fn()}
+        focusSignal={0}
+        onClearTarget={vi.fn()}
+        onSend={vi.fn()}
+        requestsLeft={requestsLeft}
+      />
+    );
+    // rerender takes the whole tree, providers included.
+    const tree = (requestsLeft: number | null) => (
+      <TooltipProvider>
+        <BuddyMotionProvider onReplay={() => {}}>
+          {composer(requestsLeft)}
+        </BuddyMotionProvider>
+      </TooltipProvider>
+    );
+    const view = render(tree(11));
+    expect(screen.queryByText(/left this hour/)).toBeNull();
+    view.rerender(tree(1));
+    expect(screen.getByText("1 Buddy request left this hour")).toBeTruthy();
+    view.rerender(tree(0));
+    expect(screen.getByText("No Buddy requests left this hour")).toBeTruthy();
+    view.rerender(tree(null));
+    expect(screen.queryByText(/left this hour/)).toBeNull();
+  });
+
   it("sends from the panel's composer and can widen the request to the page", () => {
     const onSend = vi.fn();
     const onClear = vi.fn();

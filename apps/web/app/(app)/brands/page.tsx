@@ -29,8 +29,8 @@ export default function BrandsPage() {
 }
 
 async function Brands() {
-  const { currentOrg } = await getSessionContext();
-  const brands = await getBrandList(currentOrg.id);
+  const { currentOrg, staff } = await getSessionContext();
+  const brands = await getBrandList(currentOrg.id, { costs: staff });
   return (
     <>
       <PageHeader

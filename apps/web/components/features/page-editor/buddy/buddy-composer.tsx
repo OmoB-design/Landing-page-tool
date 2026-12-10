@@ -23,6 +23,15 @@ import {
   useComposerText,
 } from "./composer-parts";
 
+/** The hourly allowance shows once this few requests are left (B15.2). */
+const REQUESTS_LEFT_SHOWN = 10;
+
+/** "3 Buddy requests left this hour", "No Buddy requests left this hour". */
+export function requestsLeftLabel(left: number): string {
+  if (left <= 0) return "No Buddy requests left this hour";
+  return `${left} Buddy ${left === 1 ? "request" : "requests"} left this hour`;
+}
+
 /**
  * Buddy's composer in its panel (B3.1b, D105; Sidekick's card, 20 px corners there, the app's card
  * radius here): the request on top, growing with what you write; under it, what it's about (the
@@ -30,7 +39,8 @@ import {
  * disc. Enter sends, Shift+Enter starts a new line. While Buddy works, a soft ring runs round it
  * and the send disc becomes Stop. Pictures (B3.1d, up to three, for reference) come from the
  * attach button, a paste or a drop, sized down in the browser, and show as thumbnails over the
- * field until sent.
+ * field until sent. Once ten or fewer requests are left in the workspace's hour (B15.0), the row
+ * under the field says how many (B15.2, D164).
  */
 export function BuddyComposer({
   target,
@@ -41,6 +51,7 @@ export function BuddyComposer({
   focusSignal,
   onClearTarget,
   onSend,
+  requestsLeft = null,
 }: {
   target: BuddyTarget;
   working: boolean;
@@ -52,6 +63,8 @@ export function BuddyComposer({
   focusSignal: number;
   onClearTarget: () => void;
   onSend: (text: string, images: string[]) => void;
+  /** Buddy requests left this hour; null when there's no cap or it isn't known yet. */
+  requestsLeft?: number | null;
 }) {
   const { text, setText, dictation } = useComposerText();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -229,6 +242,11 @@ export function BuddyComposer({
         </p>
       ) : null}
       <div className="flex items-center gap-1.5">
+        {requestsLeft !== null && requestsLeft <= REQUESTS_LEFT_SHOWN ? (
+          <span className="min-w-0 truncate px-0.5 text-type-caption-2 text-heading-06">
+            {requestsLeftLabel(requestsLeft)}
+          </span>
+        ) : null}
         <span
           className={cn(
             "ml-auto text-type-caption-2 text-heading-06 tabular-nums transition-opacity duration-150",

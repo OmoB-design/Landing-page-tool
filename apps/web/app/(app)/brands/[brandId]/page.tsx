@@ -21,12 +21,16 @@ export default function BrandOverviewPage({
 }
 
 async function Overview({ params }: { params: Promise<{ brandId: string }> }) {
-  const { currentOrg } = await getSessionContext();
+  const { currentOrg, staff } = await getSessionContext();
+  // The AI budget and spend are for Lander staff only (B15.2, D164).
   const [brand, spend] = await Promise.all([
     loadBrand(params),
-    getBrandMonthSpend(currentOrg.id),
+    staff ? getBrandMonthSpend(currentOrg.id) : null,
   ]);
   return (
-    <BrandOverview brand={brand} spentUsd={spend.get(brand.row.id) ?? 0} />
+    <BrandOverview
+      brand={brand}
+      spentUsd={spend ? (spend.get(brand.row.id) ?? 0) : null}
+    />
   );
 }

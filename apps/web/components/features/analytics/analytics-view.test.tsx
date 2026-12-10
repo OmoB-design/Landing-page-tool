@@ -23,6 +23,8 @@ const point = (start: string, spend: number, built = 0) => ({
   spend_usd: spend,
   pages_built: built,
   pages_published: 0,
+  pages_approved: built ? 1 : 0,
+  edits: built ? 4 : 0,
   average_page_cost_usd: built ? spend / built : null,
   by_kind: (spend ? { k0: spend * 0.6, k1: spend * 0.4 } : {}) as Record<
     string,
@@ -44,10 +46,13 @@ const DATA: Analytics = {
   range: "30d",
   since: "2026-09-29",
   bucket: "day",
+  costs: true,
   spend_usd: 1.39,
   pages_built: 3,
   average_page_cost_usd: 0.6,
   pages_published: 1,
+  pages_approved: 2,
+  edits: 5,
   spend_over_time: [
     point("2026-10-27", 0.05),
     point("2026-10-28", 0.55, 2),
@@ -74,6 +79,8 @@ const DATA: Analytics = {
     pages_built: 3,
     average_page_cost_usd: null,
     pages_published: 0,
+    pages_approved: 1,
+    edits: 5,
   },
   activity: ACTIVITY,
   started: "2025-11-26",
@@ -212,6 +219,63 @@ describe("AnalyticsView", () => {
     const days = within(tray).getAllByRole("button");
     expect(days.filter((d) => d.tabIndex === 0)).toHaveLength(1);
     expect(days.at(-1)!.tabIndex).toBe(0);
+  });
+
+  it("shows customers counts, never amounts (D164)", () => {
+    // What the worker sends anyone who isn't Lander staff: no amounts, no kinds of call, and
+    // brands and templates counted in pages.
+    const counts: Analytics = {
+      ...DATA,
+      costs: false,
+      spend_usd: 0,
+      average_page_cost_usd: null,
+      previous: { ...DATA.previous!, spend_usd: 0 },
+      spend_over_time: DATA.spend_over_time.map((p) => ({
+        ...p,
+        spend_usd: 0,
+        average_page_cost_usd: null,
+        by_kind: {},
+      })),
+      by_brand: DATA.by_brand.map((b) => ({ ...b, spend_usd: 0 })),
+      by_template: DATA.by_template.map((t) => ({ ...t, spend_usd: 0 })),
+      by_kind: [],
+      activity: ACTIVITY.map((d) => ({ ...d, spend_usd: 0 })),
+    };
+    const { container } = render(<AnalyticsView data={counts} />);
+    expect(container.textContent).not.toMatch(/\$|AI spend|cost|money/i);
+    const tabs = screen
+      .getAllByRole("tab")
+      .slice(0, 4)
+      .map((t) => t.getAttribute("aria-selected") === "true");
+    expect(tabs).toEqual([true, false, false, false]);
+    expect(
+      within(screen.getByRole("tab", { name: /Edits/ })).getByText("5"),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("tab", { name: /Approved/ })).getByText("+100%"),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Edits/ }));
+    expect(
+      screen.getByRole("button", { name: "28 Oct: 4 edits" }),
+    ).toBeTruthy();
+    // Pages by brand and template, weighed by pages; no kinds of call.
+    const tray = screen.getByText("What was built").closest("section")!;
+    expect(
+      within(tray).queryByRole("tab", { name: "Kinds of call" }),
+    ).toBeNull();
+    const brands = within(tray).getByRole("table", { name: "Pages by brand" });
+    const row = within(brands)
+      .getByRole("rowheader", { name: "Lumé" })
+      .closest('[role="row"]') as HTMLElement;
+    expect(within(row).getByText("66.7%")).toBeTruthy();
+    expect(within(tray).getByText("3 pages")).toBeTruthy();
+    // The activity grid without spend.
+    const activity = screen.getByText("Activity").closest("section")!;
+    expect(
+      within(activity).getByRole("button", {
+        name: "Tue 2 Dec: 3 pages built, edited twice, published once",
+      }),
+    ).toBeTruthy();
   });
 
   it("says when analytics can't be loaded", () => {

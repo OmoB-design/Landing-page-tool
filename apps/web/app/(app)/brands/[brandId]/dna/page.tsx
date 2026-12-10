@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { BrandColumn, BrandFrame } from "@/components/app/brand-frame";
+import { StaffProvider } from "@/components/app/staff";
 import { BrandDnaForm } from "@/components/features/brands/brand-dna-form";
 import { BrandFormSkeleton } from "@/components/features/brands/brand-form";
+import { getSessionContext } from "@/lib/auth/session";
 import { rowToForm } from "@/lib/brands/form";
 
 import { loadBrand } from "../brand";
@@ -29,14 +31,19 @@ export default function BrandDnaPage({
 }
 
 async function Dna({ params }: { params: Promise<{ brandId: string }> }) {
-  const brand = await loadBrand(params);
+  const [brand, { staff }] = await Promise.all([
+    loadBrand(params),
+    getSessionContext(),
+  ]);
   return (
     <BrandFrame>
       <BrandColumn>
-        <BrandDnaForm
-          brandId={brand.row.id}
-          defaultValues={rowToForm(brand.row)}
-        />
+        <StaffProvider staff={staff}>
+          <BrandDnaForm
+            brandId={brand.row.id}
+            defaultValues={rowToForm(brand.row)}
+          />
+        </StaffProvider>
       </BrandColumn>
     </BrandFrame>
   );
