@@ -28,6 +28,17 @@ import {
 } from "@/lib/validators/analytics";
 import { type Usage, usageSchema } from "@/lib/validators/usage";
 import {
+  type AdminWorkspace,
+  type StaffRole,
+  type StaffState,
+  type WorkspaceFilter,
+  type WorkspacesState,
+  adminWorkspaceSchema,
+  signupStateSchema,
+  staffStateSchema,
+  workspacesStateSchema,
+} from "@/lib/validators/admin";
+import {
   type TrashKind,
   type TrashState,
   trashStateSchema,
@@ -1589,5 +1600,124 @@ export function saveTemplateInstructions(
     body,
     templateEditorSchema,
     "Could not save the rules.",
+  );
+}
+
+// ── The admin page (B10.2a, D165): Lander staff only; the worker answers 404 to anyone else ──
+
+/** Every workspace (waiting ones first), Lander's totals and the sign-up switch. */
+export function getAdminWorkspaces(
+  accessToken: string,
+  status: WorkspaceFilter,
+  q: string,
+): Promise<WorkspacesState> {
+  const params = new URLSearchParams({ status, q });
+  return callWorker(
+    "GET",
+    `/admin/workspaces?${params}`,
+    accessToken,
+    undefined,
+    workspacesStateSchema,
+    "Could not load the workspaces.",
+  );
+}
+
+/** Lets a waiting workspace in (D161). */
+export function letWorkspaceIn(
+  accessToken: string,
+  orgId: string,
+): Promise<AdminWorkspace> {
+  return postToWorker(
+    `/admin/workspaces/${encodeURIComponent(orgId)}/let-in`,
+    accessToken,
+    {},
+    adminWorkspaceSchema,
+    "Could not let the workspace in.",
+  );
+}
+
+/** A workspace's daily AI limit: an amount (0: none), or null for the default. */
+export function setWorkspaceDailyLimit(
+  accessToken: string,
+  orgId: string,
+  limit: number | null,
+): Promise<AdminWorkspace> {
+  return callWorker(
+    "PATCH",
+    `/admin/workspaces/${encodeURIComponent(orgId)}`,
+    accessToken,
+    { daily_ai_limit_usd: limit },
+    adminWorkspaceSchema,
+    "Could not set the limit.",
+  );
+}
+
+/** Opens sign-up, or sends new workspaces to the waitlist (admins only). */
+export function setSignupOpen(
+  accessToken: string,
+  open: boolean,
+): Promise<{ signup_open: boolean }> {
+  return callWorker(
+    "PATCH",
+    "/admin/signup",
+    accessToken,
+    { signup_open: open },
+    signupStateSchema,
+    "Could not change sign-up.",
+  );
+}
+
+export function getStaff(accessToken: string): Promise<StaffState> {
+  return callWorker(
+    "GET",
+    "/admin/staff",
+    accessToken,
+    undefined,
+    staffStateSchema,
+    "Could not load the staff list.",
+  );
+}
+
+/** Adds an existing Lander account to staff (admins only). */
+export function addStaff(
+  accessToken: string,
+  email: string,
+  role: StaffRole,
+): Promise<StaffState> {
+  return postToWorker(
+    "/admin/staff",
+    accessToken,
+    { email, role },
+    staffStateSchema,
+    "Could not add them to staff.",
+  );
+}
+
+export function setStaffRole(
+  accessToken: string,
+  userId: string,
+  role: StaffRole,
+): Promise<StaffState> {
+  return callWorker(
+    "PATCH",
+    `/admin/staff/${encodeURIComponent(userId)}`,
+    accessToken,
+    { role },
+    staffStateSchema,
+    "Could not change their role.",
+  );
+}
+
+export function removeStaff(
+  accessToken: string,
+  userId: string,
+): Promise<StaffState> {
+  return callWorker(
+    "DELETE",
+    `/admin/staff/${encodeURIComponent(userId)}`,
+    accessToken,
+    undefined,
+    staffStateSchema,
+    "Could not take them off staff.",
   );
 }

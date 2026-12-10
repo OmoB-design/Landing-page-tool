@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app import (
+    admin,
     agent,
     analytics,
     builds,
@@ -34,12 +35,23 @@ from app import (
     trash,
     usage,
 )
-from app.auth import CurrentUser, is_staff, require_org_member
+from app.auth import CurrentUser, StaffUser, is_staff, require_org_member
 from app.config import get_settings
 from app.jobs import queue
 from app.jobs.models import Job
 from app.jobs.registry import KINDS
 from app.log import configure_logging
+from app.models.admin import (
+    AddStaffRequest,
+    AdminWorkspace,
+    DailyLimitRequest,
+    SignupRequest,
+    SignupState,
+    StaffRoleRequest,
+    StaffState,
+    WorkspaceFilter,
+    WorkspacesState,
+)
 from app.models.agent import (
     AgentRate,
     AgentRequest,
@@ -1282,6 +1294,80 @@ def get_usage(org_id: UUID, user: CurrentUser) -> Usage:
     """Pages made this month and Buddy requests left this hour (B15.2, D164)."""
     require_org_member(user, org_id)
     return usage.usage(org_id)
+
+
+# ── The admin page (B10.2a, D165) ────────────────────────────────────────────
+# Lander staff only: StaffUser answers 404 to anyone else, before the request is read.
+
+
+def _admin_call(fn: Any, *args: Any) -> Any:
+    try:
+        return fn(*args)
+    except admin.AdminForbiddenError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    except admin.AdminNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except admin.AdminRefusedError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@app.get("/admin/workspaces")
+def admin_workspaces(
+    user: StaffUser, status: WorkspaceFilter = "all", q: str = ""
+) -> WorkspacesState:
+    """Every workspace (waiting ones first), Lander's totals and the sign-up switch."""
+    state: WorkspacesState = _admin_call(admin.workspaces, user.id, status, q[:200])
+    return state
+
+
+@app.post("/admin/workspaces/{org_id}/let-in")
+def admin_let_in(org_id: UUID, user: StaffUser) -> AdminWorkspace:
+    """Lets a waiting workspace in (D161)."""
+    found: AdminWorkspace = _admin_call(admin.let_in, user.id, org_id)
+    return found
+
+
+@app.patch("/admin/workspaces/{org_id}")
+def admin_daily_limit(org_id: UUID, body: DailyLimitRequest, user: StaffUser) -> AdminWorkspace:
+    """Sets a workspace's daily AI limit, or puts it back to the default (null)."""
+    found: AdminWorkspace = _admin_call(
+        admin.set_daily_limit, user.id, org_id, body.daily_ai_limit_usd
+    )
+    return found
+
+
+@app.patch("/admin/signup")
+def admin_signup(body: SignupRequest, user: StaffUser) -> SignupState:
+    """Opens sign-up, or sends new workspaces to the waitlist (admins only)."""
+    state: SignupState = _admin_call(admin.set_signup, user.id, body.signup_open)
+    return state
+
+
+@app.get("/admin/staff")
+def admin_staff(user: StaffUser) -> StaffState:
+    state: StaffState = _admin_call(admin.staff_state, user.id)
+    return state
+
+
+@app.post("/admin/staff")
+def admin_add_staff(body: AddStaffRequest, user: StaffUser) -> StaffState:
+    """Adds an existing Lander account to staff (admins only)."""
+    state: StaffState = _admin_call(admin.add_staff, user.id, body.email, body.role)
+    return state
+
+
+@app.patch("/admin/staff/{member_id}")
+def admin_staff_role(member_id: UUID, body: StaffRoleRequest, user: StaffUser) -> StaffState:
+    """Makes someone else an admin or staff (admins only)."""
+    state: StaffState = _admin_call(admin.set_staff_role, user.id, member_id, body.role)
+    return state
+
+
+@app.delete("/admin/staff/{member_id}")
+def admin_remove_staff(member_id: UUID, user: StaffUser) -> StaffState:
+    """Takes someone else off staff (admins only)."""
+    state: StaffState = _admin_call(admin.remove_staff, user.id, member_id)
+    return state
 
 
 # ── Trash (B1.6a, D92) ────────────────────────────────────────────────────────

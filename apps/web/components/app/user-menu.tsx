@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ShieldIcon } from "@/components/ui/icons";
 import {
   ExpandIcon,
   MenuArrowIcon,
@@ -48,7 +49,8 @@ const ITEM =
  * (Figma: Sidebar Menu Option). The card: a 30 px avatar, the name in 12 px and the email in
  * 10 px, and the up-down chevrons, 6 px inside a 10 px-rounded card stroked like the content
  * panel (a 0.5 px Border-on-bg stroke, no shadow; the stroke deepens on hover). The menu (Figma: My Pages, the open account menu) opens above it, on the
- * pop shadow with a 0.7 px stroke outline: who is signed in, Settings, Themes (cycles System →
+ * pop shadow with a 0.7 px stroke outline: who is signed in, Settings, Lander admin (staff only,
+ * B10.2a), Themes (cycles System →
  * Light → Dark; the badge shows the current one), Logout, then getting-started progress, 4 px in,
  * and the next step, a 4 px-padded row that fills foreground-01 on hover and focus.
  */
@@ -57,12 +59,15 @@ export function UserMenu({
   email,
   avatarUrl = null,
   setup,
+  staff = false,
 }: {
   name: string;
   email: string;
   /** The profile photo (B6.7), or null for the initial. */
   avatarUrl?: string | null;
   setup: UserMenuSetup;
+  /** Lander staff (D164): the menu opens the admin page too (B10.2a, D165). */
+  staff?: boolean;
 }) {
   const router = useRouter();
   const theme = useThemePreference();
@@ -127,6 +132,15 @@ export function UserMenu({
             <MenuSettingsIcon />
             Settings
           </DropdownMenuItem>
+          {staff ? (
+            <DropdownMenuItem
+              className={ITEM}
+              onSelect={() => router.push("/admin")}
+            >
+              <ShieldIcon />
+              Lander admin
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className={`${ITEM} justify-between`}
             onSelect={(event) => {

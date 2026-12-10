@@ -1851,16 +1851,22 @@ export type Database = {
       }
       staff: {
         Row: {
+          added_by: string | null
           created_at: string
+          role: Database["public"]["Enums"]["staff_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          added_by?: string | null
           created_at?: string
+          role?: Database["public"]["Enums"]["staff_role"]
           user_id: string
         }
         Update: {
+          added_by?: string | null
           created_at?: string
+          role?: Database["public"]["Enums"]["staff_role"]
           user_id?: string
         }
         Relationships: []
@@ -2214,6 +2220,7 @@ export type Database = {
         | "cta"
         | "footer_cta"
         | "other"
+      staff_role: "admin" | "staff"
       strategy_kind: "briefing" | "angles" | "comparison"
       template_origin: "owned" | "cloned"
       template_status: "active" | "retired" | "analyzing" | "failed"
@@ -2391,6 +2398,7 @@ export const Constants = {
         "footer_cta",
         "other",
       ],
+      staff_role: ["admin", "staff"],
       strategy_kind: ["briefing", "angles", "comparison"],
       template_origin: ["owned", "cloned"],
       template_status: ["active", "retired", "analyzing", "failed"],

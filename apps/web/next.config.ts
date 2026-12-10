@@ -12,7 +12,11 @@ const nextConfig: NextConfig = {
   // editor's send and Stop buttons (B3.1c). Next still shows its error overlay in development.
   devIndicators: false,
   async redirects() {
-    return [{ source: "/", destination: "/home", permanent: false }];
+    return [
+      { source: "/", destination: "/home", permanent: false },
+      // The admin page opens on Workspaces (B10.2a, D165).
+      { source: "/admin", destination: "/admin/workspaces", permanent: false },
+    ];
   },
 };
 

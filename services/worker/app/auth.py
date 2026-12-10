@@ -79,3 +79,14 @@ def is_staff(user: AuthUser) -> bool:
             "select 1 from staff where user_id = %(user_id)s", {"user_id": user.id}
         ).fetchone()
     return row is not None
+
+
+def require_staff(user: CurrentUser) -> AuthUser:
+    """The admin page's gate (B10.2a, D165): Lander staff only. Anyone else is told there's nothing
+    here, as for any unknown address."""
+    if not is_staff(user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return user
+
+
+StaffUser = Annotated[AuthUser, Depends(require_staff)]

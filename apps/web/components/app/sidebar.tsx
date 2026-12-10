@@ -30,7 +30,7 @@ const FIRST_BRAND_ROW = 11;
  * picture.
  */
 export async function SidebarNav() {
-  const { user, orgs, currentOrg } = await getSessionContext();
+  const { user, orgs, currentOrg, staff } = await getSessionContext();
   const [setup, brands] = await Promise.all([
     getSetupProgress(currentOrg.id),
     getOrgBrands(currentOrg.id),
@@ -67,6 +67,7 @@ export async function SidebarNav() {
               name={user.displayName}
               email={user.email}
               avatarUrl={user.avatarUrl}
+              staff={staff}
               setup={{
                 done: setup.done,
                 total: setup.total,

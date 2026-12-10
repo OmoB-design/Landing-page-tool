@@ -17,7 +17,7 @@ This is a **proposal**. None of it is approved until the owner says go (mileston
 |---|---|---|---|---|
 | P0 Launch decisions (§4) | — | Proposed | Owner answers §4 | Owner |
 | B10.1 Production environment | 1 | Not started | Plan once P0 is answered | Owner: accounts (§5) |
-| B10.2 Monitoring, alerts, admin page | 1 | Not started | | |
+| B10.2 Monitoring, alerts, admin page | 1 | a built 2026-12-10 (admin page: staff, sign-ups, waitlist, daily AI limits; D165); monitoring and alerts not started | | |
 | B10.3 Email | 1 | Not started | | Domain |
 | B11.1 Sign-up and account | 1 | Not started | | |
 | B11.2 Plans, allowance, usage | 1 | Not started | | P0 pricing |
@@ -31,7 +31,7 @@ This is a **proposal**. None of it is approved until the owner says go (mileston
 | B13.2 Lander's own analytics | 2 | Not started | | |
 | M14 Product depth (templates, Shopify app, ad readiness, ⌘K, phone, share) | 2 / 3 | B9.1 done | | Owner's order |
 | B15.0 Safety now: caps on every paid job kind, a daily AI ceiling, the waitlist switch | now | Pushed 2026-12-10 (D161); sign-up still open (owner) | Owner's test | Owner: test; say when sign-up closes |
-| B15.1–B15.7 Inside the app, Gate 1: copy and naming, costs out of sight, account essentials, products by hand, template → page, publish anywhere (Shopify without Vercel, tracking pixels), never stranded | 1 | B15.1 pushed 2026-12-10 (D162: Lander the product, Buddy the assistant, plain words); B15.2 built 2026-12-10 (D164: costs for staff only, usage in pages); not committed | See IN_APP_READINESS §4 | Owner: test B15.1–B15.2; then B15.3 |
+| B15.1–B15.7 Inside the app, Gate 1: copy and naming, costs out of sight, account essentials, products by hand, template → page, publish anywhere (Shopify without Vercel, tracking pixels), never stranded | 1 | B15.1 pushed 2026-12-10 (D162: Lander the product, Buddy the assistant, plain words); B15.2 pushed 2026-12-10 (D164: costs for staff only, usage in pages) | See IN_APP_READINESS §4 | Owner: test B15.1–B15.2; then B15.3 |
 | B15.8–B15.14 Inside the app, Gate 2: workspaces, building finished, publishing guidance, lists at scale, Home and ⌘K, page performance, Clearlook finish | 2 | Not started | | |
 | B15.15 Agencies and the rest | 3 | Not started | | |
 

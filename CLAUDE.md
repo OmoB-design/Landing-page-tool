@@ -123,6 +123,7 @@ lp-platform/
 │       │   │   └── settings/          ← account, org, members, integrations (Vercel, Shopify), trash
 │       │   ├── (editor)/templates/[templateId]/ ← full-screen section editor (no workspace shell)
 │       │   ├── (studio)/pages/[buildId]/editor/ ← full-screen page editor with Buddy (B3.1a, B3.1b; canvas only)
+│       │   ├── (admin)/admin/         ← Lander staff only (B10.2a, D165): workspaces, sign-ups, waitlist, limits, staff
 │       │   ├── preview/[buildId]/route.ts ← serves built HTML into a sandboxed iframe
 │       │   ├── review/[token]/        ← the client review link (B3.6): no sign-in; html/route.ts serves the approved page sandboxed
 │       │   ├── invite/[token]/        ← an invite to a workspace (B6.1): no sign-in; sign up or sign in, then join
@@ -245,16 +246,11 @@ supabase migration new <name> < /dev/null   # create an empty migration (without
 pnpm db:push                     # apply new migrations to the cloud dev project (lists them and asks first)
 pnpm test:db                     # pgTAP tests in supabase/tests on the cloud project, run by pytest (tenant isolation; rolls back; `supabase test db` needs Docker)
 pnpm gen:types                   # regenerate apps/web/types/database.ts from the cloud project after schema changes
-# Waitlist and limits (B15.0, D161), in the dashboard's SQL editor (service role):
-#   update platform_settings set signup_open = false;   -- new sign-ups wait (true opens it again)
-#   select o.name, u.email, o.waitlisted_at from orgs o join org_members m on m.org_id = o.id
-#     join auth.users u on u.id = m.user_id where o.waitlisted_at is not null order by 3;
-#   update orgs set waitlisted_at = null where id = '<org id>';   -- let a workspace in
-#   update orgs set settings = settings || '{"daily_ai_limit_usd": "50"}' where id = '<org id>';
-#                                    -- one workspace's daily AI ceiling (default $20; "0" = none)
-# Lander staff (B15.2, D164): only they see amounts (costs, budgets, the ledger, the Testing switch).
-#   insert into staff (user_id) select id from auth.users where email = '<email>';
-#   delete from staff where user_id = (select id from auth.users where email = '<email>');
+# Lander admin (B10.2a, D165): http://localhost:3000/admin, for Lander staff (the account menu's "Lander
+# admin"). Sign-ups (open / waitlist), letting waiting workspaces in, each workspace's daily AI limit
+# (default LP_DAILY_AI_LIMIT_USD, $20) and the staff list with Admin / Staff roles are all there.
+# Only the first admin needs the dashboard's SQL editor (service role); everything else is in /admin:
+#   insert into staff (user_id, role) select id, 'admin' from auth.users where email = '<email>';
 # Dashboard: https://supabase.com/dashboard/project/vfwzbivlkwkcbdjoqezg (Table editor, Auth users,
 # Storage, logs). Free plan: pauses after 7 days idle (Restore in the dashboard). Never reset the
 # cloud database without the owner's go; it wipes accounts and builds.

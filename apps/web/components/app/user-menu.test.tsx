@@ -19,11 +19,12 @@ beforeEach(() => {
   setTheme.mockReset();
 });
 
-function openMenu() {
+function openMenu(staff = false) {
   render(
     <UserMenu
       name="Ada Lovelace"
       email="ada@example.test"
+      staff={staff}
       setup={{
         done: 1,
         total: 5,
@@ -87,5 +88,11 @@ describe("UserMenu", () => {
       screen.getByRole("menuitem", { name: /Next: Add a product/ }),
     );
     expect(push).toHaveBeenCalledWith("/brands");
+  });
+
+  it("opens the admin page from the menu for Lander staff only (B10.2a)", () => {
+    openMenu(true);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Lander admin" }));
+    expect(push).toHaveBeenCalledWith("/admin");
   });
 });

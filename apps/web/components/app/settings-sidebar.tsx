@@ -27,7 +27,7 @@ import { NavIndicator } from "./nav-indicator";
 import { NAV_ICON, NAV_ROW, RailTooltip } from "./sidebar-parts";
 import { WithPathname } from "./with-pathname";
 
-type SettingsItem = {
+export type SettingsItem = {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -35,8 +35,10 @@ type SettingsItem = {
   soon?: boolean;
 };
 
+export type SettingsGroup = { label: string; items: SettingsItem[] };
+
 /** Every setting the platform has or will have, grouped as Quality groups its settings (D88). */
-export const SETTINGS_GROUPS: { label: string; items: SettingsItem[] }[] = [
+export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Personal",
     items: [{ href: "/settings/account", label: "Account", icon: AccountIcon }],
@@ -81,6 +83,14 @@ const ROW =
  * order, headings keep their space, and each icon names itself in a tooltip.
  */
 export function SettingsSidebar() {
+  return <SectionSidebar groups={SETTINGS_GROUPS} />;
+}
+
+/**
+ * A sidebar of grouped pages with Back to app at the top: Settings' (D88), and the admin page's
+ * (B10.2a, D165).
+ */
+export function SectionSidebar({ groups }: { groups: SettingsGroup[] }) {
   const id = useId();
   // Back to where you were before Settings (B6.5, owner); Home while the page loads, or in a tab
   // that came straight to Settings.
@@ -107,7 +117,7 @@ export function SettingsSidebar() {
           </span>
         </Link>
       </RailTooltip>
-      {SETTINGS_GROUPS.map((group) => (
+      {groups.map((group) => (
         <div key={group.label} className="relative flex flex-col gap-0.5">
           {/* In the rail, a rule between sections where the label was (D97). */}
           <span

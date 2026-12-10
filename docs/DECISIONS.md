@@ -810,6 +810,16 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* outside users are coming (D162, LAUNCH_PLAN). What the AI costs Lander is Lander's business; customers act on what they've used, and plans will be priced in pages (B13.1).
 
+**D165: The admin page, with Admin and Staff roles (B10.2a).** Locked (owner, 2026-12-10: "plan the admin page"; answers: a separate `/admin` "so we don't bother users for something they cant access"; names Lander, Workspaces, Staff; staff added only from existing accounts; nobody removes themself, "but you can assign me an admin role so i can oversee other staff"; AI spend today per workspace, plus a total for all of Lander).
+
+- **Where.** `/admin` (opens on Workspaces), a route group of its own in the workspace's shell with its own sidebar (Back to app; Lander: Workspaces, Staff), drawn as Settings' (D88). Staff reach it from "Lander admin" in the account menu. Anyone else gets the not-found page (drawn, not thrown) and never sees a link; every `/api/admin` route and worker `/admin` route answers 404 to them.
+- **Two roles.** `staff.role` is `admin` or `staff` (new staff are staff). Both see costs (D164), every workspace, and let waiting ones in and set their daily AI limits. Admins also add and remove staff, change roles and open or close sign-up. Nobody changes their own role or removes themself, and the last admin can't be demoted or removed (the admin rows are locked while that's checked). Everyone on the list before this became an admin (the owner).
+- **Workspaces.** Across Lander: AI spend today, workspaces, waiting, pages this month. The sign-up switch (Open / Waitlist; closing asks first). Then every workspace, waiting ones first, then the newest: name and first owner's email, members, pages this month, AI spend today, daily limit ($20 default, an amount, or none) and state (Waiting since…, or Active); search by name or owner, filter All / Waiting; 100 at a time. A row's ⋯: Let in (waiting ones), Daily AI limit… (Default / An amount / No limit).
+- **Staff.** Name and email, role, added (date; by whom on hover). Admins add an existing account by email with a role ("No Lander account uses that email. Ask them to sign up first."), and change or remove others from a row's ⋯; staff who aren't admins see the list only.
+- **The SQL editor is now only for the first admin** (CLAUDE.md §5) and for emergencies.
+
+*Why:* outside users are coming (LAUNCH_PLAN Gate 1); letting workspaces in, raising a limit and adding a colleague shouldn't need SQL. A separate area keeps customers' Settings free of things they can't use; roles let the owner add help without handing over sign-ups and the staff list.
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

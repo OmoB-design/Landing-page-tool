@@ -26,11 +26,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CheckIcon, CopyIcon, SearchIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
-import { RowMoreIcon } from "@/components/ui/lp-icons";
 import {
   Select,
   SelectContent,
@@ -48,11 +46,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { avatarUrl } from "@/lib/account/avatar";
 import { apiFetch } from "@/lib/api/client";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -69,6 +62,14 @@ import {
 } from "@/lib/validators/members";
 
 import { SettingsPage } from "./settings-page";
+import {
+  DANGER,
+  ITEM,
+  MENU,
+  RowMenuButton,
+  SearchField,
+  Status,
+} from "./table-parts";
 
 const KEY = ["members"] as const;
 const ROLES: Role[] = ["owner", "admin", "member"];
@@ -128,13 +129,6 @@ async function copyLink(invite: InviteWithLink, made = false) {
     toast.error("Couldn’t copy the link.", { description: invite.url });
   }
 }
-
-const MENU =
-  "flex min-w-40 flex-col gap-0.5 rounded-sm bg-surface-modal p-0.5 shadow-float edge-hairline";
-const ITEM =
-  "rounded-xsm px-1 py-0.5 text-type-caption-1 font-medium text-heading-02 focus:bg-foreground-03 focus:text-heading-02";
-const DANGER =
-  "rounded-xsm px-1 py-0.5 text-type-caption-1 font-medium text-text-danger focus:bg-foreground-03 focus:text-text-danger";
 
 /**
  * Settings → Members (B6.1, D129; laid out as Quality's Members in the 544 px settings column,
@@ -407,22 +401,7 @@ function Toolbar({
       inert={inert || undefined}
       aria-hidden={inert || undefined}
     >
-      <div className="relative min-w-0 flex-1 sm:max-w-56 sm:flex-none sm:basis-56">
-        <SearchIcon
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-icon-system"
-        />
-        <Input
-          type="search"
-          aria-label="Search members"
-          placeholder="Search"
-          autoComplete="off"
-          spellCheck={false}
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          className="h-7 rounded-sm pr-2 pl-7"
-        />
-      </div>
+      <SearchField label="Search members" value={search} onChange={onSearch} />
       <Select value={filter} onValueChange={(next) => onFilter(next as Filter)}>
         <SelectTrigger size="sm" aria-label="Show" className="w-28">
           {/* Named here so it shows before the page's scripts run. */}
@@ -450,46 +429,6 @@ function Toolbar({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-/** The ⋯ at the end of a row, as on the Pages list: shown on row hover, keyboard focus or touch. */
-function RowMenuButton({ label }: { label: string }) {
-  return (
-    <DropdownMenuTrigger asChild>
-      <button
-        type="button"
-        aria-label={`Actions for ${label}`}
-        className="inline-flex size-4.5 items-center justify-center rounded-xsm bg-foreground-03 text-body opacity-0 outline-none group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:opacity-100 data-open:opacity-100"
-      >
-        <RowMoreIcon />
-      </button>
-    </DropdownMenuTrigger>
-  );
-}
-
-/** A row's status, with its date on hover (and for screen readers). */
-function Status({
-  label,
-  when,
-  danger = false,
-}: {
-  label: string;
-  when: string | null;
-  danger?: boolean;
-}) {
-  const text = (
-    <span className={danger ? "text-text-danger" : "text-heading-05"}>
-      {label}
-      {when ? <span className="sr-only">{`, ${when}`}</span> : null}
-    </span>
-  );
-  if (!when) return text;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{text}</TooltipTrigger>
-      <TooltipContent>{when}</TooltipContent>
-    </Tooltip>
   );
 }
 

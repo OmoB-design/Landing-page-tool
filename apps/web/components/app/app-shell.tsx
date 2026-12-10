@@ -14,15 +14,25 @@ import { PAGE_ASIDE } from "./page-aside";
  * every edge, the sidebar included, drawn exactly as Quality's content frame: 16 px corners, a
  * 0.5 px Border-on-bg stroke (`edge`) and no shadow (D72).
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  sidebar: own,
+}: {
+  children: ReactNode;
+  /** A sidebar of its own in place of the app's (the admin page's, B10.2a); null: an empty one. */
+  sidebar?: ReactNode;
+}) {
   // The links show at once; the workspace, brands and profile arrive together.
-  const sidebar = (
-    <ShellSidebar>
-      <Suspense fallback={<SidebarSkeleton />}>
-        <SidebarNav />
-      </Suspense>
-    </ShellSidebar>
-  );
+  const sidebar =
+    own !== undefined ? (
+      own
+    ) : (
+      <ShellSidebar>
+        <Suspense fallback={<SidebarSkeleton />}>
+          <SidebarNav />
+        </Suspense>
+      </ShellSidebar>
+    );
   return (
     <SidebarProvider>
       <a

@@ -4,13 +4,18 @@
 -- Run with: pnpm test:db  (runs on the linked cloud project; everything rolls back at the end)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 -- Ana is staff, Bob a customer; each has a workspace with a brand and one paid call.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000b1', 'ana@example.test', '{"full_name": "Ana"}'),
   ('00000000-0000-4000-8000-0000000000b2', 'bob@example.test', '{"full_name": "Bob"}');
 insert into staff (user_id) values ('00000000-0000-4000-8000-0000000000b1');
+
+-- Staff roles (B10.2a, D165): someone added without a role is staff, not an admin.
+select is((select role::text from staff where user_id = '00000000-0000-4000-8000-0000000000b1'),
+  'staff', 'new staff are staff unless made admin');
+select col_is_null('staff', 'added_by', 'who added someone can be empty (the first was added by hand)');
 
 insert into brands (id, org_id, name, prefix)
 select ('00000000-0000-4000-8000-00000000b0b' || right(m.user_id::text, 1))::uuid, m.org_id, 'Brand', 'TST'
