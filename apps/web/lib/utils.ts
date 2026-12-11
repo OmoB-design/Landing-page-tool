@@ -63,6 +63,7 @@ export const cn = createCn({
         "mover",
         "chip",
         "modal",
+        "modal-card",
       ],
     },
     classGroups: {

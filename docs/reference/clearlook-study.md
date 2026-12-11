@@ -1106,7 +1106,7 @@ Key frame: [`18-revenue-page.png`](clearlook/18-revenue-page.png).
 
 ## 10. Dialogs, read from the code (2026-12-11)
 
-_Applied to Lander as D167 (owner, 2026-12-11): the scrim, glass rim, shadow, placement, sheet, motion (cut to 250 / 150 ms) and type; not the blue-tinted greys._
+_Applied to Lander as D167 (owner, 2026-12-11): the scrim (raised to 20 %), the rim's shadow and measurements, the sheet, motion (cut to 250 / 150 ms) and type; not the blue-tinted greys. The rim is drawn as a solid grey frame (the owner didn't want glass: on Clearlook's pages the 55 % white over the blurred page reads as a solid #ECECED, measured in a browser from its code and stylesheet), and Lander's modals are centred rather than 10 vh from the top._
 
 Read from the current public bundle (`index-DEU7xx82.js`, `index-D5N-Q2ZM.css`, fetched without signing in) and checked against `clips/share-dialog.mp4`: a pixel fit of the page before and after the dialog opens gives a dark navy at about 18% with edges as sharp as before (no blur). Every dialog (Share, Customise's card gallery, Link two people, the form dialogs) uses one component. Root font size 14 px; pixel values below.
 

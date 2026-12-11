@@ -1,9 +1,9 @@
 "use client";
 
 // Stacked modals (the owner's reference: Emil Kowalski's "stacked modals"). One dialog holds a
-// stack of layers; each layer is a card in Lander's modal shell (D167: the glass rim, then the grey
-// frame its DialogHeader and DialogFooter sit on, around its DialogBody; the owner's frame
-// 686:15456). Pushing a layer
+// stack of layers; each layer is a card in Lander's modal shell (D167: the grey frame its
+// DialogHeader and DialogFooter sit on, round its white DialogBody; the owner's frame 686:15456).
+// Pushing a layer
 // brings a new card to the front while the one below steps back: a little smaller, raised so a
 // strip of its top edge shows above the new card, and dimmed. Every card in the stack takes the
 // front card's height (the dialog's height follows it), so one surface reads as going a level
@@ -11,8 +11,8 @@
 // reverses it. Each animation picks up from where it is, so a quick Back reverses mid-step; reduced
 // motion keeps only the fade.
 //
-// The dialog sits 10 % down the screen like every dialog (it only moves up if a deeper card
-// wouldn't fit), so a stack grows and shrinks downward. On phones it's a sheet: its bottom stays on
+// The dialog is centred on the screen like every dialog, and stays centred as a deeper card makes it
+// taller or shorter (its top moves with its height). On phones it's a sheet: its bottom stays on
 // the screen's and it grows upward.
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -67,8 +67,7 @@ const MOVE = { duration: 0.25, ease: [0.23, 1, 0.32, 1] } as const;
 const PEEK = 12; // px of each card's top edge that shows above the next
 const SHRINK = 0.04; // each level back is 4 % smaller
 const GUTTER = 16; // the least space kept above and below the dialog
-const FRAME = 20; // the rim (6 px) and the grey frame (4 px) above and below a card's content
-const DROP = 0.1; // the dialog's top, as a share of the screen's height (Clearlook's 10 vh)
+const FRAME = 10.5; // the grey frame (5.25 px) above and below a card's content
 const EASE_OUT = [0.23, 1, 0.32, 1] as const; // Emil's strong ease-out
 
 const PHONE = "(max-width: 639.98px)"; // Tailwind's max-sm
@@ -328,13 +327,7 @@ export function ModalStack({
     viewport && baseHeight
       ? phone
         ? Math.max(GUTTER, viewport - (frontHeight ?? baseHeight))
-        : Math.max(
-            GUTTER,
-            Math.min(
-              viewport * DROP,
-              viewport - GUTTER - (frontHeight ?? baseHeight),
-            ),
-          )
+        : Math.max(GUTTER, (viewport - (frontHeight ?? baseHeight)) / 2)
       : undefined;
   // Taller than the screen allows (a short laptop, a phone): the stack keeps to the room it has
   // and scrolls (the edges of the cards behind are clipped while it does).
@@ -374,7 +367,7 @@ export function ModalStack({
             initial={false}
             animate={{
               height: frontHeight ?? "auto",
-              top: top ?? "10vh",
+              top: top ?? "20vh",
             }}
             transition={{
               top: instant ? { duration: 0 } : MOVE,

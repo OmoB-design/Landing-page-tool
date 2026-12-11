@@ -276,14 +276,9 @@
   --color-surface-modal: var(--base-white);
   --color-letter-paper: var(--base-white);
   --color-overlay: var(--base-black);
-  /* Behind a dialog (D167; Clearlook's, exactly): its navy ink at 16 %, no blur. Black in dark. */
-  --color-scrim: oklch(20% 0.02 255 / 0.16);
-  /* A dialog's glass rim (D167; Clearlook's): the card colour at 55 %, the page blurred under it. */
-  --color-modal-rim: color-mix(
-    in oklab,
-    var(--color-surface-primary) 55%,
-    transparent
-  );
+  /* Behind a dialog (D167; Clearlook's navy ink, no blur, at 20 %: the owner's 4 % more than
+     Clearlook's 16 %). Black in dark. */
+  --color-scrim: oklch(20% 0.02 255 / 0.2);
   --color-stroke: var(--grey-100);
   --color-stroke-strong: var(--grey-150);
   --color-stroke-input-hover: var(--grey-200);
@@ -442,6 +437,11 @@
      Border-input-hover (#d8d8d8 light, #212121 dark), our Stroke-Input-Hover. */
   --color-edge: var(--color-stroke-strong);
   --color-edge-strong: var(--color-stroke-input-hover);
+  --modal-edge: oklch(0% 0 0 / 0.06);
+  --modal-drop-far: oklch(20% 0.02 255 / 0.32);
+  --modal-drop-near: oklch(20% 0.02 255 / 0.12);
+  --modal-card-edge: oklch(20% 0.022 255 / 0.09);
+  --modal-card-drop: oklch(20% 0.02 255 / 0.06);
   --float-intensity: 1;
   --color-lift-shadow: rgb(181 181 181 / 0.25);
   /* Create new page: the light the wizard's footer casts up over content scrolling under it. */
@@ -466,7 +466,7 @@
   --radius-well: 14px; /* Figma template cards: the picture well's bottom corners; the published modal's rim */
   --radius-icon: 5px; /* Figma Create new page: the icon tile on option cards */
   --radius-tray: 20px; /* the notification tray (Clearlook's panel, D154) */
-  --radius-modal: 20px; /* a dialog's glass rim (D167; Clearlook's); the grey frame inside is radius-well */
+  --radius-modal: 20px; /* a dialog's grey frame (D167; Clearlook's rim); the white card inside is radius-well */
 
   /* Layout (Figma: Size). Tailwind v4 only builds w-/h-/size- utilities from the --spacing-*
      namespace, so they live here (w-sidebar, h-topbar, h-header, h-row, h-nav-item …). Spacing
@@ -588,7 +588,7 @@
   /* Dialogs (D167; Clearlook's, held to Emil's limits): in from 97 %, 8 px low and a 4 px blur in
      250 ms on the house curve; out to 98 % and 4 px in 150 ms. On phones a sheet: up from below in
      360 ms, down in 220 ms. The scrim fades with them. Under reduced motion only the fades. */
-  --animate-modal-in: modal-in 250ms var(--ease-house); /* no fill: a filter left on the stack would stop its glass */
+  --animate-modal-in: modal-in 250ms var(--ease-house); /* no fill, so no filter is left on the dialog */
   --animate-modal-out: modal-out 150ms var(--ease-out) both;
   --animate-sheet-in: sheet-in 360ms var(--ease-drawer);
   --animate-sheet-out: sheet-out 220ms var(--ease-out) both;
@@ -667,11 +667,16 @@
     0 20px 12px -3px rgb(10 10 11 / calc(0.03 * var(--float-intensity))),
     0 9px 9px -2px rgb(10 10 11 / calc(0.04 * var(--float-intensity))),
     0 2px 5px -1px rgb(10 10 11 / calc(0.05 * var(--float-intensity)));
-  /* A dialog's rim (D167; Clearlook's): a faint outline, a long soft drop and a close one, in its ink. */
+  /* A dialog's frame (D167; Clearlook's rim shadow): a faint outline, a long soft drop and a close
+     one, in its ink. */
   --shadow-modal:
-    0 0 0 1px oklch(0% 0 0 / 0.06),
-    0 28px 64px -16px oklch(20% 0.02 255 / 0.32),
-    0 6px 16px -6px oklch(20% 0.02 255 / 0.12);
+    0 0 0 1px var(--modal-edge), 0 28px 64px -16px var(--modal-drop-far),
+    0 6px 16px -6px var(--modal-drop-near);
+  /* The white card inside a dialog's frame (Clearlook's panel): its ink at 9 % round it and a 2 px
+     drop at 6 %. Both shadows take their colours from variables, which dark mode changes (Tailwind
+     writes a shadow's value into its class, so overriding --shadow-* itself wouldn't reach it). */
+  --shadow-modal-card:
+    0 0 0 1px var(--modal-card-edge), 0 1px 2px var(--modal-card-drop);
   /* A chart's tooltip card (Clearlook's, D157): a dark ring, a faint top highlight, a soft drop. */
   --shadow-chart-tip:
     0 0 0 1px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06),
@@ -823,6 +828,11 @@
   --color-tint-yellow: var(--color-highlight-yellow-150);
   --color-edge: var(--color-stroke-strong);
   --color-edge-strong: var(--color-stroke-input-hover);
+  --modal-edge: var(--color-stroke);
+  --modal-drop-far: oklch(0% 0 0 / 0.32);
+  --modal-drop-near: oklch(0% 0 0 / 0.12);
+  --modal-card-edge: oklch(100% 0 0 / 0.09);
+  --modal-card-drop: oklch(0% 0 0 / 0.06);
   --float-intensity: 2.5;
   --skeleton-opacity: 0.15;
   --skeleton-base: var(--color-foreground-02);
@@ -899,15 +909,7 @@
   --color-text-warning: var(--yellow-50);
   --color-text-danger: var(--red-50);
   --color-text-help: var(--grey-400);
-  --color-scrim: oklch(0% 0 0 / 0.16);
-  --color-modal-rim: color-mix(
-    in oklab,
-    var(--color-surface-modal) 55%,
-    transparent
-  );
-  --shadow-modal:
-    0 0 0 1px var(--color-stroke), 0 28px 64px -16px oklch(0% 0 0 / 0.32),
-    0 6px 16px -6px oklch(0% 0 0 / 0.12);
+  --color-scrim: oklch(0% 0 0 / 0.2);
   --color-text-info: var(--blue-100);
   --color-text-link: var(--indigo-200);
   /* Icon */
@@ -945,6 +947,11 @@
   --color-tint-yellow: var(--color-highlight-yellow-50);
   --color-edge: var(--color-stroke-strong);
   --color-edge-strong: var(--color-stroke-input-hover);
+  --modal-edge: oklch(0% 0 0 / 0.06);
+  --modal-drop-far: oklch(20% 0.02 255 / 0.32);
+  --modal-drop-near: oklch(20% 0.02 255 / 0.12);
+  --modal-card-edge: oklch(20% 0.022 255 / 0.09);
+  --modal-card-drop: oklch(20% 0.02 255 / 0.06);
   --float-intensity: 1;
   --skeleton-opacity: 0.2;
   --skeleton-base: var(--color-foreground-03);
@@ -1016,16 +1023,7 @@
   --color-text-warning: var(--yellow-700);
   --color-text-danger: var(--red-700);
   --color-text-help: var(--grey-700);
-  --color-scrim: oklch(20% 0.02 255 / 0.16);
-  --color-modal-rim: color-mix(
-    in oklab,
-    var(--color-surface-primary) 55%,
-    transparent
-  );
-  --shadow-modal:
-    0 0 0 1px oklch(0% 0 0 / 0.06),
-    0 28px 64px -16px oklch(20% 0.02 255 / 0.32),
-    0 6px 16px -6px oklch(20% 0.02 255 / 0.12);
+  --color-scrim: oklch(20% 0.02 255 / 0.2);
   --color-text-info: var(--blue-700);
   --color-text-link: var(--indigo-500);
   --color-icon-nav-active: var(--grey-850);

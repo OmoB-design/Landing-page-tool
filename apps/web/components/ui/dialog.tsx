@@ -1,13 +1,15 @@
 "use client";
 
-// shadcn Dialog (Radix), rebuilt as Lander's one modal (D167): Clearlook's dialog around the Live
-// modal's zones (the owner's frame 686:15456).
+// shadcn Dialog (Radix), rebuilt as Lander's one modal (D167): the Live modal's zones (the owner's
+// frame 686:15456) drawn with Clearlook's dialog measurements (taken in a browser from its own code
+// and stylesheet, 2026-12-11).
 //
-// - Backdrop: Clearlook's scrim exactly, its navy ink at 16 % (black in dark), no blur.
-// - Rim: frosted glass, the card colour at 55 % with the page blurred under it, 20 px corners and
-//   Clearlook's soft shadow. Inside it the grey frame (14 px corners): the header and footer sit
-//   on it, the content on a white card between them (DialogBody), which scrolls on its own.
-// - Placement: 10 % down the screen, so a dialog grows downward; on phones a sheet from the bottom.
+// - Backdrop: Clearlook's navy ink at 20 % (black in dark), no blur.
+// - Frame: solid grey (Foreground-01; Dashboard in dark), 20 px corners and Clearlook's shadow,
+//   5.25 px round the white card (Clearlook's rim). The header and footer sit on it, 21 px in; the
+//   content is on the white card between them (DialogBody: 14 px corners, 21 px in, Clearlook's
+//   hairline and 2 px drop), which scrolls on its own.
+// - Placement: centred on the screen; on phones a sheet from the bottom.
 // - Type: titles 17 px Inter Tight, help lines 14 px, field hints and errors 13 px, in colours that
 //   clear 4.5:1 on both the card and the frame. Errors are tinted notes in the card (DialogNote).
 // - Motion: in from 97 %, 8 px low and a 4 px blur in 250 ms; out in 150 ms; fades only under
@@ -75,13 +77,12 @@ function DialogOverlay({
   );
 }
 
-/** The glass rim: the page shows through it, blurred (Clearlook's). */
+/** The grey frame the header, card and footer sit on: solid, 5.25 px round the card (Clearlook's rim). */
 export const MODAL_RIM =
-  "rounded-modal bg-modal-rim p-1.5 shadow-modal backdrop-blur-xl";
+  "rounded-modal bg-foreground-01 p-[5.25px] shadow-modal dark:bg-dashboard";
 
-/** The grey frame inside the rim, that the header and footer sit on (Dashboard in dark). */
-export const MODAL_FRAME =
-  "flex min-h-0 flex-col overflow-hidden rounded-well bg-foreground-01 p-1 dark:bg-dashboard";
+/** The column inside the frame: header, card, footer. */
+export const MODAL_FRAME = "flex min-h-0 flex-col";
 
 /** How a dialog arrives and leaves: Clearlook's, as a sheet on phones; fades under reduced motion. */
 export const MODAL_MOTION = cn(
@@ -126,11 +127,13 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-0 top-[10vh] z-50 mx-auto flex max-h-[calc(100dvh-10vh-36px)] w-[calc(100%-2rem)] max-w-sm flex-col text-type-body-small text-heading-02 outline-none",
+          // Centred both ways: pinned to every edge with auto margins round a box as tall as its
+          // content, at most the screen less 24 px above and below.
+          "fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-48px)] w-[calc(100%-2rem)] max-w-sm flex-col text-type-body-small text-heading-02 outline-none",
           MODAL_RIM,
           MODAL_MOTION,
           // Phones: a sheet along the bottom, clear of the home bar.
-          "max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[calc(100dvh-2rem)] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(--spacing(1.5),env(safe-area-inset-bottom))]",
+          "max-sm:mb-0 max-sm:max-h-[calc(100dvh-2rem)] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(5.25px,env(safe-area-inset-bottom))]",
           className,
         )}
         {...props}
@@ -140,7 +143,11 @@ function DialogContent({
         </div>
         {showCloseButton ? (
           <DialogCloseButton
-            className={cn("absolute top-4.5 right-4.5", closeClassName)}
+            // Where a DialogHeader's × sits: 21 px from the top, 19.25 px from the side.
+            className={cn(
+              "absolute top-[21px] right-[19.25px]",
+              closeClassName,
+            )}
           />
         ) : null}
       </DialogPrimitive.Content>
@@ -168,7 +175,8 @@ function DialogHeader({
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex shrink-0 items-start gap-3 px-5 pt-3.5 pb-3",
+        // Clearlook's header: 21 px in, 17.5 px above the title, 14 px under the help line.
+        "flex shrink-0 items-start gap-[10.5px] px-[21px] pt-[17.5px] pb-[14px]",
         className,
       )}
       {...props}
@@ -179,9 +187,13 @@ function DialogHeader({
             {icon}
           </span>
         ) : null}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-[1.75px]">
+          {children}
+        </div>
       </div>
-      {showClose ? <DialogCloseButton className="-mt-0.5 -mr-1.5" /> : null}
+      {showClose ? (
+        <DialogCloseButton className="-mt-[1.75px] -mr-[7px]" />
+      ) : null}
     </div>
   );
 }
@@ -251,7 +263,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-body"
       className={cn(
-        "flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain rounded-lg bg-surface-primary p-5 ring-half ring-stroke dark:bg-surface-modal",
+        "flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain rounded-well bg-surface-primary p-[21px] shadow-modal-card dark:bg-surface-modal",
         // Field hints in a dialog are 13 px help text (D167), the shadcn Field's too.
         "[&_[data-slot=field-description]]:text-type-body-small [&_[data-slot=field-description]]:text-text-help",
         className,
@@ -261,13 +273,14 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** The actions on the grey frame below the card, at the end; no line above them. */
+/** The actions on the grey frame below the card, at the end, 7 px apart; no line above them. */
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex shrink-0 items-center justify-end gap-2 px-5 py-3.5",
+        // Clearlook's footer: 10.5 px above the buttons, 21 px under them and at the sides.
+        "flex shrink-0 items-center justify-end gap-[7px] px-[21px] pt-[10.5px] pb-[21px]",
         className,
       )}
       {...props}
@@ -340,8 +353,8 @@ function DialogDescription({
 }
 
 /**
- * A field in a dialog (Clearlook's): the label 14 px medium, the control 8 px under it, then its
- * error, or else its hint, in 13 px.
+ * A field in a dialog (Clearlook's): the label 14 px medium, the control 7 px under it, then its
+ * error, or else its hint, in 13 px, 5.25 px under the control.
  */
 function DialogField({
   label,
@@ -361,7 +374,7 @@ function DialogField({
   return (
     <div
       data-slot="dialog-field"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex flex-col gap-[7px]", className)}
     >
       <label
         htmlFor={htmlFor}
@@ -374,12 +387,14 @@ function DialogField({
         <p
           id={htmlFor ? `${htmlFor}-error` : undefined}
           role="alert"
-          className="text-type-body-small font-medium text-text-danger"
+          className="-mt-[1.75px] text-type-body-small font-medium text-text-danger"
         >
           {error}
         </p>
       ) : hint ? (
-        <p className="text-type-body-small text-text-help">{hint}</p>
+        <p className="-mt-[1.75px] text-type-body-small text-text-help">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -416,7 +431,7 @@ function DialogNote({
       role={tone === "danger" ? "alert" : undefined}
       data-slot="dialog-note"
       className={cn(
-        "flex shrink-0 items-start gap-2 rounded-lg px-3 py-2.5 text-type-body-small font-medium ring-1 ring-inset",
+        "flex shrink-0 items-start gap-[8.75px] rounded-[10px] px-[12.25px] py-[10.5px] text-type-body-small font-medium ring-1 ring-inset",
         NOTE_TONES[tone],
         className,
       )}

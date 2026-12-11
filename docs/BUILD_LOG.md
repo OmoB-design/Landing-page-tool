@@ -1983,3 +1983,13 @@ as new entries.
 - **Verification:** web typecheck, eslint, token check, Prettier (changed files) clean; vitest 79 files, 401 passed (new: the modal 4). Browser (local, a throwaway account, deleted after): Live, Live → Connect Shopify (stacked), Vercel connect (and its error), Shopify connect, password (and its errors), invite, add product, an offer, a trash confirm, in light and dark, at 1280 × 1000, 1280 × 720 (the stack scrolls, 16 px from top and bottom) and 390 px (bottom sheets); measured scrim, rim, blur, radius, shadow, top offset and type; reduced motion runs fades only.
 - **Owner confirmed:** no
 - **Next:** owner's review; B15.4b (brand fonts), plan first.
+
+### D167 follow-up — Solid frame, Clearlook's exact padding, 20 % backdrop, centred
+- **Status:** complete (awaiting owner confirmation; not committed)
+- **Date:** 2026-12-11
+- **Summary:** The owner didn't like the glass rim, found the padding unlike Clearlook's, asked for 4 % more backdrop and for modals centred rather than near the top. Clearlook's dialog was rebuilt in a browser from its own code and stylesheet and measured: its rim is 55 % white over a blurred page (a soft solid grey on its pages, #ECECED), 5.25 px round a white panel; header 21 / 17.5 / 14 px, body 21 px, footer 10.5 / 21 px, the × 21 px down and 19.25 px in. Lander's modal is now one solid grey frame (no see-through rim) 5.25 px round the white card, with those paddings, the card's 14 px corners and Clearlook's hairline, the backdrop at 20 %, and every modal (and the stack) centred on the screen. The modal shadows now change in dark mode (their colours are variables; Tailwind writes a shadow's value into its class, so the old dark override never applied).
+- **Key files:** `apps/web/components/ui/dialog.tsx`, `components/ui/modal-stack.tsx`, `app/globals.css`, `lib/utils.ts`.
+- **Decisions:** D167 updated.
+- **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 79 files, 401 passed. Browser (local, a throwaway account, deleted after): Live, Live → Connect Shopify, Vercel, Shopify, password, invite, add product, offer and a confirm in light and dark, 1440 × 1000 (top and bottom gaps equal, frame 5.25 px, title 26.25 / 22.75 px from the frame's corner as on Clearlook), 1280 × 720 (the stack scrolls, 16 px gaps), 390 px (bottom sheets); full motion runs `modal-in 0.25s`, reduced motion `scrim-fade`.
+- **Owner confirmed:** no
+- **Next:** owner's review.
