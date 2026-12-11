@@ -145,7 +145,14 @@ function useWide(): boolean {
 export function PageEditor({
   build,
 }: {
-  build: { id: string; key: string; title: string; updatedAt: string };
+  build: {
+    id: string;
+    key: string;
+    title: string;
+    updatedAt: string;
+    /** The page's product, where its photos are added (D170). */
+    productHref?: string | null;
+  };
 }) {
   const [buddyOpen, setBuddyOpen] = useState(false);
   const replay = useCallback(() => {
@@ -164,7 +171,14 @@ function Editor({
   buddyOpen,
   setBuddyOpen,
 }: {
-  build: { id: string; key: string; title: string; updatedAt: string };
+  build: {
+    id: string;
+    key: string;
+    title: string;
+    updatedAt: string;
+    /** The page's product, where its photos are added (D170). */
+    productHref?: string | null;
+  };
   buddyOpen: boolean;
   setBuddyOpen: (open: boolean | ((open: boolean) => boolean)) => void;
 }) {
@@ -671,6 +685,7 @@ function Editor({
                     {image !== null ? (
                       <ImagePanel
                         buildId={build.id}
+                        productHref={build.productHref ?? null}
                         number={image}
                         busy={busy}
                         onBack={backToSections}
@@ -688,6 +703,8 @@ function Editor({
                         layout={layout}
                         paragraphs={desk.paragraphs}
                         parts={parts.data?.sections}
+                        partsFailed={parts.isError && !parts.data}
+                        onRetryParts={() => void parts.refetch()}
                         selected={selected}
                         part={part}
                         open={panelOpen}

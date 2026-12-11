@@ -1179,9 +1179,11 @@ const templateSummarySchema = z.object({
   name: z.string(),
   type: z.string(),
   version: z.number(),
+  /** The workspace already had a copy; this is it (D169). */
+  existing: z.boolean().catch(false),
 });
 
-/** Copies a library template into the org (worker POST /templates/use). */
+/** Copies a library template into the org, or returns the copy it has (worker POST /templates/use). */
 export function copyLibraryTemplate(
   accessToken: string,
   body: { org_id: string; template_id: string },

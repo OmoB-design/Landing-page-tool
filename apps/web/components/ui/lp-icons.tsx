@@ -1459,7 +1459,7 @@ export function WizardArrowIcon(props: IconProps) {
   );
 }
 
-/** Image (wizard option cards: Generate images, Product photos only, Let the desk pick; 16 px). */
+/** Image (wizard option cards: Generate images, Product photos only, Let Buddy pick; 16 px). */
 export function ImageOptionIcon(props: IconProps) {
   return (
     <svg

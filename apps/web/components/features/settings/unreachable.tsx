@@ -1,13 +1,17 @@
-import { SettingsPage } from "./settings-page";
+import { EmptyState } from "@/components/app/empty-state";
+import { RetryButton } from "@/components/app/retry-button";
 
-/** A settings page while the worker can't be reached. */
-export function Unreachable() {
+/** A settings page while the worker can't be reached (D170: the error art and Try again). */
+export function Unreachable({ title = "These settings" }: { title?: string }) {
   return (
-    <SettingsPage
-      title="Settings"
-      description="These settings can’t be loaded right now: the service behind them isn’t reachable. Try again in a minute."
-    >
-      {null}
-    </SettingsPage>
+    <div className="flex h-full flex-col">
+      <EmptyState
+        art="error"
+        title={`${title} couldn’t load`}
+        action={<RetryButton />}
+      >
+        The service behind them isn’t answering. Try again in a moment.
+      </EmptyState>
+    </div>
   );
 }

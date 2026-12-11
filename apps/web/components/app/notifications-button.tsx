@@ -36,7 +36,7 @@ const TRAY = cn(
  * its count, and the tray. Opening it marks nothing read.
  */
 export function NotificationsButton() {
-  const { data } = useNotifications();
+  const { data, isError, refetch } = useNotifications();
   const markRead = useMarkNotificationsRead();
   const archive = useArchiveNotifications();
   const hydrated = useHydrated();
@@ -66,6 +66,8 @@ export function NotificationsButton() {
       >
         <NotificationsPanel
           notifications={data?.notifications}
+          failed={isError}
+          onRetry={() => void refetch()}
           unread={unread}
           onOpen={(note) => {
             if (note.read_at === null) markRead.mutate([note.id]);

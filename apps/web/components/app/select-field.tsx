@@ -30,6 +30,7 @@ export function SelectField({
   options,
   onValueChange,
   disabled = false,
+  empty = "Nothing to choose yet",
   className,
   labelClassName,
 }: {
@@ -39,6 +40,8 @@ export function SelectField({
   options: SelectFieldOption[];
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  /** The list's one row when there are no options (D170). */
+  empty?: string;
   className?: string;
   /** Matches the label to a form's other fields, e.g. FieldLabel's 14 px. */
   labelClassName?: string;
@@ -100,6 +103,11 @@ export function SelectField({
             value={value ?? ""}
             onValueChange={onValueChange}
           >
+            {options.length === 0 ? (
+              <p className="p-1 pr-6 text-type-caption-1 text-heading-05">
+                {empty}
+              </p>
+            ) : null}
             {options.map((option) => (
               <DropdownMenuRadioItem
                 key={option.value}

@@ -293,7 +293,13 @@ function Empty({
           the page. Every request can be undone.
         </p>
       </motion.div>
-      <div className="flex w-full flex-col gap-1">
+      {/* No suggestions for this page (D170): no heading over an empty list. */}
+      <div
+        className={cn(
+          "flex w-full flex-col gap-1",
+          suggestions.length === 0 && "hidden",
+        )}
+      >
         <p className="px-2 text-type-caption-1 text-heading-06">
           Or try a suggestion
         </p>

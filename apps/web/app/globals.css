@@ -374,6 +374,9 @@
   --color-text-help: var(--grey-700);
   --color-text-info: var(--blue-700);
   --color-text-link: var(--indigo-500);
+  /* The empty states' dot art (D170): dots run from a (top left) to b (bottom right). */
+  --color-dot-art-a: var(--blue-500);
+  --color-dot-art-b: var(--blue-400);
   --color-on-light: var(--grey-850);
   --color-on-dark: var(--base-white);
   /* Icon */
@@ -912,6 +915,8 @@
   --color-scrim: oklch(0% 0 0 / 0.2);
   --color-text-info: var(--blue-100);
   --color-text-link: var(--indigo-200);
+  --color-dot-art-a: var(--blue-300);
+  --color-dot-art-b: var(--blue-200);
   /* Icon */
   --color-icon-nav-active: var(--grey-50);
   --color-icon-explainer: var(--grey-700);
@@ -1026,6 +1031,8 @@
   --color-scrim: oklch(20% 0.02 255 / 0.2);
   --color-text-info: var(--blue-700);
   --color-text-link: var(--indigo-500);
+  --color-dot-art-a: var(--blue-500);
+  --color-dot-art-b: var(--blue-400);
   --color-icon-nav-active: var(--grey-850);
   --color-icon-explainer: var(--grey-300);
   --color-icon-strong: #101010;

@@ -1,9 +1,11 @@
 "use client";
 
-import { WorkingDots } from "@/components/app/working-dots";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
+import { WorkingDots } from "@/components/app/working-dots";
+import { Button } from "@/components/ui/button";
 import { CheckIcon, HistoryIcon } from "@/components/ui/icons";
 import {
   Popover,
@@ -38,13 +40,15 @@ export function BuddyRecents({
   const [threads, setThreads] = useState<AgentThreadSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = (next: boolean) => {
-    setOpen(next);
-    if (!next) return;
+  const fetchList = () => {
     setFailed(false);
     onList()
       .then(setThreads)
       .catch(() => setFailed(true));
+  };
+  const load = (next: boolean) => {
+    setOpen(next);
+    if (next) fetchList();
   };
 
   return (
@@ -77,9 +81,16 @@ export function BuddyRecents({
             Loading…
           </div>
         ) : failed ? (
-          <p className="px-2 py-2 text-text-danger">
-            Couldn’t load them. Try again.
-          </p>
+          <EmptyState
+            art="error"
+            size="inline"
+            title="Couldn’t load them"
+            action={
+              <Button size="sm" variant="outline" onClick={fetchList}>
+                Try again
+              </Button>
+            }
+          />
         ) : threads && threads.length ? (
           <ul className="flex max-h-80 flex-col overflow-y-auto">
             {threads.map((thread) => {
@@ -124,9 +135,13 @@ export function BuddyRecents({
             })}
           </ul>
         ) : (
-          <p className="px-2 py-2 text-sub-text">
-            No conversations on this page yet.
-          </p>
+          <EmptyState
+            art="conversations"
+            size="inline"
+            title="No conversations yet"
+          >
+            What you ask Buddy on this page is kept here to read and continue.
+          </EmptyState>
         )}
       </PopoverContent>
     </Popover>

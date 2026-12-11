@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
@@ -10,9 +10,11 @@ import {
   useState,
 } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { JobSteps } from "@/components/app/job-steps";
 import { SelectField } from "@/components/app/select-field";
 import { SkeletonText } from "@/components/app/skeletons";
+import { toast } from "@/components/app/toaster";
 import { TypeGlyph, templateTypeLabel } from "@/components/app/type-glyph";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +44,10 @@ import {
   StylePhoneIcon,
   StyleZoomIcon,
 } from "@/components/ui/lp-icons";
+import { apiFetch } from "@/lib/api/client";
+import { createOffer } from "@/lib/offers/actions";
 import { cn } from "@/lib/utils";
+import { cloneTermsStateSchema } from "@/lib/validators/clone";
 import type { Briefing } from "@/lib/validators/product";
 import { chosenOffer } from "@/lib/wizard/offer";
 import type { WizardData, WizardTemplate } from "@/lib/wizard/queries";
@@ -60,7 +65,10 @@ import {
   competitorProblem,
 } from "@/lib/wizard/state";
 
+import { AddBrandDialog } from "@/components/features/brands/add-brand-dialog";
+import { OfferDialog } from "@/components/features/offers/offer-dialog";
 import { AddProductDialog } from "@/components/features/products/add-product-dialog";
+import { CloneFlow } from "@/components/features/templates/clone-flow";
 import { ProductPhotos } from "@/components/features/products/product-photos";
 
 import type { useBriefing } from "./use-briefing";
@@ -151,14 +159,23 @@ export function ProductStep({
   update: Update;
 }) {
   const router = useRouter();
+  const [addingBrand, setAddingBrand] = useState(false);
   const [adding, setAdding] = useState(false);
   const [photos, setPhotos] = useState(false);
-  // The product just added, chosen when the refreshed data brings it.
+  // The brand or product just added, chosen when the refreshed data brings it (D171).
+  const pendingBrand = useRef<string | null>(null);
   const pending = useRef<string | null>(null);
   const products = data.products.filter((p) => p.brandId === state.brand);
   const brand = data.brands.find((b) => b.id === state.brand);
   const product = products.find((p) => p.id === state.product);
 
+  useEffect(() => {
+    const id = pendingBrand.current;
+    if (id && data.brands.some((b) => b.id === id)) {
+      pendingBrand.current = null;
+      update({ brand: id, product: null, offer: null });
+    }
+  }, [data.brands, update]);
   useEffect(() => {
     const id = pending.current;
     if (id && data.products.some((p) => p.id === id)) {
@@ -167,41 +184,87 @@ export function ProductStep({
     }
   }, [data.products, update]);
 
+  const addBrand = (
+    <AddBrandDialog
+      open={addingBrand}
+      onOpenChange={setAddingBrand}
+      onCreated={(id) => {
+        pendingBrand.current = id;
+        router.refresh();
+      }}
+    />
+  );
+
   if (data.brands.length === 0) {
+    // A first-time user (D171): the brand is added here, in a window, and chosen.
     return (
-      <p className="text-type-caption-1 font-medium text-heading-05">
-        Add a brand first:{" "}
-        <Link
-          href="/brands/new"
-          className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
+      <div className="flex flex-col rounded-lg ring-1 ring-stroke ring-inset">
+        <EmptyState
+          art="brands"
+          size="inline"
+          title="No brands yet"
+          action={
+            <Button size="sm" onClick={() => setAddingBrand(true)}>
+              Add your first brand
+            </Button>
+          }
         >
-          New brand
-        </Link>
-        .
-      </p>
+          A page is written for a brand and one of its products. Paste the
+          brand&apos;s website and Lander reads the rest.
+        </EmptyState>
+        {addBrand}
+      </div>
     );
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <SelectField
-        label="Brand"
-        placeholder="Choose a brand"
-        value={state.brand}
-        options={data.brands.map((b) => ({ value: b.id, label: b.name }))}
-        onValueChange={(brand) => update({ brand, product: null, offer: null })}
-      />
-      <SelectField
-        label="Product"
-        placeholder={
-          state.brand && products.length === 0
-            ? "No products yet"
-            : "Choose a product"
-        }
-        value={state.product}
-        options={products.map((p) => ({ value: p.id, label: p.name }))}
-        onValueChange={(product) => update({ product })}
-        disabled={!state.brand || products.length === 0}
-      />
+      <div className="flex flex-col gap-1.5">
+        <SelectField
+          label="Brand"
+          placeholder="Choose a brand"
+          value={state.brand}
+          options={data.brands.map((b) => ({ value: b.id, label: b.name }))}
+          onValueChange={(brand) =>
+            update({ brand, product: null, offer: null })
+          }
+        />
+        <p className="text-type-caption-1 font-medium text-heading-05">
+          Not in the list?{" "}
+          <button
+            type="button"
+            onClick={() => setAddingBrand(true)}
+            className={INLINE_ACTION}
+          >
+            Add a brand
+          </button>
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <SelectField
+          label="Product"
+          placeholder={
+            state.brand && products.length === 0
+              ? "No products yet"
+              : "Choose a product"
+          }
+          value={state.product}
+          options={products.map((p) => ({ value: p.id, label: p.name }))}
+          onValueChange={(product) => update({ product })}
+          disabled={!state.brand || products.length === 0}
+        />
+        {state.brand ? (
+          <p className="text-type-caption-1 font-medium text-heading-05">
+            {products.length === 0 ? "No products yet. " : "Not in the list? "}
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={INLINE_ACTION}
+            >
+              {products.length === 0 ? "Add one" : "Add a product"}
+            </button>
+          </p>
+        ) : null}
+      </div>
       {product && product.facts.images === 0 ? (
         <div
           role="status"
@@ -227,33 +290,13 @@ export function ProductStep({
       {state.brand ? (
         <OfferPick data={data} state={state} update={update} />
       ) : null}
-      {state.brand ? (
-        <p className="text-type-caption-1 font-medium text-heading-05 sm:col-span-2">
-          {products.length === 0
-            ? "This brand has no products yet. "
-            : "Not in the list? "}
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
-          >
-            {products.length === 0 ? "Add one" : "Add a product"}
-          </button>{" "}
-          by hand, or{" "}
-          <Link
-            href={`/brands/${state.brand}/products`}
-            className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
-          >
-            from its store page
-          </Link>
-          .
-        </p>
-      ) : null}
+      {addBrand}
       {state.brand ? (
         <AddProductDialog
           key={state.brand}
           brandId={state.brand}
           currency={brand?.currency ?? "USD"}
+          fromStore
           open={adding}
           onOpenChange={setAdding}
           onCreated={({ id }) => {
@@ -293,7 +336,8 @@ export function ProductStep({
 
 /**
  * The offer the page sells (B7.2b, D146), beside Brand and Product: the brand's default chosen,
- * its other offers and No offer; with none yet, a link to add one on the brand's Offers tab.
+ * its other offers and No offer. A new offer is added here, in New offer's window, and chosen
+ * (D171); editing them stays on the brand's Offers tab.
  */
 function OfferPick({
   data,
@@ -304,9 +348,22 @@ function OfferPick({
   state: WizardState;
   update: Update;
 }) {
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  // The offer just saved, chosen when the refreshed data brings it.
+  const pending = useRef<string | null>(null);
   const offers = data.offers.filter((o) => o.brandId === state.brand);
   const chosen = chosenOffer(data, state);
-  const manage = `/brands/${state.brand}/offers`;
+  const brand = data.brands.find((b) => b.id === state.brand);
+
+  useEffect(() => {
+    const id = pending.current;
+    if (id && data.offers.some((o) => o.id === id)) {
+      pending.current = null;
+      update({ offer: id });
+    }
+  }, [data.offers, update]);
+
   return (
     <div className="flex flex-col gap-1.5 sm:col-span-2">
       <SelectField
@@ -326,21 +383,56 @@ function OfferPick({
         {offers.length === 0
           ? "This brand has no offers yet. "
           : "The deal the page sells. "}
-        <Link
-          href={manage}
-          className="text-heading-01 underline underline-offset-2 hover:text-sub-text"
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className={INLINE_ACTION}
         >
-          {offers.length === 0 ? "Add one" : "Manage offers"}
-        </Link>
-        .
+          {offers.length === 0 ? "Add one" : "Add an offer"}
+        </button>
       </p>
+      {state.brand ? (
+        <OfferDialog
+          open={adding}
+          onOpenChange={setAdding}
+          initial={null}
+          editing={false}
+          currency={brand?.currency ?? "USD"}
+          onSave={async (values) => {
+            const result = await createOffer(state.brand!, values);
+            if (result.ok && result.id) {
+              pending.current = result.id;
+              setAdding(false);
+              toast.success(`${values.name} added`);
+              router.refresh();
+            }
+            return result;
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
+/** A link-styled button in a step's helper line: opens a window, never leaves the wizard. */
+const INLINE_ACTION =
+  "rounded-xsm text-heading-01 underline underline-offset-2 outline-none hover:text-sub-text focus-visible:ring-2 focus-visible:ring-ring";
+
 // ── 2. Template ─────────────────────────────────────────────────────────────
 
 type Group = WizardTemplate["group"];
+
+/**
+ * Whether the workspace can add its own templates (D171). The wizard asks on opening, so the
+ * template step knows before it shows.
+ */
+export function useCloneTerms() {
+  return useQuery({
+    queryKey: ["clone-terms"],
+    queryFn: () => apiFetch("/api/clone-terms", cloneTermsStateSchema),
+    staleTime: 60_000,
+  });
+}
 
 /**
  * Library / Yours as underline tabs on a 0.7 px line (13 px medium, Heading-01 when current,
@@ -351,15 +443,51 @@ export function TemplateStep({
   data,
   state,
   update,
+  workspace = "this workspace",
 }: {
   data: WizardData;
   state: WizardState;
   update: Update;
+  /** For the clone terms, when a template of your own is added here. */
+  workspace?: string;
 }) {
+  const router = useRouter();
   const chosenGroup = data.templates.find(
     (t) => t.id === state.template,
   )?.group;
   const [group, setGroup] = useState<Group>(chosenGroup ?? "Library");
+  // "Add your own" (D171): the clone flow in a window, when cloning is on for the workspace.
+  const terms = useCloneTerms();
+  const canClone = terms.data?.clone_enabled === true;
+  const [cloning, setCloning] = useState(false);
+  // The clone just made, chosen once it can be built from (analysed and reviewed). It stays
+  // awaited if the window is closed, so a review finished in another tab still lands here.
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const arrived =
+    waiting !== null && data.templates.some((t) => t.id === waiting);
+  const [shown, setShown] = useState<string | null>(null);
+  if (arrived && shown !== waiting) {
+    setShown(waiting);
+    setGroup("Yours");
+    setCloning(false);
+  }
+  const chose = useRef<string | null>(null);
+  useEffect(() => {
+    if (!arrived || !waiting || chose.current === waiting) return;
+    chose.current = waiting;
+    update(
+      state.batch
+        ? { templates: [...state.templates, waiting] }
+        : { template: waiting },
+    );
+  }, [arrived, waiting, state.batch, state.templates, update]);
+  // Its review happens in another tab: look again on coming back.
+  useEffect(() => {
+    if (!waiting || arrived) return;
+    const look = () => router.refresh();
+    window.addEventListener("focus", look);
+    return () => window.removeEventListener("focus", look);
+  }, [waiting, arrived, router]);
   const templates = data.templates.filter((t) => t.group === group);
   const all = data.templates.map((t) => t.id);
   const toggle = (id: string, on: boolean) =>
@@ -369,26 +497,65 @@ export function TemplateStep({
         t === id ? on : state.templates.includes(t),
       ),
     });
+  const addOwn = canClone ? (
+    <Button
+      size="sm"
+      variant={group === "Yours" ? "outline" : "default"}
+      onClick={() => setCloning(true)}
+    >
+      Add your own
+    </Button>
+  ) : null;
   return (
     <div className="flex flex-col gap-5">
-      <BatchSwitch
-        on={state.batch}
-        ticked={state.templates.length}
-        total={all.length}
-        onChange={(on) =>
-          update(on ? { batch: true, templates: all } : { batch: false })
-        }
-        onAll={(on) => update({ templates: on ? all : [] })}
-      />
+      {/* Nothing to build with every template of (D171): no switch. */}
+      {all.length > 0 ? (
+        <BatchSwitch
+          on={state.batch}
+          ticked={state.templates.length}
+          total={all.length}
+          onChange={(on) =>
+            update(on ? { batch: true, templates: all } : { batch: false })
+          }
+          onAll={(on) => update({ templates: on ? all : [] })}
+        />
+      ) : null}
       {/* Figma: the cards start 34 px under the tabs' line. */}
       <div className="flex flex-col gap-8.5">
         <GroupTabs active={group} onChange={setGroup} />
         {templates.length === 0 ? (
-          <p className="py-10 text-center text-type-caption-1 font-medium text-heading-05">
-            {group === "Yours"
-              ? "No templates of your own yet. Choose Use Template on a library template to add one."
-              : "No library templates are available yet."}
-          </p>
+          group === "Yours" ? (
+            <EmptyState
+              art="templates"
+              size="inline"
+              title="No templates of your own yet"
+              action={
+                <>
+                  {data.templates.some((t) => t.group === "Library") ? (
+                    <Button size="sm" onClick={() => setGroup("Library")}>
+                      See our templates
+                    </Button>
+                  ) : null}
+                  {addOwn}
+                </>
+              }
+            >
+              {canClone
+                ? "Use one of ours, or add a landing page you rate: Lander copies it into your templates."
+                : "Use one of ours: every page is rewritten for your brand and product."}
+            </EmptyState>
+          ) : (
+            <EmptyState
+              art="templates"
+              size="inline"
+              title="No library templates yet"
+              action={addOwn}
+            >
+              {canClone
+                ? "Add a landing page you rate, and build from it."
+                : "Our templates aren’t available right now. Try again later."}
+            </EmptyState>
+          )
         ) : (
           <div
             role={state.batch ? "group" : "radiogroup"}
@@ -414,7 +581,41 @@ export function TemplateStep({
             ))}
           </div>
         )}
+        {group === "Yours" && templates.length > 0 && canClone ? (
+          <p className="-mt-4 text-center text-type-caption-1 font-medium text-heading-05">
+            Not here?{" "}
+            <button
+              type="button"
+              onClick={() => setCloning(true)}
+              className={INLINE_ACTION}
+            >
+              Add your own
+            </button>
+          </p>
+        ) : null}
       </div>
+      {terms.data && canClone ? (
+        <Dialog open={cloning} onOpenChange={setCloning}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Add your own template</DialogTitle>
+              <DialogDescription>
+                Copy a landing page you rate into your templates, without its
+                trackers. Pages built from it are rewritten for your brand.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <CloneFlow
+                bare
+                initialTerms={terms.data}
+                workspace={workspace}
+                onCloned={(id) => setWaiting(id)}
+                onAnalysed={() => router.refresh()}
+              />
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </div>
   );
 }
@@ -759,7 +960,8 @@ const IMAGE_MODES = [
   {
     value: true,
     title: "Generate images",
-    hint: "New scenes and people for the page. Product shots stay your real photos.",
+    // AI pictures are placeholders until B11.5 (D169): say so where the choice is made.
+    hint: "New scenes and people for the page. For now they’re grey placeholders, and the page can’t be published until you replace them.",
   },
   {
     value: false,
@@ -911,7 +1113,7 @@ function BriefingWait({
 // ── 4. Audience ─────────────────────────────────────────────────────────────
 
 /**
- * Let the desk pick and the briefing's audiences, two to a row 10 px apart (13 px medium title,
+ * Let Buddy pick and the briefing's audiences, two to a row 10 px apart (13 px medium title,
  * 11 px Heading-05 line), then Gender and Age as dropdowns.
  */
 export function AudienceStep({

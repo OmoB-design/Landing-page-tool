@@ -184,13 +184,15 @@ function BrandLinks({
   brands: Awaited<ReturnType<typeof getOrgBrands>>;
 }) {
   if (brands.length === 0) {
+    // No brands yet (D170): the group offers the first one, in the rail too.
     return (
-      <p
-        style={railIndex(FIRST_BRAND_ROW)}
-        className="rail-gone rail-label px-2 py-1 text-type-body-small font-medium whitespace-nowrap text-heading-05"
-      >
-        No brands yet.
-      </p>
+      <NavItem
+        href="/brands/new"
+        icon="add"
+        label="Add a brand"
+        exact
+        index={FIRST_BRAND_ROW}
+      />
     );
   }
   return (

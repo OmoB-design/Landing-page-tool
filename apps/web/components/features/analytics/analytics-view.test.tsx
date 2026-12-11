@@ -278,8 +278,9 @@ describe("AnalyticsView", () => {
     ).toBeTruthy();
   });
 
-  it("says when analytics can't be loaded", () => {
+  it("says when analytics can't be loaded, with Try again", () => {
     render(<AnalyticsView data={null} />);
-    expect(screen.getByText(/couldn’t load analytics/)).toBeTruthy();
+    expect(screen.getByText("Analytics couldn’t load")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });

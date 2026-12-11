@@ -38,6 +38,7 @@ import type { DeskParagraph, DeskSnapshot } from "@/lib/validators/desk";
 import { type DeskTab, useDesk } from "./desk-context";
 import { CollapsibleSection, PanelSection } from "./panel-section";
 import { BuddyMark } from "@/components/app/buddy-mark";
+import { EmptyState } from "@/components/app/empty-state";
 import {
   RedraftIconButton,
   RedraftPopover,
@@ -195,10 +196,25 @@ export function CopyPanel() {
           Click a line, here or on the page, to edit it.
         </p>
       </div>
-      {groups.length === 0 ? (
-        <p className="rounded-md bg-foreground-01 p-1.5 text-type-caption-1 font-medium text-heading-02">
-          No lines match “{query.trim()}”.
-        </p>
+      {groups.length === 0 && searching ? (
+        <EmptyState
+          art="noresults"
+          size="inline"
+          title={`No lines match “${query.trim()}”`}
+          action={
+            <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+              Clear search
+            </Button>
+          }
+        >
+          Try another word, or clear the search to see every line.
+        </EmptyState>
+      ) : groups.length === 0 ? (
+        // A page with no paragraphs to edit (D170), not a search that found none.
+        <EmptyState art="notes" size="inline" title="No lines to edit">
+          This page has no text Lander can edit here. Open Edit page to change
+          it on the canvas.
+        </EmptyState>
       ) : (
         groups.map((group, index) => {
           const key = keyOf(index);
@@ -533,10 +549,9 @@ export function HistoryPanel() {
         className="mt-2.5"
       >
         {desk.snapshots.length === 0 ? (
-          <p className="rounded-md bg-foreground-01 p-1.5 text-type-caption-1 font-medium text-heading-02">
-            No changes yet. Each change you make saves the page first, so you
-            can undo it.
-          </p>
+          <EmptyState art="history" size="inline" title="No changes yet">
+            Each change you make saves the page first, so you can undo it.
+          </EmptyState>
         ) : (
           <ol className="flex flex-col gap-1">
             {desk.snapshots.map((snapshot) => (

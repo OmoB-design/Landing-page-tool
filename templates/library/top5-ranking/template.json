@@ -1,8 +1,8 @@
 {
   "slug": "top5-ranking",
-  "name": "Top 5 ranking (starter)",
+  "name": "Top 5 ranking",
   "type": "top5_ranking",
-  "description": "A neutral publisher's ranking: the brand's product at #1, four competitors at #2 to #5 from their own pages (price, rating, claims, a review), a comparison table and a verdict. Starter shell until the owner's design replaces it.",
+  "description": "A publisher's ranking: the brand's product at #1 and four competitors at #2 to #5, filled in from their own pages (price, rating, claims, a review), then a comparison table and a verdict. You add the four competitors' links.",
   "source_palette": {
     "primary": "#1f5f8b",
     "dark": "#163f5c",

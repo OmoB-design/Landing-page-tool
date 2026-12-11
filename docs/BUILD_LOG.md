@@ -1917,7 +1917,7 @@ as new entries.
 - **New dependencies:** none.
 - **Deviations from the plan:** lines that only appear while AI runs in mock mode (Buddy's mock replies, "(mock)" placeholders in brand and product fields) keep the words; production runs live Claude, so customers don't see them. Image placeholders, which production does show until fal is in, say "AI pictures aren't switched on yet". Older decisions and build log entries keep the words of their day.
 - **Verification:** web typecheck, eslint, token check, Prettier; vitest 374 passed. Worker ruff, format, mypy (233 files) clean; pytest 571 passed and 2 failed in the full run (both in `test_split.py`, still expecting the old "LP_PUBLIC_API_URL" setup message); fixed, then `test_split.py` and the analysis tests 30 passed. In the browser (local web on :3007, throwaway account, deleted afterwards): "Sign in · Lander", "Home · Lander" and "New page · Lander" tab titles; Buddy in the mark's tile in light (ink tile) and dark (light tile); no Search in the sidebar.
-- **Owner confirmed:** no
+- **Owner confirmed:** yes (2026-12-11, naming in the app and the sign-in mark)
 - **Next:** B15.2 (costs out of sight), plan first.
 
 ### Design pass — Sign-in shaped like Clearlook's, Buddy roams, Light / Dark before sign-in (D163)
@@ -1929,7 +1929,7 @@ as new entries.
 - **New dependencies:** none.
 - **Deviations:** no Google, passkey, Forgot password, Terms / Privacy or Beta chip (nothing behind them yet); fields are 36 px in our input styling; the background stays our grid. The theme switch is on every signed-out page, not only sign-up. Fixed on the way: Buddy's springs blew up on slow frames (the eyes left the body), now stepped at 4 ms.
 - **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 375 passed (74 files; new tests for Buddy following the pointer, the link view carrying the email, show / hide password). Playwright on :3007: sign-in light, dark and filled; the link view; sign-up switched to Dark (stored `dark`, class on html); 390 px width; invite and link-error pages; Buddy's face moves toward the pointer in every corner.
-- **Owner confirmed:** no
+- **Owner confirmed:** yes (2026-12-11, the signed-out pages on the live site)
 - **Follow-up (owner's screenshot, same day):** an autofilled field showed the browser's pale blue with black text on the inner box only. `globals.css` now makes autofilled fields everywhere look like typed ones: the browser's paint is clipped to the text, which is drawn in Heading-02 (and Firefox's tint is off). A first try that only delayed the paint with a long transition failed when Chrome filled the fields as they appeared (sign-up → sign-in: white text on the blue). Checked in Playwright on that path with the autofill state forced and no transition, light and dark.
 - **Next:** owner's review; B15.2 (costs out of sight) still waits for the owner's go, its decision now D164.
 
@@ -1956,7 +1956,7 @@ as new entries.
 - **Deviations from the plan:** none in scope. The admin pages opt out of Next's instant-navigation check (`export const instant = false`, as Next's guide to authentication with Cache Components says for session-gated areas), and the layout draws the not-found page rather than throwing it, which kept Next's dev checks quiet.
 - **Verification:** worker ruff, format, mypy (239 files) clean; pytest `test_admin` (4: every /admin route 404s to customers and 401s signed out; staff list workspaces, search, let in, set / clear / refuse limits, 403 on staff and sign-up changes; admins add (by email, any case), refuse duplicates and unknown emails, promote, refuse self-changes, remove; the sign-up switch written as it was and closed only inside a rolled-back transaction) plus test_api, test_usage, test_analytics, test_members: 32 passed; pgTAP 11 passed. Web typecheck, eslint, tokens, Prettier clean; vitest 390 passed (76 files; new: admin workspaces 5, admin staff 3, the menu's Lander admin). Browser (two throwaway accounts, deleted; sign-up never touched, checked unchanged): as a customer no menu item, the not-found page at /admin, /admin/workspaces and /admin/staff, 404 from /api/admin/*; as an admin the totals, search, Let in, a $35 limit (stored "35"), add staff, make admin, take off staff, Back to app; light, dark and 390 px; no console errors on any admin page.
 - **Owner actions requested:** you're Admin already; open Lander admin from the account menu and test. Leftover test data deleted on the owner's go (2026-12-10): 41 workspaces (31 with no members, 10 from `@example.test` accounts), their 23 stored files and those 10 accounts. Kept: the owner's workspace and Tanbark Studio (the reels demo, which holds copies of the owner's Vercel token and FourU's store connection), pending the owner's word.
-- **Owner confirmed:** no
+- **Owner confirmed:** partly (2026-12-11: Workspaces and Staff; Let in and the daily limit not yet)
 - **Next:** B15.3 (account essentials), plan first.
 
 ### B15.4a — Products by hand, product photos, and the product-shot publish guard (D166)
@@ -1993,6 +1993,7 @@ as new entries.
 - **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 79 files, 401 passed. Browser (local, a throwaway account, deleted after): Live, Live → Connect Shopify, Vercel, Shopify, password, invite, add product, offer and a confirm in light and dark, 1440 × 1000 (top and bottom gaps equal, frame 5.25 px, title 26.25 / 22.75 px from the frame's corner as on Clearlook), 1280 × 720 (the stack scrolls, 16 px gaps), 390 px (bottom sheets); full motion runs `modal-in 0.25s`, reduced motion `scrim-fade`.
 - **Owner confirmed:** no
 - **Next:** owner's review.
+
 ### B15.4b — Brand fonts from Google Fonts, loaded on pages (D168)
 - **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
 - **Date:** 2026-12-11
@@ -2002,5 +2003,42 @@ as new entries.
 - **Decisions:** D168.
 - **Deviations from the plan:** the backfill keeps approved and published pages approved (the desk's usual change would have sent them back to Needs review for a change nobody needs to review); their live copies change only when republished. List rows show names in Inter; only the sample line uses the font itself, so opening the list doesn't fetch 80 fonts.
 - **Verification:** worker ruff, format, mypy (246 files) clean; pytest: fonts (7, new), page engines, brand jobs, desk, pipeline, Shopify theme, publish, image studio, fidelity, offer change, brand engines: 173 passed (the pipeline test's brand font changed from Alpina, not on Google Fonts, to Fraunces, and now checks the link); template import and editor, clone build, redraft, editable publish, styling: 63 passed. Web typecheck, eslint, token check, Prettier clean; vitest 80 files, 406 passed (new: the font picker 5). Browser (local, a throwaway account, deleted after): the picker in light, dark and at 390 px, the PP Eiko warning, search "fra", keyboard pick and save (`{"heading": "Fraunces", "body": "DM Sans"}`), the chosen font centred on opening; a backfilled Tanbark page loaded Fraunces and DM Sans faces from Google.
-- **Owner confirmed:** no
+- **Owner confirmed:** yes (2026-12-11, the picker and a backfilled page)
 - **Next:** B15.5 (template → page), plan first.
+
+### B15.5 — A library template starts a page; Templates opens on Yours (D169)
+- **Status:** complete (awaiting owner confirmation; not committed)
+- **Date:** 2026-12-11
+- **Summary:** Use Template on a library card now opens the wizard with that template chosen instead of copying it into Yours on every click. Add to my templates sits in the card's ⋯ menu and copies once ("… is already in your templates" after that). Templates opens on Yours; a workspace with none sees "Start with a template" with two choices, as Clearlook greets a new account: Use our templates (to the library) and Add your own (to Clone a page). Top 5 ranking lost "(starter)" and its placeholder description. The wizard's images default to Product photos only until real AI images (B11.5), and Generate says its pictures are placeholders that block publishing. "Desk's pick" is "Buddy's pick".
+- **Key files:** web `components/features/templates/{templates-start.tsx (new), templates-start.test.tsx (new), use-template-button.tsx, template-card-menu.tsx (LibraryCardMenu), template-card.tsx}`, `app/(app)/templates/page.tsx`, `lib/templates/actions.ts`, `lib/api/worker.ts`, `lib/wizard/state.ts` (+ test), `components/features/wizard/{steps,review-step,dossier}.tsx`; worker `app/templates.py` (`use_library_template` returns an existing live copy), `app/main.py` (`TemplateSummary.existing`), `tests/test_template_import.py`; `templates/library/top5-ranking/template.json` (reseeded).
+- **Schema changes:** none in the end. `20261211093740_template_internal.sql` added `templates.internal` to hide the test template, then it turned out "Advertorial (test)" was already hidden (`status = 'retired'`), so `20261211093856_drop_template_internal.sql` drops it. Both applied to the cloud project; regenerated types are unchanged.
+- **New dependencies:** none.
+- **Decisions:** D169.
+- **Deviations from the plan:** no test-template change was needed (see above). The batch review text item was already done in B15.2.
+- **Verification:** worker ruff, format, mypy (246 files) clean; pytest template import, template editor, page engines: 74 passed (new: a second Add returns the same copy with `existing`, a trashed copy doesn't count). Web typecheck, eslint, tokens, Prettier clean; vitest 81 files, 409 passed (new: the start choices, Use Template's link, the ⋯ menu's already-there toast). Browser (local, a throwaway account, deleted with its stored template files): empty Yours in light, dark and 390 px; Library shows 4 (the test template hidden) with Top 5's new name and line; Use Template → `/pages/new?template=…` with Top 5 chosen and Product photos selected; Add to my templates twice → one copy and the already-there toast; Add your own → Clone a page.
+- **Owner confirmed:** no
+- **Next:** B15.6 (publish anywhere), plan first.
+
+### B15.5b — Dot-art empty states everywhere (D170)
+- **Status:** complete (awaiting owner confirmation; not committed)
+- **Date:** 2026-12-11
+- **Summary:** Every empty list, tab, card, panel, tray and dialog now shows a small isometric scene drawn in blue dots, after Clearlook's empty states: the pointer scatters the dots and they spring back, and hovering moves the scene to a second pose. `EmptyState` was rebuilt around it at two sizes (page 190 × 150, inline 112 × 88). Twenty scenes cover about 70 empty spots, and "couldn't load" states now have a Try again that reloads the data. Menus, selects and table rows say it in words only. Empty spots with a next step got their button (Members, Connections, Offers, the editor's Images), the sidebar shows "Add a brand" when there are none, and the Templates start is an `EmptyState`. `/dev/empty-states` shows every scene and the empty states in place.
+- **Key files:** web `components/ui/dot-art/{dot-art.tsx, field.ts, iso.ts, kit.ts, noise.ts, scene.ts, scenes/*.ts (20), scenes.test.ts}`, `scripts/gen-blue-noise.mjs`, `components/app/{empty-state.tsx (+ test), retry-button.tsx (new), notifications-tray.tsx (+ test), notifications-button.tsx, sidebar.tsx, sidebar-parts.tsx, select-field.tsx}`, `app/globals.css` (`--color-dot-art-a/-b`), `components/features/dev/empty-states-gallery.tsx`, `app/dev/empty-states/page.tsx`, and the empty branches in analytics, settings (trash, members, connections, Shopify, `unreachable.tsx`), admin, builds (desk panel, preview check, build report, batch view), offers, tests, the template editor, review, the page editor (Buddy's Recents and thread, sections, images), the product briefing, the error and not-found pages, brands, pages, library and templates.
+- **Schema changes:** none. **New dependencies:** none (the blue-noise map is generated by our own script; the camera follows Hairline's kernel, already credited, now listed for `iso.ts` in THIRD_PARTY_NOTICES).
+- **Decisions:** D170.
+- **Deviations from the plan:** none in scope. After the browser pass the brands scene's resting pose was opened from a closed fan to a half-open one: closed, it read as a thin bar at 1× pixel density.
+- **Verification:** see B15.5c (one pass for both).
+- **Owner confirmed:** no
+- **Next:** B15.5c (same report).
+
+### B15.5c — The wizard you never leave (D171)
+- **Status:** complete (awaiting owner confirmation; not committed)
+- **Date:** 2026-12-11
+- **Summary:** Everything a page needs can be made inside the wizard. "Add your first brand" and "Not in the list? Add a brand" open the New brand flow in a window. "Add one" for a product opens a window with From its store page (the default, read as a job with its steps) and By hand. "Add one" for an offer opens the offer window. The template step's empty Yours shows See our templates and, when cloning is on, Add your own (the clone flow in a window). Whatever is made is chosen, and every choice stays in the URL. With no templates the "Build with every template" switch is hidden.
+- **Key files:** web `components/features/wizard/{steps.tsx (ProductStep, OfferPick, TemplateStep, useCloneTerms), create-wizard.tsx, wizard-flows.test.tsx (new), steps.test.tsx}`, `components/features/brands/{add-brand-dialog.tsx (new), new-brand-flow.tsx (bare, onCreated)}`, `components/features/products/{add-product-dialog.tsx (store tab, StorePull), add-product.tsx}`, `components/features/templates/clone-flow.tsx (bare, onCloned, onAnalysed)`, `app/(focus)/pages/new/page.tsx` (the workspace name for the clone terms).
+- **Schema changes:** none. **New dependencies:** none.
+- **Decisions:** D171.
+- **Deviations from the plan:** a clone can't be built from until it has been analysed and reviewed (D96), so Add your own can't choose the clone at once: its window ends with "Review it" in a new tab, and the wizard chooses the template when its tab regains focus and the clone is ready. Not tried end to end here (a clone runs a paid analysis).
+- **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 84 files, 460 passed (new: 20 scenes × 2, `EmptyState` 2, the wizard's windows 7, the tray's couldn't-load 1). Browser (local, throwaway accounts, deleted with their stored files; no paid calls, the brand and product by hand): every empty page in light and dark (Pages, Library, Brands, Tests, Analytics, Trash, Members, Connections, Templates) and the notification tray, with the right scene and buttons; Tests and Trash at 390 px; reduced motion shows the still frame; the wizard from no brands to brand, product (the store tab's empty-address error, then by hand), offer and template without leaving `/pages/new`, the URL keeping each; See our templates; Add your own opens the clone window with the terms line; no console errors. The first pass missed Add your own because the dev server compiled `/api/clone-terms` after the check; a second probe found it, and the wizard now asks for the terms when it opens.
+- **Owner confirmed:** no
+- **Next:** B15.6 (publish anywhere), plan first.

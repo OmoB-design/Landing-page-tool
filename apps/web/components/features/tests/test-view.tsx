@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 import { CountUp } from "@/components/app/count-up";
+import { EmptyState } from "@/components/app/empty-state";
 import { JobSteps } from "@/components/app/job-steps";
 import { LIST_BAND, LIST_TRAY } from "@/components/app/list-classes";
 import { PageBody } from "@/components/app/page-body";
@@ -45,7 +46,7 @@ import {
 } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
 import { MorphText } from "@/components/ui/text-morph";
-import { apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch } from "@/lib/api/client";
 import type { StepDefinition } from "@/lib/jobs/steps";
 import { LOADER_DELAY_MS, STILL_WORKING_MS } from "@/lib/motion";
 import { useFollowedJob } from "@/lib/queries/jobs";
@@ -171,16 +172,44 @@ export function TestView({ testId }: { testId: string }) {
       router.push("/tests");
     });
 
-  if (query.isError) {
+  if (query.isError && !test) {
+    // An unknown test reads as not found; anything else as an error with Try again (D170).
+    const gone =
+      query.error instanceof ApiError &&
+      [400, 404, 422].includes(query.error.status);
     return (
-      <>
+      <div className="flex h-full flex-col">
         <PageHeader title="Split test" crumb={TESTS} />
-        <PageBody width="pages">
-          <p className="text-type-body-small text-heading-05">
-            {query.error.message}
-          </p>
-        </PageBody>
-      </>
+        {gone ? (
+          <EmptyState
+            art="notfound"
+            title="This test isn’t here"
+            action={
+              <Button asChild size="sm">
+                <Link href="/tests">Go to Tests</Link>
+              </Button>
+            }
+          >
+            It may have been deleted, or the link may be wrong.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            art="error"
+            title="The test couldn’t load"
+            action={
+              <Button
+                size="sm"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </Button>
+            }
+          >
+            The service behind it isn’t answering. Try again in a moment.
+          </EmptyState>
+        )}
+      </div>
     );
   }
   if (!test) return <TestViewSkeleton />;

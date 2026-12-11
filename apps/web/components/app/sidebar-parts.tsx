@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/collapsible";
 import { SplitTestIcon } from "@/components/ui/icons";
 import {
+  AddPlusIcon,
   GroupCaretIcon,
   NavAnalyticsIcon,
   NavBrandsIcon,
@@ -34,6 +35,8 @@ import { WithPathname } from "./with-pathname";
 // Icons are chosen by name: Server Components can pass a string to this Client Component, but
 // not an icon component (functions are not serialisable).
 const NAV_ICONS = {
+  // "Add a brand" while the workspace has none (D170).
+  add: AddPlusIcon,
   analytics: NavAnalyticsIcon,
   brands: NavBrandsIcon,
   home: NavHomeIcon,

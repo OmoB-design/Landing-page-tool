@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,9 @@ function ChangeOffer({
                   current={currentOfferId}
                   value={pick}
                   onChange={setChosen}
+                  brandId={brandId}
+                  failed={offers.isError}
+                  onRetry={() => void offers.refetch()}
                 />
               ),
             }
@@ -203,53 +207,84 @@ export function OfferChoices({
   current,
   value,
   onChange,
+  brandId = null,
+  failed = false,
+  onRetry,
 }: {
   offers: BrandOffer[];
   current: string | null;
   value: string;
   onChange: (id: string) => void;
+  /** For the way to the brand's Offers tab when it has none (D170). */
+  brandId?: string | null;
+  /** The brand's offers couldn't be loaded: only No offer is listed, and why. */
+  failed?: boolean;
+  onRetry?: () => void;
 }) {
   const options = [
     ...offers.map((o) => ({ id: o.id, name: o.name, label: o.label })),
     { id: NONE, name: "No offer", label: "The store’s own price" },
   ];
   return (
-    <div role="radiogroup" aria-label="Offer" className={LIST}>
-      {options.map((option) => {
-        const selected = option.id === value;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => onChange(option.id)}
-            // The chosen offer's stroke is drawn inside its edge, so the space below stays as it
-            // is (owner, 2026-11-10).
-            className={cn(
-              tile(selected),
-              selected && "ring-1 ring-sub-text ring-inset",
-            )}
-          >
-            <span
-              aria-hidden
+    <div className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Offer" className={LIST}>
+        {options.map((option) => {
+          const selected = option.id === value;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(option.id)}
+              // The chosen offer's stroke is drawn inside its edge, so the space below stays as it
+              // is (owner, 2026-11-10).
               className={cn(
-                "size-3 shrink-0 rounded-full ring-thin ring-stroke-strong",
-                selected && "bg-heading-01 ring-heading-01",
+                tile(selected),
+                selected && "ring-1 ring-sub-text ring-inset",
               )}
-            />
-            <span className="min-w-0 flex-1 truncate font-medium text-heading-01">
-              {option.name}
-            </span>
-            <span className="shrink-0 text-sub-text">{option.label}</span>
-            {option.id === (current ?? NONE) ? (
-              <span className="shrink-0 rounded-sm px-1.5 text-sub-text ring-thin ring-stroke">
-                Now
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-3 shrink-0 rounded-full ring-thin ring-stroke-strong",
+                  selected && "bg-heading-01 ring-heading-01",
+                )}
+              />
+              <span className="min-w-0 flex-1 truncate font-medium text-heading-01">
+                {option.name}
               </span>
-            ) : null}
-          </button>
-        );
-      })}
+              <span className="shrink-0 text-sub-text">{option.label}</span>
+              {option.id === (current ?? NONE) ? (
+                <span className="shrink-0 rounded-sm px-1.5 text-sub-text ring-thin ring-stroke">
+                  Now
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      {failed ? (
+        <p className="text-type-caption-1 text-text-help">
+          Couldn’t load the brand’s offers.{" "}
+          {onRetry ? (
+            <button type="button" onClick={onRetry} className={HINT_LINK}>
+              Try again
+            </button>
+          ) : null}
+        </p>
+      ) : offers.length === 0 && brandId ? (
+        <p className="text-type-caption-1 text-text-help">
+          This brand has no offers yet.{" "}
+          <Link href={`/brands/${brandId}/offers`} className={HINT_LINK}>
+            Add one on its Offers tab
+          </Link>
+          .
+        </p>
+      ) : null}
     </div>
   );
 }
+
+const HINT_LINK =
+  "font-medium text-text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";

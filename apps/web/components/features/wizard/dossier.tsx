@@ -161,7 +161,7 @@ export function Dossier({
       ? ([
           [
             "Audience",
-            (state.audience ?? "Desk’s pick") +
+            (state.audience ?? "Buddy’s pick") +
               (audienceExtra.length > 0
                 ? ` (${audienceExtra.join(", ")})`
                 : ""),
@@ -170,7 +170,7 @@ export function Dossier({
       : []),
     ...(reached > at("emphasis")
       ? ([
-          ["Emphasis", emphasis > 0 ? `${emphasis} chosen` : "Desk’s pick"],
+          ["Emphasis", emphasis > 0 ? `${emphasis} chosen` : "Buddy’s pick"],
           [
             "Author",
             AUTHOR_TYPES.find((a) => a.id === state.author)?.label ?? "",

@@ -17,7 +17,7 @@ export function PageStub({
   return (
     <>
       <PageHeader icon={icon} title={title} />
-      <EmptyState icon={icon} title="Not built yet">
+      <EmptyState title="Not built yet">
         {arrivesIn
           ? `This screen arrives in ${arrivesIn}.`
           : "This screen is coming soon."}

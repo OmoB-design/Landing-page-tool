@@ -1,8 +1,11 @@
 import Link from "next/link";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { formatCost } from "@/components/app/row-meta";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
+import { NewPageButton } from "@/components/features/pages/new-page-button";
+import { Button } from "@/components/ui/button";
 import { LibraryIcon } from "@/components/ui/icons";
 import { getSessionContext } from "@/lib/auth/session";
 import {
@@ -76,11 +79,28 @@ export async function LibraryView({
           />
         </div>
         {rows.length === 0 ? (
-          <div className="flex items-center justify-center px-8 py-16">
-            <p className="text-center text-type-body-small font-medium text-heading-05">
-              {filtered ? "No pages match these filters" : "No pages yet"}
-            </p>
-          </div>
+          filtered ? (
+            <EmptyState
+              art="noresults"
+              title="No pages match these filters"
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/library">Clear filters</Link>
+                </Button>
+              }
+            >
+              Try fewer filters, or clear them to see every page.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              art="pages"
+              title="No pages yet"
+              action={<NewPageButton />}
+            >
+              Every page your workspace builds is kept here, with what it cost
+              and where it went live.
+            </EmptyState>
+          )
         ) : (
           <LibraryTable rows={tableRows} costs={staff} />
         )}

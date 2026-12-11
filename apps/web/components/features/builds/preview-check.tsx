@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { useStaff } from "@/components/app/staff";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,25 @@ export function PreviewCheck() {
 
   return (
     <PanelSection title="Preview check" divided>
-      {!data ? (
+      {!data && check.isError ? (
+        <EmptyState
+          art="error"
+          size="inline"
+          title="The preview check couldn’t load"
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={check.isFetching}
+              onClick={() => void check.refetch()}
+            >
+              Try again
+            </Button>
+          }
+        >
+          The page itself is fine. Try again in a moment.
+        </EmptyState>
+      ) : !data ? (
         <div
           aria-hidden
           className="h-80 animate-pulse rounded-md bg-foreground-02"
@@ -197,7 +216,15 @@ function Shown({ view, data }: { view: View; data: QaState }) {
             className="aspect-40/21 w-full object-cover"
           />
         ) : (
-          <div className="aspect-40/21 w-full bg-foreground-02" />
+          // No share image (D170): apps show the link without a picture.
+          <div className="flex aspect-40/21 w-full flex-col items-center justify-center gap-0.5 bg-foreground-01 px-4 text-center">
+            <span className="text-type-caption-1 font-medium text-heading-02">
+              No share image
+            </span>
+            <span className="text-type-caption-2 text-sub-text">
+              Apps show this link without a picture.
+            </span>
+          </div>
         )}
         <figcaption className="flex flex-col gap-0.5 px-3 py-2.5">
           <span className="line-clamp-2 text-type-caption-1 font-medium text-heading-01">
@@ -216,7 +243,14 @@ function Shown({ view, data }: { view: View; data: QaState }) {
     );
   }
   const shot = view === "desktop" ? data.desktop : data.phone;
-  if (!shot) return null;
+  if (!shot)
+    return (
+      <div className="flex h-80 flex-col rounded-md bg-foreground-01">
+        <EmptyState art="photos" size="inline" title={`No ${view} screenshot`}>
+          It wasn’t taken this time. Refresh the check to take it again.
+        </EmptyState>
+      </div>
+    );
   return (
     <div
       className={cn(

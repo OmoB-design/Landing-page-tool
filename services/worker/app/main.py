@@ -1501,11 +1501,14 @@ class TemplateSummary(BaseModel):
     name: str
     type: str
     version: int
+    # The workspace already had a copy, which is returned instead of a new one (B15.5, D169).
+    existing: bool = False
 
 
 @app.post("/templates/use", status_code=status.HTTP_201_CREATED)
 def use_template(body: UseTemplateRequest, user: CurrentUser) -> TemplateSummary:
-    """Copies a library template into the org (BUILD_SPEC §8.3, D61)."""
+    """Copies a library template into the org (BUILD_SPEC §8.3, D61), or returns the copy the org
+    already has (D169)."""
     require_org_member(user, body.org_id)
     try:
         row = templates.use_library_template(body.org_id, body.template_id, user.id)

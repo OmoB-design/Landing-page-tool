@@ -25,16 +25,9 @@ import {
   productUrlSchema,
 } from "@/lib/validators/product";
 
-import { AddProductDialog } from "./add-product-dialog";
+import { AddProductDialog, PULL_STEPS } from "./add-product-dialog";
 
-/** The worker's product_pull steps (services/worker/app/jobs/kinds/product_pull.py). */
-export const PULL_STEPS = [
-  { id: "store", label: "Read the store's product data" },
-  { id: "page", label: "Load the product page" },
-  { id: "images", label: "Save the images" },
-  { id: "details", label: "Write the product details" },
-  { id: "save", label: "Save the product" },
-];
+export { PULL_STEPS };
 
 /**
  * The Products tab (Figma Brands Details: Brands/product page, light and dark), around the list

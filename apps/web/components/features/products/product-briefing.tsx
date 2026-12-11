@@ -3,6 +3,7 @@
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { JobSteps } from "@/components/app/job-steps";
 import { Button } from "@/components/ui/button";
 import { RefreshFigmaIcon } from "@/components/ui/lp-icons";
@@ -120,6 +121,11 @@ export function ProductBriefing({
               Audience
             </h4>
             <ul className="grid gap-4 sm:grid-cols-2">
+              {briefing.audiences.length === 0 ? (
+                <li className="text-type-caption-1 font-medium text-heading-05 sm:col-span-2">
+                  None found. Refresh to write it again.
+                </li>
+              ) : null}
               {briefing.audiences.map((audience) => (
                 <li
                   key={audience.name}
@@ -141,6 +147,12 @@ export function ProductBriefing({
             <BriefingList title="Objections" items={briefing.objections} />
           </div>
         </div>
+      ) : !job ? (
+        <EmptyState art="notes" size="inline" title="Not written yet">
+          Generate the briefing and Lander works out who this product is for,
+          what to promise and which doubts to answer. Every page built from it
+          starts there.
+        </EmptyState>
       ) : null}
     </section>
   );
@@ -172,6 +184,11 @@ function BriefingList({ title, items }: { title: string; items: string[] }) {
             {item}
           </li>
         ))}
+        {items.length === 0 ? (
+          <li className="px-2 py-3 text-type-caption-1 text-text-help">
+            None found. Refresh to write it again.
+          </li>
+        ) : null}
       </ul>
     </div>
   );

@@ -131,6 +131,14 @@ describe("NotificationsPanel", () => {
     expect(screen.getByText("Nothing about split tests yet")).toBeTruthy();
   });
 
+  it("says when loading failed, with Try again", () => {
+    const onRetry = vi.fn();
+    renderPanel({ notifications: undefined, failed: true, onRetry });
+    expect(screen.getByText("Couldn't load notifications")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
   it("archives a row: the request at once, the move after its exit", async () => {
     const { onArchive, onSettle } = renderPanel();
     fireEvent.click(

@@ -1,5 +1,7 @@
-import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
+import Link from "next/link";
+
 import { EmptyState } from "@/components/app/empty-state";
+import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
 import { PageHeader } from "@/components/app/page-header";
 import { RelativeTime } from "@/components/app/row-meta";
 import {
@@ -8,6 +10,7 @@ import {
   SkeletonText,
   SkeletonTray,
 } from "@/components/app/skeletons";
+import { Button } from "@/components/ui/button";
 import { SplitTestIcon } from "@/components/ui/icons";
 import { verdictShort } from "@/lib/tests/verdict";
 import type { SplitTestRow } from "@/lib/validators/split-test";
@@ -30,7 +33,15 @@ export function TestsView({ tests }: { tests: SplitTestRow[] }) {
       <div className="mx-auto box-content flex w-full max-w-pages flex-col gap-2 px-6 py-12">
         <TestsTitle />
         {tests.length === 0 ? (
-          <EmptyState icon={SplitTestIcon} title="No tests yet">
+          <EmptyState
+            art="tests"
+            title="No tests yet"
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/pages">Open Pages</Link>
+              </Button>
+            }
+          >
             To start one, open a published page’s ⋯ menu and choose Start a
             split test.
           </EmptyState>

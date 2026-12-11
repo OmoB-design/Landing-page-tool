@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
+import Link from "next/link";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 
 import { toast } from "@/components/app/toaster";
@@ -69,6 +70,7 @@ export type Making = { mode: ImageJob["mode"]; startedAt: number };
 
 export function ImagePanel({
   buildId,
+  productHref = null,
   number,
   busy,
   onBack,
@@ -80,6 +82,8 @@ export function ImagePanel({
   onMatch,
 }: {
   buildId: string;
+  /** The page's product, for "Add them on the product" (D170). */
+  productHref?: string | null;
   number: number;
   /** A change is saving or Buddy is working: changes wait. */
   busy: string | null;
@@ -169,6 +173,7 @@ export function ImagePanel({
         <Studio
           key={data.image.number}
           buildId={buildId}
+          productHref={productHref}
           data={data}
           busy={busy}
           onChange={changeImage}
@@ -185,6 +190,7 @@ export function ImagePanel({
 
 function Studio({
   buildId,
+  productHref,
   data,
   busy,
   onChange,
@@ -195,6 +201,7 @@ function Studio({
   onMatch,
 }: {
   buildId: string;
+  productHref: string | null;
   data: ImageStudio;
   busy: string | null;
   onChange: ReturnType<typeof useDesk>["changeImage"];
@@ -282,7 +289,19 @@ function Studio({
           />
         ) : (
           <p className="text-type-caption-1 text-sub-text">
-            The product has no photos yet. Add them on the product.
+            The product has no photos yet.{" "}
+            {productHref ? (
+              <Link
+                href={productHref}
+                target="_blank"
+                className="font-medium text-text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Add them on the product
+              </Link>
+            ) : (
+              "Add them on the product"
+            )}
+            .
           </p>
         )}
         {data.page_images.length ? (

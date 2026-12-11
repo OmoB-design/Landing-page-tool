@@ -13,6 +13,7 @@ import {
 
 import { AutoHeight } from "@/components/app/auto-height";
 import { CountUp } from "@/components/app/count-up";
+import { EmptyState } from "@/components/app/empty-state";
 import { MetricTabs } from "@/components/app/metric-tabs";
 import { PageBody } from "@/components/app/page-body";
 import { PageHeader } from "@/components/app/page-header";
@@ -31,6 +32,7 @@ import {
   Tray,
 } from "@/components/app/tray";
 import { ActivityGrid } from "@/components/ui/activity-grid";
+import { Button } from "@/components/ui/button";
 import {
   type BarColumn,
   BarChart,
@@ -209,9 +211,21 @@ export function AnalyticsView({ data }: { data: Analytics | null }) {
           )}
         </div>
         {data === null ? (
-          <p className="py-16 text-center text-type-body-small font-medium text-heading-05">
-            We couldn’t load analytics. Refresh and try again.
-          </p>
+          <EmptyState
+            art="error"
+            title="Analytics couldn’t load"
+            action={
+              <Button
+                size="sm"
+                disabled={pending}
+                onClick={() => startTransition(() => router.refresh())}
+              >
+                {pending ? "Trying again…" : "Try again"}
+              </Button>
+            }
+          >
+            The service behind it isn’t answering. Try again in a moment.
+          </EmptyState>
         ) : (
           <Loaded data={data} />
         )}
@@ -881,11 +895,19 @@ function SpendTray({
           className="animate-tray-fade-in"
         >
           {rows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05">
+            <EmptyState
+              art="chart"
+              size="inline"
+              title={
+                costs
+                  ? "No spend in this period"
+                  : "No pages built in this period"
+              }
+            >
               {costs
-                ? "No spend in this period"
-                : "No pages built in this period"}
-            </p>
+                ? "Build a page and its AI costs show here, by brand, template and kind of call."
+                : "Build a page and it shows here, by brand and template."}
+            </EmptyState>
           ) : (
             <div className={SHEET_SCROLL}>
               <div
@@ -1011,9 +1033,13 @@ function PagesTray({
       sheetClassName="flex-1"
     >
       {built === 0 ? (
-        <p className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05">
-          No pages built in this period
-        </p>
+        <EmptyState
+          art="pages"
+          size="inline"
+          title="No pages built in this period"
+        >
+          Pages you build show here as they’re approved and published.
+        </EmptyState>
       ) : (
         <>
           <div className="flex flex-col gap-5 px-4 pt-3.5 pb-4">
@@ -1085,7 +1111,19 @@ const things = (d: ActivityDay) =>
 
 function ActivityTray({ data }: { data: Analytics }) {
   const days = data.activity;
-  if (days.length === 0) return null;
+  if (days.length === 0) {
+    return (
+      <Tray title="Activity">
+        <EmptyState
+          art="chart"
+          size="inline"
+          title="Nothing yet in the past year"
+        >
+          Each day you build, edit, approve or publish a page shows here.
+        </EmptyState>
+      </Tray>
+    );
+  }
   const today = days[days.length - 1]!.day;
   const started = data.started;
   const total = days.reduce((sum, d) => sum + things(d), 0);

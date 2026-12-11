@@ -8,9 +8,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { PAGE_ASIDE } from "@/components/app/page-aside";
 import { GroupedList, ListGroup, ListRow } from "@/components/app/grouped-list";
 import { PageHeader } from "@/components/app/page-header";
@@ -39,7 +41,7 @@ import { CloseIcon } from "@/components/ui/icons";
 import { BuildSpinnerIcon } from "@/components/ui/lp-icons";
 import { Spinner } from "@/components/ui/spinner";
 import { MorphText } from "@/components/ui/text-morph";
-import { apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch } from "@/lib/api/client";
 import { usePageTest } from "@/lib/queries/split-tests";
 import { RESIDUE_MIN_SCORE } from "@/lib/pages/list";
 import { cn } from "@/lib/utils";
@@ -94,6 +96,11 @@ function useElapsed(from: string | null, live: boolean): string | null {
  * centred, the batch's folder on its black tile with circles to pick its colour for the whole team;
  * then the list on a hairline.
  */
+/** The worker doesn't know the batch (or the id isn't one): not found, rather than an error. */
+function gone(error: unknown) {
+  return error instanceof ApiError && [400, 404, 422].includes(error.status);
+}
+
 export function BatchView({
   batchId,
   me,
@@ -169,12 +176,40 @@ export function BatchView({
         }
       />
       <div className="mx-auto box-content flex w-full max-w-pages flex-col gap-2 px-6 py-12">
-        {batch.isError ? (
-          <p className="text-type-caption-1 text-text-danger">
-            {batch.error instanceof Error
-              ? batch.error.message
-              : "Couldn’t load the batch."}
-          </p>
+        {batch.isError && !data && gone(batch.error) ? (
+          // An unknown batch, or one gone to Trash (D170): the not-found page's words.
+          <EmptyState
+            art="notfound"
+            title="This batch isn’t here"
+            action={
+              <>
+                <Button asChild size="sm">
+                  <Link href="/pages">Go to Pages</Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/settings/trash">Open Trash</Link>
+                </Button>
+              </>
+            }
+          >
+            Its pages may have been moved to Trash, or the link may be wrong.
+          </EmptyState>
+        ) : batch.isError && !data ? (
+          <EmptyState
+            art="error"
+            title="The batch couldn’t load"
+            action={
+              <Button
+                size="sm"
+                disabled={batch.isFetching}
+                onClick={() => void batch.refetch()}
+              >
+                Try again
+              </Button>
+            }
+          >
+            The service behind it isn’t answering. Try again in a moment.
+          </EmptyState>
         ) : !data ? (
           <BatchTopSkeleton />
         ) : (
@@ -200,45 +235,67 @@ export function BatchView({
               </div>
             ) : null}
             {/* The pages in a tray under a header card (Figma Pages/Batch, 8 Dec 2026). */}
-            <GroupedList
-              label="Pages"
-              foldSlot={families(pages).some(({ copies }) => copies.length > 0)}
-            >
-              <ListGroup
-                label="Pages"
-                count={pages.length}
-                rowsLabel="Pages in this batch"
+            {pages.length === 0 ? (
+              // Every page of the batch is in Trash (D170).
+              <EmptyState
+                art="pages"
+                title="No pages in this batch"
+                action={
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/settings/trash">Open Trash</Link>
+                  </Button>
+                }
               >
-                {families(pages).map(({ page, copies }) => (
-                  <BatchRow
-                    key={page.id}
-                    page={page}
-                    creator={page.created_by === me.id ? me.name : "A teammate"}
-                    onChanged={() => void batch.refetch()}
-                    copies={copies.length}
-                    brandId={data.brand_id}
-                  >
-                    {copies.length > 0
-                      ? copies.map((copy, index) => (
-                          <BatchRow
-                            key={copy.id}
-                            page={copy}
-                            creator={
-                              copy.created_by === me.id ? me.name : "A teammate"
-                            }
-                            onChanged={() => void batch.refetch()}
-                            brandId={data.brand_id}
-                            branch={{
-                              first: index === 0,
-                              last: index === copies.length - 1,
-                            }}
-                          />
-                        ))
-                      : null}
-                  </BatchRow>
-                ))}
-              </ListGroup>
-            </GroupedList>
+                Its pages were moved to Trash. Restore them there to bring them
+                back.
+              </EmptyState>
+            ) : (
+              <GroupedList
+                label="Pages"
+                foldSlot={families(pages).some(
+                  ({ copies }) => copies.length > 0,
+                )}
+              >
+                <ListGroup
+                  label="Pages"
+                  count={pages.length}
+                  rowsLabel="Pages in this batch"
+                >
+                  {families(pages).map(({ page, copies }) => (
+                    <BatchRow
+                      key={page.id}
+                      page={page}
+                      creator={
+                        page.created_by === me.id ? me.name : "A teammate"
+                      }
+                      onChanged={() => void batch.refetch()}
+                      copies={copies.length}
+                      brandId={data.brand_id}
+                    >
+                      {copies.length > 0
+                        ? copies.map((copy, index) => (
+                            <BatchRow
+                              key={copy.id}
+                              page={copy}
+                              creator={
+                                copy.created_by === me.id
+                                  ? me.name
+                                  : "A teammate"
+                              }
+                              onChanged={() => void batch.refetch()}
+                              brandId={data.brand_id}
+                              branch={{
+                                first: index === 0,
+                                last: index === copies.length - 1,
+                              }}
+                            />
+                          ))
+                        : null}
+                    </BatchRow>
+                  ))}
+                </ListGroup>
+              </GroupedList>
+            )}
           </>
         )}
       </div>
@@ -706,6 +763,11 @@ function BatchSheet({
             {/* Room kept for the scrollbar, so the frames don't narrow when one unfolds into a
                 scroll (where scrollbars take space). */}
             <div className="flex min-h-0 flex-1 scrollbar-stable flex-col gap-3 overflow-y-auto p-3">
+              {sorted.length === 0 ? (
+                <p className="px-1 py-6 text-center text-type-caption-1 text-sub-text">
+                  No pages to build.
+                </p>
+              ) : null}
               {sorted.map((page) => (
                 <BatchFrame key={page.id} page={page} />
               ))}

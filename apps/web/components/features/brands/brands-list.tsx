@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/app/brand-mark";
+import { EmptyState } from "@/components/app/empty-state";
 import { GroupedList, ListTray } from "@/components/app/grouped-list";
 import { LIST_ROW } from "@/components/app/list-classes";
 import { RelativeTime } from "@/components/app/row-meta";
@@ -98,24 +99,26 @@ function BrandRow({ brand }: { brand: BrandSummary }) {
 }
 
 /**
- * No brands yet (Figma: Brands/Empty): a 160 px card with 18 px corners and the frame edge, its
- * two lines (13 px medium Heading-01, then regular Heading-05, 6 px apart) and, 16 px below,
- * the blue New brand button (30 px).
+ * No brands yet: the empty state with the swatch fan (D170; it replaced Figma's Brands/Empty
+ * card, whose words and New brand button it keeps).
  */
 function NoBrands() {
   return (
-    <div className="flex h-40 flex-col items-center justify-center gap-4 rounded-card p-1.5 text-center edge">
-      <div className="flex flex-col gap-1.5 text-type-body-small">
-        <p className="font-medium text-heading-01">No brands yet</p>
-        <p className="text-heading-05">Add a brand from its website</p>
-      </div>
-      <Button asChild size="compact" className="h-7.5">
-        <Link href="/brands/new">
-          <PlusFigmaIcon />
-          New brand
-        </Link>
-      </Button>
-    </div>
+    <EmptyState
+      art="brands"
+      title="No brands yet"
+      action={
+        <Button asChild size="compact" className="h-7.5">
+          <Link href="/brands/new">
+            <PlusFigmaIcon />
+            New brand
+          </Link>
+        </Button>
+      }
+    >
+      Add a brand from its website: Lander reads its name, colours, fonts and
+      voice, and every page you build wears them.
+    </EmptyState>
   );
 }
 

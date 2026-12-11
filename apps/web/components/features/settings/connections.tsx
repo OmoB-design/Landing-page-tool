@@ -3,8 +3,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
 
+import { authLinkClass } from "@/components/app/auth-frame";
+import { EmptyState } from "@/components/app/empty-state";
 import { ConnectScene } from "@/components/app/illustrations/connect";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
@@ -109,6 +112,18 @@ export function Connections({
       state={stores.length > 0 ? "connected" : "connect"}
       action={stores.length > 0 ? "View connection" : "Connect"}
       disabled={stores.length === 0 && (!canManage || brandList.length === 0)}
+      hint={
+        // Why Connect is off (D170): a store is connected for a brand.
+        stores.length === 0 && canManage && brandList.length === 0 ? (
+          <>
+            A store connects to a brand.{" "}
+            <Link href="/brands/new" className={authLinkClass}>
+              Add a brand
+            </Link>{" "}
+            first.
+          </>
+        ) : null
+      }
       onAction={() =>
         stores.length > 0 ? open("shopify") : setShopifyOpen(true)
       }
@@ -231,6 +246,7 @@ function ConnectionCard({
   state,
   action,
   disabled = false,
+  hint,
   onAction,
 }: {
   logo: ReactNode;
@@ -239,6 +255,8 @@ function ConnectionCard({
   state: "connect" | "connected" | "soon";
   action: string;
   disabled?: boolean;
+  /** Under the button: why it's off, and what to do. */
+  hint?: ReactNode;
   onAction?: () => void;
 }) {
   return (
@@ -279,6 +297,9 @@ function ConnectionCard({
       >
         {action}
       </Button>
+      {hint ? (
+        <p className="-mt-2 text-type-caption-1 text-heading-05">{hint}</p>
+      ) : null}
     </div>
   );
 }
@@ -433,14 +454,15 @@ function VercelDetail({
               ))}
             </ul>
           ) : (
-            <div className="flex flex-col items-center gap-1 rounded-panel bg-foreground-01 px-5 py-10 text-center">
-              <p className="text-type-caption-1 font-medium text-heading-02">
-                No projects yet
-              </p>
-              <p className="text-type-caption-1 text-heading-05">
+            <div className="flex flex-col rounded-panel bg-foreground-01">
+              <EmptyState
+                art="connections"
+                size="inline"
+                title="No projects yet"
+              >
                 Each brand gets its project the first time one of its pages is
                 published.
-              </p>
+              </EmptyState>
             </div>
           )}
         </section>

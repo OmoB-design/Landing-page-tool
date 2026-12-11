@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { BrandColumn } from "@/components/app/brand-frame";
+import { EmptyState } from "@/components/app/empty-state";
 import {
   AddProduct,
   AddProductSkeleton,
@@ -62,9 +63,10 @@ async function Products({ params }: { params: Promise<{ brandId: string }> }) {
             products={products}
           />
         ) : (
-          <p className="py-3 text-center text-type-body-small font-medium text-heading-05">
-            No products yet. Paste a product page above, or add one by hand.
-          </p>
+          <EmptyState art="products" title="No products yet">
+            Paste a product page above and Lander reads its name, price, photos
+            and selling points. Or add one by hand.
+          </EmptyState>
         )}
       </BrandColumn>
     </AddProduct>

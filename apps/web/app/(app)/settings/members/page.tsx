@@ -39,7 +39,7 @@ export default function MembersPage() {
 async function Members() {
   const { currentOrg } = await getSessionContext();
   const state = await loadMembers(currentOrg.id);
-  if (!state) return <Unreachable />;
+  if (!state) return <Unreachable title="Members" />;
   // Invite links as the API makes them: the public domain, else the app's own address.
   return (
     <MembersSettings

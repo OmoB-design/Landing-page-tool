@@ -101,8 +101,7 @@ describe("TrashSettings", () => {
     rerender(<TrashSettings key="loading" loading />);
     expect(screen.getByText("Loading Trash…")).toBeTruthy();
     rerender(<TrashSettings key="failed" initial={null} />);
-    expect(
-      screen.getByText("We couldn’t load Trash. Refresh and try again."),
-    ).toBeTruthy();
+    expect(screen.getByText("Trash couldn’t load")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });

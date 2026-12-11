@@ -131,9 +131,11 @@ export type WizardState = {
   /** The offer the page sells (B7.2b): an offer's id, "none", or null for the brand's default. */
   offer: string | null;
   template: string | null;
+  /** Generate images (true) or product photos only. Product photos by default while AI pictures
+   * are placeholders (B15.5, D169); B11.5 switches the default back when they're real. */
   ai: boolean;
   styles: ImageStyle[];
-  /** An audience's name from the briefing; null lets the desk pick. */
+  /** An audience's name from the briefing; null lets Buddy pick. */
   audience: string | null;
   gender: Gender;
   age: string | null;
@@ -211,7 +213,7 @@ export function parseWizard(params: Params): WizardState {
     templates: [
       ...new Set(params.getAll("tpl").filter((v) => UUID.test(v))),
     ].slice(0, MAX_BATCH),
-    ai: params.get("ai") !== "0",
+    ai: params.get("ai") === "1",
     styles: list(params.getAll("style"), IMAGE_STYLES.length).filter(
       (s): s is ImageStyle => IMAGE_STYLES.some((style) => style.id === s),
     ),
@@ -245,7 +247,7 @@ export function wizardSearch(state: WizardState): string {
     params.set("batch", "1");
     for (const template of state.templates) params.append("tpl", template);
   }
-  if (!state.ai) params.set("ai", "0");
+  if (state.ai) params.set("ai", "1");
   for (const style of state.styles) params.append("style", style);
   if (state.audience) params.set("audience", state.audience);
   if (state.gender !== "any") params.set("gender", state.gender);

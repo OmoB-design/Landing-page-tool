@@ -32,6 +32,7 @@ import {
   ImageryStep,
   ProductStep,
   TemplateStep,
+  useCloneTerms,
 } from "./steps";
 import { useBriefing } from "./use-briefing";
 
@@ -110,7 +111,14 @@ function normalise(state: WizardState, data: WizardData): WizardState {
  * so the frame never grows with what's in it. Every choice lives in the URL (D66), so a refresh or
  * a shared link keeps it.
  */
-export function CreateWizard({ data }: { data: WizardData }) {
+export function CreateWizard({
+  data,
+  workspace,
+}: {
+  data: WizardData;
+  /** The workspace's name, for the clone terms (D171). */
+  workspace?: string;
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const fromUrl = (search: string) =>
@@ -119,6 +127,7 @@ export function CreateWizard({ data }: { data: WizardData }) {
   const [state, setState] = useState(() => fromUrl(searchParams.toString()));
   const written = useRef(searchParams.toString());
   const briefing = useBriefing(state.product);
+  useCloneTerms();
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The URL changed without us (a link to /pages/new?…, the browser's Back or Forward): follow it.
@@ -278,7 +287,12 @@ export function CreateWizard({ data }: { data: WizardData }) {
             {state.step === "product" ? (
               <ProductStep data={data} state={state} update={update} />
             ) : state.step === "template" ? (
-              <TemplateStep data={data} state={state} update={update} />
+              <TemplateStep
+                data={data}
+                state={state}
+                update={update}
+                workspace={workspace}
+              />
             ) : state.step === "competitors" ? (
               <CompetitorsStep state={state} update={update} />
             ) : state.step === "imagery" ? (

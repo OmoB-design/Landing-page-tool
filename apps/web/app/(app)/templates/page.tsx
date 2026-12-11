@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { SkeletonStatus, SkeletonViewTabs } from "@/components/app/skeletons";
 import { type ViewTab, ViewTabs } from "@/components/app/view-tabs";
 import { RefreshWhileAnalysing } from "@/components/features/templates/refresh-while-analysing";
+import { TemplatesStart } from "@/components/features/templates/templates-start";
 import {
   TemplateCard,
   TemplateCardSkeleton,
@@ -40,8 +41,9 @@ export default function TemplatesPage({
 async function Templates({
   searchParams,
 }: Pick<PageProps<"/templates">, "searchParams">) {
+  // Yours first (B15.5, D169): a new workspace's empty Yours offers ours or its own.
   const view: View =
-    (await searchParams).view === "yours" ? "yours" : "library";
+    (await searchParams).view === "library" ? "library" : "yours";
   const { currentOrg } = await getSessionContext();
   const [library, yours] = await Promise.all([
     getLibraryTemplates(),
@@ -53,13 +55,13 @@ async function Templates({
       id: "library",
       label: "Library",
       count: library.length,
-      href: "/templates",
+      href: "/templates?view=library",
     },
     {
       id: "yours",
       label: "Yours",
       count: yours.length,
-      href: "/templates?view=yours",
+      href: "/templates",
     },
   ];
   return (
@@ -79,16 +81,20 @@ async function Templates({
         {yours.some((t) => t.analysis === "running") ? (
           <RefreshWhileAnalysing />
         ) : null}
-        {templates.length === 0 ? (
+        {templates.length === 0 && view === "yours" ? (
+          <TemplatesStart libraryCount={library.length} />
+        ) : templates.length === 0 ? (
           <EmptyState
-            icon={TemplatesIcon}
-            title={
-              view === "yours" ? "No templates yet" : "The library is empty"
+            art="templates"
+            title="The library is empty"
+            action={
+              <Button asChild size="sm">
+                <Link href="/templates/clone">Add your own</Link>
+              </Button>
             }
           >
-            {view === "yours"
-              ? "Choose Use Template on a library template, or clone a page, to add it here."
-              : "No library templates are available yet."}
+            No library templates are available yet. Bring a page you like
+            instead, and Lander turns it into a template.
           </EmptyState>
         ) : (
           <ul

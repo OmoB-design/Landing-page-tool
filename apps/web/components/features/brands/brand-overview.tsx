@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { authLinkClass } from "@/components/app/auth-frame";
 import { BrandColumn, BrandFrame } from "@/components/app/brand-frame";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
 import { ExternalLinkSmallFigmaIcon } from "@/components/ui/lp-icons";
@@ -84,7 +85,7 @@ export function BrandOverview({
                 ))}
               </ul>
             ) : (
-              <Empty>No colours yet.</Empty>
+              <Empty dna={`/brands/${row.id}/dna`}>No colours yet.</Empty>
             )}
           </Detail>
 
@@ -99,7 +100,7 @@ export function BrandOverview({
                 ))}
               </ul>
             ) : (
-              <Empty>No fonts yet.</Empty>
+              <Empty dna={`/brands/${row.id}/dna`}>No fonts yet.</Empty>
             )}
           </Detail>
 
@@ -110,7 +111,7 @@ export function BrandOverview({
                   {row.voice}
                 </p>
               ) : (
-                <Empty>Not written yet.</Empty>
+                <Empty dna={`/brands/${row.id}/dna`}>Not written yet.</Empty>
               )}
               {row.voice_examples.length > 0 ? (
                 <ul className="flex flex-wrap gap-2">
@@ -310,10 +311,14 @@ function Chip({
   );
 }
 
-function Empty({ children }: { children: ReactNode }) {
+/** A detail with nothing in it yet, and where to add it (D170: every empty spot says what to do). */
+function Empty({ children, dna }: { children: ReactNode; dna: string }) {
   return (
     <p className="text-type-body-small font-medium text-heading-05">
-      {children}
+      {children}{" "}
+      <Link href={dna} className={authLinkClass}>
+        Add in Brand DNA
+      </Link>
     </p>
   );
 }

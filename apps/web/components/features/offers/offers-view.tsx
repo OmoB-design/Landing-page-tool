@@ -132,7 +132,7 @@ export function OffersView({
   return (
     <>
       {offers.length === 0 ? (
-        <EmptyState icon={OfferIcon} title="No offers yet" action={newOffer}>
+        <EmptyState art="offers" title="No offers yet" action={newOffer}>
           Save the deals {brandName} runs (a percent off, free shipping, a gift)
           and pick one for each page.
         </EmptyState>

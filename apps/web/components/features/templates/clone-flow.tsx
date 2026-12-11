@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { JobSteps } from "@/components/app/job-steps";
 import { SelectField } from "@/components/app/select-field";
@@ -17,6 +17,7 @@ import { ExternalLinkFigmaIcon } from "@/components/ui/lp-icons";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { jobKeys, useJob } from "@/lib/queries/jobs";
+import { cn } from "@/lib/utils";
 import {
   CLONE_TYPES,
   type CloneResult,
@@ -73,13 +74,23 @@ const PLATFORMS: Record<string, string> = {
  * Clone page. The first clone in a workspace asks for the clone terms (owners and admins accept
  * them once). Below the line, the 300 px loader ticks through the job's steps; when it finishes,
  * the form makes way for what was cloned, any warnings, Preview and See it in Yours.
+ *
+ * In the wizard's window (D171), `bare` drops the page's heading and lines, and `onCloned` hears
+ * of the new template as soon as it exists (`onAnalysed` when it's analysed); its review opens in
+ * a new tab, so the wizard stays where it is.
  */
 export function CloneFlow({
   initialTerms,
   workspace,
+  bare = false,
+  onCloned,
+  onAnalysed,
 }: {
   initialTerms: CloneTermsState;
   workspace: string;
+  bare?: boolean;
+  onCloned?: (templateId: string) => void;
+  onAnalysed?: (templateId: string) => void;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -145,12 +156,29 @@ export function CloneFlow({
   const { data: analysisJob } = useJob(result?.analysis_job_id ?? null);
 
   // A finished clone is new in Yours: drop cached copies of the templates pages.
+  const cloned = useEffectEvent((templateId: string) => onCloned?.(templateId));
   useEffect(() => {
     if (result && refreshed.current !== result.template_id) {
       refreshed.current = result.template_id;
       router.refresh();
+      cloned(result.template_id);
     }
   }, [result, router]);
+  // Analysed: the wizard looks again (it can be built from once it's reviewed).
+  const analysedOnce = useRef<string | null>(null);
+  const analysedEvent = useEffectEvent((templateId: string) =>
+    onAnalysed?.(templateId),
+  );
+  useEffect(() => {
+    if (
+      result &&
+      analysisJob?.status === "succeeded" &&
+      analysedOnce.current !== result.template_id
+    ) {
+      analysedOnce.current = result.template_id;
+      analysedEvent(result.template_id);
+    }
+  }, [result, analysisJob?.status]);
 
   const submit = () => {
     if (busy) return;
@@ -181,10 +209,22 @@ export function CloneFlow({
   const failed = job?.status === "failed";
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col items-center px-6 pb-8 divider-b-thin">
-        <div className="flex w-full max-w-brands flex-col gap-2">
-          <CloneHeading />
-          <div className="mx-auto flex w-full max-w-100 flex-col gap-4 py-1.5">
+      <section
+        className={cn(
+          "flex flex-col items-center",
+          !bare && "px-6 pb-8 divider-b-thin",
+        )}
+      >
+        <div
+          className={cn("flex w-full flex-col gap-2", !bare && "max-w-brands")}
+        >
+          {bare ? null : <CloneHeading />}
+          <div
+            className={cn(
+              "mx-auto flex w-full flex-col gap-4",
+              !bare && "max-w-100 py-1.5",
+            )}
+          >
             {!terms.clone_enabled ? (
               <p className="text-center text-type-body-small font-medium text-sub-text">
                 Cloning is switched off for this workspace.
@@ -194,6 +234,7 @@ export function CloneFlow({
                 result={result}
                 analysed={analysisJob?.status === "succeeded"}
                 onAnother={reset}
+                inWindow={bare}
               />
             ) : (
               <form
@@ -340,7 +381,12 @@ export function CloneFlow({
         </div>
       </section>
       {job ? (
-        <div className="flex flex-wrap items-start justify-center gap-4 px-6 py-1.5">
+        <div
+          className={cn(
+            "flex flex-wrap items-start justify-center gap-4",
+            !bare && "px-6 py-1.5",
+          )}
+        >
           <JobSteps
             title="Cloning the page"
             steps={CLONE_STEPS[source]}
@@ -467,11 +513,14 @@ function CloneDone({
   result,
   analysed,
   onAnother,
+  inWindow = false,
 }: {
   result: CloneResult;
   /** Its analysis finished: it's ready for review. */
   analysed: boolean;
   onAnother: () => void;
+  /** In the wizard's window (D171): the review opens in a new tab; no "See it in Yours". */
+  inWindow?: boolean;
 }) {
   const platform = PLATFORMS[result.platform];
   return (
@@ -484,7 +533,9 @@ function CloneDone({
           Cloned from {result.source_host}
           {platform ? `, built with ${platform}` : ""}.{" "}
           {analysed
-            ? "Analysed: check its sections and rules, then confirm it to build pages from it."
+            ? inWindow
+              ? "Analysed: check its sections and rules, then confirm it. It opens in a new tab; come back here and it's chosen for this page."
+              : "Analysed: check its sections and rules, then confirm it to build pages from it."
             : result.analysis_job_id
               ? "It’s being analysed now; then you check it and can build pages from it."
               : "It’s in your templates; analyse it there to build pages from it."}
@@ -500,13 +551,35 @@ function CloneDone({
         </Alert>
       ))}
       <div className="flex gap-1.5">
-        <Button asChild size="compact" className="h-8.5 flex-1">
-          {analysed ? (
-            <Link href={`/templates/${result.template_id}`}>Review it</Link>
-          ) : (
-            <Link href="/templates?view=yours">See it in Yours</Link>
-          )}
-        </Button>
+        {inWindow ? (
+          <Button
+            asChild={analysed}
+            size="compact"
+            className="h-8.5 flex-1"
+            disabled={!analysed}
+          >
+            {analysed ? (
+              <a
+                href={`/templates/${result.template_id}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Review it
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              "Analysing…"
+            )}
+          </Button>
+        ) : (
+          <Button asChild size="compact" className="h-8.5 flex-1">
+            {analysed ? (
+              <Link href={`/templates/${result.template_id}`}>Review it</Link>
+            ) : (
+              <Link href="/templates?view=yours">See it in Yours</Link>
+            )}
+          </Button>
+        )}
         <Button
           asChild
           variant="secondary"

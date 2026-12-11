@@ -5,12 +5,12 @@ import { SkeletonButton, SkeletonText } from "@/components/app/skeletons";
 import { TypeGlyph, templateTypeLabel } from "@/components/app/type-glyph";
 import { Button } from "@/components/ui/button";
 import { TemplatesIcon } from "@/components/ui/icons";
-import { ExternalLinkFigmaIcon, PlusFigmaIcon } from "@/components/ui/lp-icons";
+import { ExternalLinkFigmaIcon } from "@/components/ui/lp-icons";
 import { Skeleton } from "@/components/ui/shimmer-loader";
 import type { TemplateCardData } from "@/lib/templates/queries";
 
 import { AnalyseButton } from "./analyse-button";
-import { TemplateCardMenu } from "./template-card-menu";
+import { LibraryCardMenu, TemplateCardMenu } from "./template-card-menu";
 
 const ANALYSIS_LINE = {
   running: "Analysing it now…",
@@ -126,17 +126,15 @@ export function TemplateCard({
                   </span>
                 </a>
               </Button>
+              <LibraryCardMenu templateId={template.id} name={template.name} />
             </>
           ) : (
             <>
               {template.ready ? (
-                <Button asChild size="compact" className="flex-1">
-                  <Link href={`/pages/new?template=${template.id}`}>
-                    <PlusFigmaIcon />
-                    Use Template
-                    <span className="sr-only"> {template.name}</span>
-                  </Link>
-                </Button>
+                <UseTemplateButton
+                  templateId={template.id}
+                  name={template.name}
+                />
               ) : template.analysis === "review" ? (
                 <Button asChild size="compact" className="flex-1">
                   <Link href={`/templates/${template.id}`}>

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { IconAction } from "@/components/app/icon-action";
 import {
   type DragHandleProps,
@@ -202,6 +203,8 @@ export function SectionPanel({
   layout,
   paragraphs,
   parts,
+  partsFailed = false,
+  onRetryParts,
   selected,
   part,
   open,
@@ -223,6 +226,9 @@ export function SectionPanel({
   paragraphs: DeskParagraph[];
   /** Each section's parts (loaded with the page's version; undefined while loading). */
   parts: PageParts["sections"] | undefined;
+  /** The parts couldn't be loaded (D170): say so, with Try again, instead of "Loading parts…". */
+  partsFailed?: boolean;
+  onRetryParts?: () => void;
   selected: string | null;
   part: MapPart | null;
   /** A section's or part's panel is open. */
@@ -348,6 +354,12 @@ export function SectionPanel({
           className="min-h-0 flex-1 scroll-fade-b overflow-y-auto px-2 pb-3"
           onMouseLeave={() => onHover(null)}
         >
+          {layout.length === 0 ? (
+            // A page Lander found no sections in (D170).
+            <EmptyState art="pages" size="inline" title="No sections found">
+              Edit the page on the canvas, or ask Buddy to change it.
+            </EmptyState>
+          ) : null}
           <SortableList
             ids={keys}
             label="Sections"
@@ -393,7 +405,20 @@ export function SectionPanel({
                       aria-label={`Parts of ${item.label}`}
                       className="pl-7"
                     >
-                      {parts === undefined ? (
+                      {parts === undefined && partsFailed ? (
+                        <li className="flex h-8 items-center gap-1.5 pl-7 text-type-caption-1 text-sub-text">
+                          Couldn’t load the parts.
+                          {onRetryParts ? (
+                            <button
+                              type="button"
+                              onClick={onRetryParts}
+                              className="font-medium text-text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              Try again
+                            </button>
+                          ) : null}
+                        </li>
+                      ) : parts === undefined ? (
                         <li className="flex h-8 items-center pl-7 text-type-caption-1 text-sub-text">
                           Loading parts…
                         </li>

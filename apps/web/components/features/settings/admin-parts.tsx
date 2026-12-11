@@ -2,18 +2,11 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { SettingsPage } from "./settings-page";
+import { Unreachable } from "./unreachable";
 
-/** An admin page while the worker can't be reached (B10.2a). */
+/** An admin page while the worker can't be reached (B10.2a; D170: the error art and Try again). */
 export function AdminUnreachable({ title }: { title: string }) {
-  return (
-    <SettingsPage
-      title={title}
-      description="This can’t be loaded right now: the service behind it isn’t reachable. Try again in a minute."
-    >
-      {null}
-    </SettingsPage>
-  );
+  return <Unreachable title={title} />;
 }
 
 /** A labelled row: the label and its hint on the left, the control on the right (as General's). */

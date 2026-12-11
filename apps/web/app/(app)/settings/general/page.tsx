@@ -40,7 +40,7 @@ async function General() {
     loadIntegrations(currentOrg.id),
     loadUsage(currentOrg.id),
   ]);
-  if (!state) return <Unreachable />;
+  if (!state) return <Unreachable title="General settings" />;
   return (
     <GeneralSettings
       workspace={{ name: currentOrg.name }}

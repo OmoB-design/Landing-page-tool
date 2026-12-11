@@ -128,6 +128,16 @@ export function AdminStaff({ initial }: { initial: StaffState }) {
           <TableCaption className="sr-only">Lander staff</TableCaption>
           <StaffHead />
           <TableBody>
+            {data.staff.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="py-12 text-center text-heading-05"
+                >
+                  No staff yet. Add someone with an account on Lander.
+                </TableCell>
+              </TableRow>
+            ) : null}
             {data.staff.map((member) => (
               <StaffRow
                 key={member.user_id}

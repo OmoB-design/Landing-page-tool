@@ -3,6 +3,8 @@
 import { format } from "date-fns";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
+import { RetryButton } from "@/components/app/retry-button";
 import {
   SkeletonButton,
   SkeletonStatus,
@@ -110,19 +112,28 @@ export function ReviewLoading() {
 /** The link isn't one, expired or was turned off; or the page can't be fetched right now. */
 export function ReviewGone({ unreachable }: { unreachable: boolean }) {
   return (
-    <div className="flex h-dvh items-center justify-center bg-dashboard p-4 text-body">
-      <div className="flex max-w-sm flex-col gap-1 rounded-panel bg-surface-primary px-6 py-5 text-center edge">
-        <h1 className="text-type-body-small font-medium text-heading-01">
-          {unreachable
-            ? "This page can’t be shown right now"
-            : "This link isn’t available any more"}
-        </h1>
-        <p className="text-type-caption-1 font-medium text-heading-05">
-          {unreachable
-            ? "Try again in a moment."
-            : "It may have expired or been turned off. Ask the person who sent it for a new one."}
-        </p>
-      </div>
+    <div className="flex h-dvh flex-col bg-dashboard p-4 text-body">
+      <main className="flex flex-1 flex-col rounded-panel bg-surface-primary edge">
+        {unreachable ? (
+          <EmptyState
+            art="error"
+            heading="h1"
+            title="This page can’t be shown right now"
+            action={<RetryButton />}
+          >
+            The service behind it isn’t answering. Try again in a moment.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            art="envelope"
+            heading="h1"
+            title="This link isn’t available any more"
+          >
+            It may have expired or been turned off. Ask the person who sent it
+            for a new one.
+          </EmptyState>
+        )}
+      </main>
     </div>
   );
 }

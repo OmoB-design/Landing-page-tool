@@ -238,7 +238,7 @@ Each finding gives the gate, the gap, a key reference and the fix.
 
 ### 3.3 Templates and the wizard
 
-**G1**
+**G1** (all four done in B15.5, 2026-12-11, D169; the batch text was already fixed by B15.2)
 
 - **Library "Use Template" doesn't start a page:**
   - It copies the template into Yours, making a duplicate on every click (`use-template-button.tsx:28`).
@@ -474,7 +474,9 @@ Each is one plan → go → build → report cycle; several pair with a LAUNCH_P
 | B15.2 Costs out of sight, usage in pages (§3.10) (built 2026-12-10, D164)                                                 | G1   | M    | B11.2      |
 | B15.3 Account essentials: forgot password, terms acceptance, signed-out dialog, `next`, local sign-out, email links, resend (§3.1 G1) | G1 | M | B11.1 |
 | B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1; B15.4a products, photos and the guard built 2026-12-10, D166; B15.4b fonts built 2026-12-11, D168) | G1   | M    | —          |
-| B15.5 Template to page: library Use → wizard, Top 5 starter, images default, batch text (§3.3 G1)                         | G1   | S    | B11.5      |
+| B15.5 Template to page: library Use → wizard, Top 5 starter, images default, batch text (§3.3 G1) (built 2026-12-11, D169) | G1   | S    | B11.5      |
+| B15.5b Dot-art empty states on every empty list, tab, panel and tray; Try again where data couldn't load (part of §3.4) (built 2026-12-11, D170) | G1 | M | — |
+| B15.5c The wizard you never leave: brand, product, offer and your own template made in place (built 2026-12-11, D171) | G1 | S | — |
 | B15.6 Publish anywhere: destination choice, Shopify without Vercel, tracking pixels, the editable-drafts fix (§3.5 G1)     | G1   | L    | B11.3      |
 | B15.7 Never stranded, never lose typing: error screens, desk unreachable, save status, unload guard, plain errors (§3.4, §3.7 G1) | G1 | M | B10.2 |
 | B15.8 Workspace and members: rename, new workspace, per-tab safety, email change, role-aware actions, setup card (§3.1 G2) | G2   | M    | —          |

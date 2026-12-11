@@ -31,7 +31,7 @@ describe("create wizard state", () => {
     expect(state).toMatchObject({
       step: "product",
       brand: null,
-      ai: true,
+      ai: false, // product photos until AI pictures are real (D169)
       styles: [],
       audience: null,
       gender: "any",
@@ -46,7 +46,7 @@ describe("create wizard state", () => {
       brand: BRAND,
       product: PRODUCT,
       template: TEMPLATE,
-      ai: "0",
+      ai: "1",
       audience: "Everyday Home Cooks",
       gender: "women",
       age: "25-34",
@@ -100,6 +100,7 @@ describe("create wizard state", () => {
       product: PRODUCT,
       template: TEMPLATE,
       audience: "Everyday Home Cooks",
+      ai: true,
       styles: ["ugc" as const],
       benefits: ["Bold, spicy pop"],
     };

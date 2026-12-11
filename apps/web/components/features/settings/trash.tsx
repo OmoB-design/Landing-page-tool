@@ -4,6 +4,8 @@ import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState, useTransition } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
+import { RetryButton } from "@/components/app/retry-button";
 import { toast } from "@/components/app/toaster";
 import { Button } from "@/components/ui/button";
 import {
@@ -71,6 +73,12 @@ export function TrashSettings({
   const router = useRouter();
   const hydrated = useHydrated();
   const [state, setState] = useState(initial ?? null);
+  // A fresh list from the server (Try again, or after an action's refresh) replaces this one.
+  const [given, setGiven] = useState(initial);
+  if (initial !== given) {
+    setGiven(initial);
+    setState(initial ?? null);
+  }
   const [confirming, setConfirming] = useState<TrashItem | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -103,10 +111,6 @@ export function TrashSettings({
 
   let body: ReactNode;
   if (loading) body = <MessageRow>Loading Trash…</MessageRow>;
-  else if (failed)
-    body = (
-      <MessageRow>We couldn’t load Trash. Refresh and try again.</MessageRow>
-    );
   else
     body = items.map((item) => (
       <TableRow key={`${item.kind}-${item.id}`}>
@@ -168,12 +172,18 @@ export function TrashSettings({
       title="Trash"
       description="Deleted pages, brands, products and templates stay here for 7 days before they are permanently deleted."
     >
-      {!loading && !failed && items.length === 0 ? (
-        <div className="flex items-center justify-center px-8 py-16">
-          <p className="text-center text-type-body-small font-medium text-heading-05">
-            Trash is empty
-          </p>
-        </div>
+      {failed ? (
+        <EmptyState
+          art="error"
+          title="Trash couldn’t load"
+          action={sample ? null : <RetryButton />}
+        >
+          The service behind it isn’t answering. Try again in a moment.
+        </EmptyState>
+      ) : !loading && items.length === 0 ? (
+        <EmptyState art="trash" title="Trash is empty">
+          Nothing has been deleted in the past 7 days.
+        </EmptyState>
       ) : (
         <Table className="min-w-184">
           <caption className="sr-only">Deleted items</caption>

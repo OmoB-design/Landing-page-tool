@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -110,7 +111,14 @@ export function VariantsDialog({
             </p>
           ) : others.length === 0 ? (
             <p className="text-text-help">
-              The brand has no other offers yet. Add some on its Offers tab.
+              The brand has no other offers yet.{" "}
+              <Link
+                href={`/brands/${brandId}/offers`}
+                className="font-medium text-text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Add some on its Offers tab
+              </Link>
+              .
             </p>
           ) : (
             <div role="group" aria-label="Offers" className={LIST}>

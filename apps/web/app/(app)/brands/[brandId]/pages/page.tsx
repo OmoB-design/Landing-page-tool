@@ -11,7 +11,6 @@ import {
 import { NewPageButton } from "@/components/features/pages/new-page-button";
 import { PagesList } from "@/components/features/pages/pages-list";
 import { PagesListSkeleton } from "@/components/features/pages/pages-view";
-import { PagesIcon } from "@/components/ui/icons";
 import { getSessionContext } from "@/lib/auth/session";
 import { getOrgPages } from "@/lib/builds/queries";
 import { groupPages } from "@/lib/pages/list";
@@ -66,7 +65,7 @@ async function BrandPages({
       <BrandColumn width="list">
         {pages.length === 0 ? (
           <EmptyState
-            icon={PagesIcon}
+            art="pages"
             title="No pages for this brand yet"
             action={<NewPageButton brandId={brand.row.id} />}
           >

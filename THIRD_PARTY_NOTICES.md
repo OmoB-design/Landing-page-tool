@@ -69,7 +69,9 @@ SOFTWARE.
 engine copied unchanged from the `hairline-create` skill (the package's src/core), which draws
 `apps/web/public/hairline/assemble.js`, a figure made for this app with that skill; and the skills
 `.claude/skills/hairline-create` and `hairline-adopt`, from https://github.com/lucasmarkes/hairline
-(installed with the `skills` CLI; `skills-lock.json` records the source and hash).
+(installed with the `skills` CLI; `skills-lock.json` records the source and hash). The dot art's
+camera and rounded footprints (`apps/web/components/ui/dot-art/iso.ts`, D170) follow the kernel's
+projection and ring maths.
 
 MIT License
 

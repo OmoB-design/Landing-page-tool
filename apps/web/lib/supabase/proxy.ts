@@ -11,7 +11,9 @@ const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/auth", "/review", "/invite"];
 // Review pages that hold no data and render no account (D101): open in development only, so the
 // Stageshow filming tool, which can't sign in, can reach them. They don't exist in production.
 const DEV_PUBLIC_PATHS =
-  process.env.NODE_ENV === "development" ? ["/dev/illustrations"] : [];
+  process.env.NODE_ENV === "development"
+    ? ["/dev/illustrations", "/dev/empty-states"]
+    : [];
 const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 function matches(path: string, prefixes: string[]) {

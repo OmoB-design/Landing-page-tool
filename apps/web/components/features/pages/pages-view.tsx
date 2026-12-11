@@ -12,7 +12,8 @@ import {
   SkeletonViewTabs,
 } from "@/components/app/skeletons";
 import { type ViewTab, ViewTabs } from "@/components/app/view-tabs";
-import { FilterIcon, PagesIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
+import { PagesIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/shimmer-loader";
 import { getSessionContext } from "@/lib/auth/session";
 import { getOrgPages } from "@/lib/builds/queries";
@@ -110,22 +111,27 @@ export async function PagesView({
         <div className="mt-3">
           {filtered && pages.length === 0 ? (
             <EmptyState
-              icon={FilterIcon}
+              art="noresults"
               title="No pages match these filters"
               action={
-                <Link
-                  href={withSample(pagesHref(view, NO_FILTERS, display))}
-                  className="text-type-body-small font-medium text-body underline underline-offset-4 hover:text-sub-text"
-                >
-                  Clear filters
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={withSample(pagesHref(view, NO_FILTERS, display))}>
+                    Clear filters
+                  </Link>
+                </Button>
               }
-            />
+            >
+              Try fewer filters, or clear them to see every page.
+            </EmptyState>
           ) : pages.length === 0 ? (
-            <EmptyState icon={PagesIcon} title="No pages yet">
+            <EmptyState
+              art="pages"
+              title="No pages yet"
+              action={<NewPageButton />}
+            >
               {view === "mine"
-                ? "Pages you build appear here."
-                : "Choose New page to build your first page."}
+                ? "Pages you build appear here, grouped by status."
+                : "Pick a brand, a product and a template, and Lander writes the page for you."}
             </EmptyState>
           ) : (
             <PagesList

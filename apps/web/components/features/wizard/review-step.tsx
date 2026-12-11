@@ -72,12 +72,12 @@ export function ReviewStep({
     ],
     [
       "Audience",
-      (state.audience ?? "Desk’s pick") +
+      (state.audience ?? "Buddy’s pick") +
         (audienceExtra.length > 0 ? ` (${audienceExtra.join(", ")})` : ""),
     ],
     [
       "Emphasis",
-      emphasis.length > 0 ? `${emphasis.length} chosen` : "Desk’s pick",
+      emphasis.length > 0 ? `${emphasis.length} chosen` : "Buddy’s pick",
     ],
   ];
 

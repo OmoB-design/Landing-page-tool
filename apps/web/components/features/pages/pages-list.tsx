@@ -19,7 +19,6 @@ import {
 } from "@/components/app/row-meta";
 import { StatusGlyph } from "@/components/app/status-glyph";
 import { TypeGlyph } from "@/components/app/type-glyph";
-import { PagesIcon } from "@/components/ui/icons";
 import type { PageProperty } from "@/lib/pages/display";
 import {
   type PageGroup,
@@ -46,7 +45,7 @@ export function PagesList({
 }) {
   if (groups.length === 0) {
     return (
-      <EmptyState icon={PagesIcon} title="No pages yet">
+      <EmptyState art="pages" title="No pages yet">
         Pages you build appear here, grouped by status.
       </EmptyState>
     );

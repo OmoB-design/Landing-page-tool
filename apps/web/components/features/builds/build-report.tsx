@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { formatCost } from "@/components/app/row-meta";
 import { Button } from "@/components/ui/button";
 import { RenameIcon } from "@/components/ui/icons";
@@ -104,10 +105,18 @@ export function Competitors({
       count={competitors.length > 0 ? competitors.length : undefined}
       divided
     >
-      <p className="text-type-caption-1 font-medium text-heading-05">
-        {read} of {competitors.length} pages read. Prices, ratings, claims and
-        reviews on the page come from these pages only.
-      </p>
+      {competitors.length === 0 ? (
+        // No competitor pages were found to read (D170).
+        <EmptyState art="competitors" size="inline" title="No competitors read">
+          No other brand’s page could be read for this build, so nothing on the
+          page comes from one.
+        </EmptyState>
+      ) : (
+        <p className="text-type-caption-1 font-medium text-heading-05">
+          {read} of {competitors.length} pages read. Prices, ratings, claims and
+          reviews on the page come from these pages only.
+        </p>
+      )}
       <ol className="flex flex-col gap-2.5">
         {competitors.map((c) => (
           <CompetitorCard

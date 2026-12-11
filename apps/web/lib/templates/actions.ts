@@ -24,9 +24,16 @@ import {
   templateInstructionsSchema,
 } from "@/lib/validators/template";
 
-export type TemplateActionResult = { ok?: true; id?: string; error?: string };
+export type TemplateActionResult = {
+  ok?: true;
+  id?: string;
+  /** Add to my templates: the workspace already had a copy (D169). */
+  existing?: boolean;
+  error?: string;
+};
 
-/** "Use template": the worker copies a library template into the org (D61). */
+/** "Add to my templates": the worker copies a library template into the org (D61), or returns the
+ * copy it already has (D169). */
 export async function addTemplate(
   templateId: string,
 ): Promise<TemplateActionResult> {
@@ -41,7 +48,7 @@ export async function addTemplate(
       org_id: currentOrg.id,
       template_id: templateId,
     });
-    return { ok: true, id: template.id };
+    return { ok: true, id: template.id, existing: template.existing };
   } catch (cause) {
     return {
       error:

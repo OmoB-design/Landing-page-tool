@@ -25,6 +25,10 @@ if (typeof window !== "undefined") {
     removeListener() {},
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
+  // Canvas: jsdom has none (and logs "Not implemented" for each call). Dot art (D170) draws
+  // nothing when there is no 2D context.
+  HTMLCanvasElement.prototype.getContext = (() =>
+    null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   // Web Animations (torph's MorphText measures and runs its morphs with them): nothing runs.
   Element.prototype.getAnimations ??= () => [];
   Element.prototype.animate ??= (() => ({

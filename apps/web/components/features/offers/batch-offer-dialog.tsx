@@ -163,6 +163,9 @@ export function BatchOfferDialog({
                     current={current}
                     value={pick}
                     onChange={setChosen}
+                    brandId={batch.brand_id ?? null}
+                    failed={offers.isError}
+                    onRetry={() => void offers.refetch()}
                   />
                 ),
               }

@@ -70,7 +70,9 @@ def free_slug(conn: Any, org_id: UUID, slug: str) -> str:
 
 def use_library_template(org_id: UUID, template_id: UUID, user_id: UUID | None) -> dict[str, Any]:
     """Copies an active library template (HTML, sections, instructions, palette) into the org as
-    version 1 of a new org template that remembers its parent."""
+    version 1 of a new org template that remembers its parent. If the org already has a copy (not
+    in Trash), that copy is returned instead, with `existing` set (B15.5, D169): adding a template
+    twice shouldn't make two."""
     with transaction() as conn:
         library = conn.execute(
             """
@@ -81,6 +83,16 @@ def use_library_template(org_id: UUID, template_id: UUID, user_id: UUID | None) 
         ).fetchone()
         if library is None:
             raise TemplateNotFoundError
+        existing = conn.execute(
+            """
+            select id, slug, name, type, version from templates
+            where org_id = %(o)s and parent_template_id = %(t)s and deleted_at is null
+            order by created_at limit 1
+            """,
+            {"o": org_id, "t": template_id},
+        ).fetchone()
+        if existing is not None:
+            return {**dict(existing), "existing": True}
         sections = conn.execute(
             """
             select key, role, label, position, removable, duplicable from template_sections

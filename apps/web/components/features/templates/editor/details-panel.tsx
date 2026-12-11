@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { RelativeTime } from "@/components/app/row-meta";
 import { toast } from "@/components/app/toaster";
 import { templateTypeLabel } from "@/components/app/type-glyph";
@@ -208,6 +209,11 @@ export function DetailsPanel({
         <p className="text-type-caption-1 text-sub-text">
           Every change is saved. The newest 12 versions are kept.
         </p>
+        {state.versions.length === 0 ? (
+          <EmptyState art="history" size="inline" title="No versions yet">
+            Your first change saves this template as version 1.
+          </EmptyState>
+        ) : null}
         <ol className="flex flex-col gap-1.5">
           {state.versions.map((version) => (
             <li

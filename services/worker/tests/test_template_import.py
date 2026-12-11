@@ -224,7 +224,9 @@ def test_use_template_copies_the_library_template_into_the_org(
     slug, library_id = library_copy
     first = templates.use_library_template(user.org_id, library_id, user.id)
     second = templates.use_library_template(user.org_id, library_id, user.id)
-    assert first["slug"] == slug and second["slug"] == f"{slug}-2" and first["version"] == 1
+    assert first["slug"] == slug and first["version"] == 1 and "existing" not in first
+    # Adding it again returns the copy the workspace has (D169).
+    assert second["id"] == first["id"] and second["existing"] is True
     with transaction() as conn:
         row = conn.execute(
             "select * from templates where id = %(t)s", {"t": first["id"]}
@@ -246,7 +248,12 @@ def test_use_template_copies_the_library_template_into_the_org(
     assert storage.download("templates", row["html_path"]) == storage.download(
         "library", f"{slug}/index.html"
     )
-    storage.remove("templates", [row["html_path"], f"{user.org_id}/{second['id']}/v1.html"])
+    # Once that copy is in Trash, adding the template makes a new one.
+    with transaction() as conn:
+        conn.execute("update templates set deleted_at = now() where id = %(t)s", {"t": first["id"]})
+    third = templates.use_library_template(user.org_id, library_id, user.id)
+    assert third["id"] != first["id"] and "existing" not in third
+    storage.remove("templates", [row["html_path"], f"{user.org_id}/{third['id']}/v1.html"])
 
 
 @needs_db

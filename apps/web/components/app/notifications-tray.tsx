@@ -19,6 +19,8 @@ import {
   useState,
 } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
+import { Button } from "@/components/ui/button";
 import {
   ArchiveIcon,
   BellIcon,
@@ -72,13 +74,31 @@ const GROUPS: Record<
   other: { label: "", icon: BellIcon },
 };
 
-const EMPTY: Record<NotificationTab, string> = {
-  all: "No notifications yet",
-  pages: "Nothing about pages yet",
-  publishing: "Nothing about publishing yet",
-  tests: "Nothing about split tests yet",
-  brands: "Nothing about brands yet",
-  archived: "Nothing archived",
+const EMPTY: Record<NotificationTab, { title: string; body: string }> = {
+  all: {
+    title: "No notifications yet",
+    body: "Builds, publishes, split tests and brand reads tell you here when they finish.",
+  },
+  pages: {
+    title: "Nothing about pages yet",
+    body: "You hear here when a page is built, changed or exported.",
+  },
+  publishing: {
+    title: "Nothing about publishing yet",
+    body: "You hear here when a page goes live or comes down.",
+  },
+  tests: {
+    title: "Nothing about split tests yet",
+    body: "You hear here when a split test starts or its orders come in.",
+  },
+  brands: {
+    title: "Nothing about brands yet",
+    body: "You hear here when a brand or a product has been read.",
+  },
+  archived: {
+    title: "Nothing archived",
+    body: "Archive a notification to keep it out of the way. It waits here.",
+  },
 };
 
 /** A state of the list (loading, empty, the rows) coming in, and the one before it leaving. */
@@ -97,8 +117,11 @@ const SWAP = {
 } as const;
 
 export type NotificationsPanelProps = {
-  /** Undefined while loading. */
+  /** Undefined while loading (or when loading failed: see `failed`). */
   notifications: Notification[] | undefined;
+  /** Loading failed and nothing is cached: say so, with Try again, instead of the skeleton. */
+  failed?: boolean;
+  onRetry?: () => void;
   /** Unread outside Archived. */
   unread: number;
   /** A row was opened (mark it read; close the tray). */
@@ -118,6 +141,8 @@ export type NotificationsPanelProps = {
  */
 export function NotificationsPanel({
   notifications,
+  failed = false,
+  onRetry,
   unread,
   onOpen,
   onMarkAllRead,
@@ -242,18 +267,37 @@ export function NotificationsPanel({
         >
           <AutoHeight className="min-h-0">
             <AnimatePresence mode="popLayout" initial={false}>
-              {notifications === undefined ? (
+              {notifications === undefined && failed ? (
+                <motion.div key="failed" {...SWAP}>
+                  <EmptyState
+                    art="error"
+                    size="inline"
+                    title="Couldn't load notifications"
+                    action={
+                      onRetry ? (
+                        <Button size="sm" variant="outline" onClick={onRetry}>
+                          Try again
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    Check your connection. Nothing has been lost.
+                  </EmptyState>
+                </motion.div>
+              ) : notifications === undefined ? (
                 <motion.div key="loading" {...SWAP}>
                   <NotificationsSkeleton />
                 </motion.div>
               ) : visible.length === 0 ? (
-                <motion.p
-                  key={`empty-${tab}`}
-                  {...SWAP}
-                  className="px-4 py-10 text-center text-type-caption-1 font-medium text-heading-05"
-                >
-                  {EMPTY[tab]}
-                </motion.p>
+                <motion.div key={`empty-${tab}`} {...SWAP}>
+                  <EmptyState
+                    art={tab === "archived" ? "history" : "notifications"}
+                    size="inline"
+                    title={EMPTY[tab].title}
+                  >
+                    {EMPTY[tab].body}
+                  </EmptyState>
+                </motion.div>
               ) : (
                 <motion.div key="list" {...SWAP}>
                   <PopoverScroll className="max-h-110">

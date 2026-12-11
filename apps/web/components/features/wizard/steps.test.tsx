@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +14,18 @@ import {
 import type { useBriefing } from "./use-briefing";
 
 afterEach(cleanup);
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
+// The template step asks whether cloning is on (D171); the batch test doesn't need it.
+vi.mock("@/lib/api/client", async (original) => ({
+  ...(await original<typeof import("@/lib/api/client")>()),
+  apiFetch: vi.fn(() => new Promise(() => {})),
+}));
+vi.mock("@/lib/offers/actions", () => ({ createOffer: vi.fn() }));
+vi.mock("@/lib/brands/actions", () => ({ createBrand: vi.fn() }));
+const queries = new QueryClient();
 
 type Briefing = ReturnType<typeof useBriefing>;
 const base = parseWizard(new URLSearchParams());
@@ -149,6 +162,11 @@ describe("wizard steps", () => {
     const update = vi.fn();
     const { rerender } = render(
       <TemplateStep data={data} state={base} update={update} />,
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+        ),
+      },
     );
     fireEvent.click(screen.getByRole("switch"));
     expect(update).toHaveBeenLastCalledWith({

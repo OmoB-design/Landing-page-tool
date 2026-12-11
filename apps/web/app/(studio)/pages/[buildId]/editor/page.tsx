@@ -56,6 +56,10 @@ async function Editor({ params }: { params: Promise<{ buildId: string }> }) {
           key: build.key,
           title: build.title,
           updatedAt: build.updated_at,
+          productHref:
+            build.brand && build.product
+              ? `/brands/${build.brand.id}/products/${build.product.id}`
+              : null,
         }}
       />
     </DeskProvider>

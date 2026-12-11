@@ -5,7 +5,6 @@ import { useEffect } from "react";
 
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
-import { AlertIcon } from "@/components/ui/icons";
 
 /**
  * A screen that failed to load (B1.6c): inside the workspace shell, what happened, Try again and
@@ -24,17 +23,17 @@ export default function AppError({
   return (
     <div className="flex h-full items-center justify-center">
       <EmptyState
-        icon={AlertIcon}
+        art="error"
         title="Something went wrong"
         action={
-          <div className="flex gap-2">
-            <Button size="compact" onClick={reset}>
+          <>
+            <Button size="sm" onClick={reset}>
               Try again
             </Button>
-            <Button asChild variant="outline" size="compact">
+            <Button asChild variant="outline" size="sm">
               <Link href="/home">Go home</Link>
             </Button>
-          </div>
+          </>
         }
       >
         This page couldn’t load. Try again; if it keeps happening, send us the

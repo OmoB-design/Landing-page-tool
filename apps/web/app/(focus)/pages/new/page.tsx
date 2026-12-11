@@ -39,5 +39,10 @@ export default function NewPage() {
 
 async function Wizard() {
   const { currentOrg } = await getSessionContext();
-  return <CreateWizard data={await getWizardData(currentOrg.id)} />;
+  return (
+    <CreateWizard
+      data={await getWizardData(currentOrg.id)}
+      workspace={currentOrg.name}
+    />
+  );
 }

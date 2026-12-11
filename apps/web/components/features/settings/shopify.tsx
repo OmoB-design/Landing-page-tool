@@ -196,6 +196,11 @@ export function ShopifyConnectForm({
                   <SelectValue placeholder="Choose a brand" />
                 </SelectTrigger>
                 <SelectContent variant="menu">
+                  {brands.length === 0 ? (
+                    <p className="px-2 py-1.5 text-type-caption-1 text-heading-05">
+                      No brands yet. Add one on Brands first.
+                    </p>
+                  ) : null}
                   {brands.map((b) => (
                     <SelectItem key={b.id} value={b.id} variant="menu">
                       {b.name}

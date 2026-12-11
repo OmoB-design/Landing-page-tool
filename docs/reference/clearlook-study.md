@@ -1130,3 +1130,56 @@ Read from the current public bundle (`index-DEU7xx82.js`, `index-D5N-Q2ZM.css`, 
 
 **Type and colour around it.** Figtree with `font-feature-settings: "cv11", "ss01"`, antialiased, `text-rendering: optimizeLegibility`. Greys carry the brand's blue (hue 255, chroma ≈ .02–.034), four text steps (`--fg-1` to `--fg-4`); dark mode keeps the same steps (`--fg-1` 14:1 and `--fg-3` 5:1 on the dark panel). The smallest text in a dialog is 13 px.
 
+
+## 11. Empty states, read from the code and measured live (2026-12-11)
+
+Read from the current public bundle (`index-DEU7xx82.js` and its 29 lazy scene chunks `assets/<name>-*.js`, fetched without signing in) and measured in Playwright on the public sign-in page, whose card carries a live dot-art scene (the key in its lock plate). Requests that would change anything were answered with a fake "OK" in the browser; nothing reached Clearlook but GETs. Corrects and extends §7.
+
+Key frames: [`19-dot-art-signin-light.png`](clearlook/19-dot-art-signin-light.png), [`19-dot-art-signin-dark.png`](clearlook/19-dot-art-signin-dark.png) (rest, hover, swipe, press 60 / 350 ms, release 200 / 700 ms, leave 1.4 s).
+
+**The component** *(code)*
+
+- One component for every empty state, `size` `page` (default) or `inline`; `art`, `title`, `body` and `children` (the actions).
+- The block fills its region and centres (`flex-1 self-stretch`, `px-6 py-12` page, `px-4 py-8` inline).
+- Art box 190 × 150 (page) or 112 × 88 (inline). The art mounts once its scene chunk has loaded and fades in over 0.5 s; until then the box keeps its size, so nothing below moves.
+- Title 28 px under the art (page, 17 / 24 medium, −0.01em, `text-balance`) or 21 px (inline, 15 / 22). Body 1.75 px under, 15 / 22 (13 / 18 inline), `--fg-3`, max 400 px, `text-pretty`. Actions 17.5 px under, centred, wrapping, 7 px apart.
+- Entrance: `opacity 0, y 6, blur(3px)` → `1, 0, 0`, 0.4 s `[0.32, 0.72, 0, 1]`.
+- A scene carries its own default title and body (`noresults`: "Nothing matches that search" / "Try a different word, or check the spelling, and search again."); call sites override them.
+
+**A scene** *(code)*
+
+- `{k, name, title, body, kind: "loop" | "hover", period?, cols: 92, rows: 80, zoom: 1.42, draw(ctx, t, hover)}`.
+- `draw` builds an isometric scene with a small kit: `box(x, y, z, w, d, h, {top, left, right})`, `cylinder`, `disc`, `face(points, tone)`, `line`, `guide` (dashed), `clear` (a hole), `shadow`, `push / pop / translate / rotate / scale`. Points are 3D; the projection is the 2:1 isometric (`x' = (x − y)·0.866`, `y' = (x + y)·0.5 − z`).
+- **Face tones are lighting:** top 0.2, left 0.12, right 0.065 (holes darker). In the dot look they are lifted (`0.45 + 2.8 × tone`): a top face is nearly solid dots, a left side medium, a right side sparse, and every edge is drawn at tone 0.02, so faces are separated by a one-dot gap. That contrast is what makes the dots read as solid objects.
+- A `hover` scene is still until hovered and blends to its second pose (the `hover` argument eases 0 → 1 at rate 7/s); `t` only runs while fully hovered. A `loop` scene always runs (`t` in seconds; periods 2.4–6 s).
+- The scene's screen bounds are measured once (over its poses) and cached in `localStorage` (`kit-bounds-v1`), so the art fills its box; the pitch is the box over the bounds, capped at 3.2 (page) or 2.2 (inline).
+
+**The renderer** *(code)*
+
+- The scene is painted in greys into a buffer at twice the dot grid, then each 2 × 2 block becomes one value (the mean, pulled toward the darkest pixel so edges stay crisp).
+- Tone → density through an S-shaped curve (0.05 → 0, 0.3 → 0.08, 0.55 → 0.26, 0.7 → 0.66, 0.85 → 0.92, 1 → 0.975), times a soft falloff toward the bottom right (×1.12 → ×0.82).
+- A dot shows where its density beats a **64 × 64 blue-noise threshold** (a void-and-cluster ranking, computed once), with ±0.05 hysteresis so dots don't flicker while the scene moves.
+- **Cell** = pitch × devicePixelRatio (max 2) × 0.38, at least 3 device px; **dots are squares** 72 % of the cell (a 3 px cell gets a 2 px dot). On the sign-in page: a 105 × 123 CSS px canvas at 2× (210 × 246), 14 % padding round the art (the canvas's negative margins keep the layout box the art's size).
+- Colour runs from **a** to **b** across the art (75 % down, 25 % across): light `#2f6fe4 → #5b8cf0`, dark `#7da2ff → #a9c0ff`. Each dot gets ±8 % brightness and a small red/blue jitter from a hash of its cell; in dark mode bright parts lift toward white.
+- Drawn as one `putImageData` per frame into an `ImageData` buffer.
+- Tones are recomputed at most 30 times a second, and only while the scene moves; the physics run every frame while anything is displaced; nothing runs when still. Off screen (IntersectionObserver, 100 px margin) it stops.
+
+**The pointer** *(code constants; frames measured on the sign-in page)*
+
+| | |
+| --- | --- |
+| Field | one cell per 2 × 2 dots; each dot moves by the field, bilinearly sampled, × its own 0.74–1.26 |
+| Reach R | max(5 cells, 7 % of the art's width) |
+| Hover | pushes the field away from the pointer by 0.22 R × exp(−d² / 0.6 R²) within ≈ 3.5 R |
+| Swipe | drags the field with the pointer: 0.9 × movement × exp(−d² / R²), capped at 1.2 R a frame (0.38 × while pressed) |
+| Press | a hole of 1.05 R with a wobbly edge (three sines, new phases each press), stiffness × 2.4 inside, and a burst of 120 × exp(−d² / 2.2 R²) on the first frame |
+| Spring | 36, damping 7.4 (semi-implicit Euler, dt capped at 33 ms) |
+| Heal | the hole shrinks at 3.4/s (half that while held); measured: mostly closed 700 ms after release |
+| Leave | everything springs home; a hover scene eases back to rest (≈ 1.35 s) |
+
+- Touch is ignored; only the main mouse button presses.
+- Reduced motion: one still frame (30 % through a loop), no physics, no hover pose.
+
+**Scenes, by name** (the default titles in brackets where the code has them): activity, addtile ("Add your first item"), broken, chart, dashboard, duplicate, envelope, error500, fingerprint, funnel, hourglass, invite, key (the sign-in), kpi, linechart, loading, lock, members, noresults ("Nothing matches that search"), notfound, org, people, radar, report, satellite, search, segment, shredder, streak. Each is one object, chunky enough to read at 112 × 88, built from three to six solids.
+
+**For Lander** (see D170 when it's decided): the structure, sizes, timing and the pointer field port directly. The scenes are Lander's own, drawn on Hairline's camera and rounded solids with the same face-tone lighting; the colours are Lander's blues; the entrance stays under 300 ms.

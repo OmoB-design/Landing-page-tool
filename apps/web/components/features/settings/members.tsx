@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useDeferredValue, useId, useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { PersonMark } from "@/components/app/mark";
 import { SkeletonMark, SkeletonText } from "@/components/app/skeletons";
 import { toast } from "@/components/app/toaster";
@@ -242,6 +243,7 @@ export function MembersSettings({ initial }: { initial: MembersAnswer }) {
     })),
   ];
   const rows = visible(entries, filter, query);
+  const alone = entries.length === 1 && filter === "all" && query.trim() === "";
   const empty = query.trim()
     ? `No one matches “${query.trim()}”`
     : filter === "invited"
@@ -327,6 +329,25 @@ export function MembersSettings({ initial }: { initial: MembersAnswer }) {
             )}
           </TableBody>
         </Table>
+        {alone ? (
+          // A one-person team (D170): who else could be here, and the way to ask them.
+          <EmptyState
+            art="members"
+            size="inline"
+            title="Only you so far"
+            action={
+              manager ? (
+                <Button size="sm" onClick={() => setInviting(true)}>
+                  Invite people
+                </Button>
+              ) : null
+            }
+          >
+            {manager
+              ? "Invite teammates or clients to build, edit and approve pages with you."
+              : "Ask an owner or admin to invite your teammates."}
+          </EmptyState>
+        ) : null}
       </div>
 
       {manager ? (

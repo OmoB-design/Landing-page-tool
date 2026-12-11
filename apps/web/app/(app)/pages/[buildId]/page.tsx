@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { RetryButton } from "@/components/app/retry-button";
 import { StaffProvider } from "@/components/app/staff";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
 import { BuildDemo } from "@/components/features/builds/build-demo";
@@ -152,7 +154,7 @@ async function Build({
       ) : null}
     </>
   );
-  const page = (desk: boolean, publish: boolean) => (
+  const page = (desk: boolean, publish: boolean, deskFailed = false) => (
     <div className="flex h-full flex-col">
       <PageHeader
         icon={PagesIcon}
@@ -243,7 +245,21 @@ async function Build({
               }
             />
           ) : (
-            <PanelStack>{overview}</PanelStack>
+            <PanelStack>
+              {overview}
+              {deskFailed ? (
+                // The page is built but the review desk couldn't be asked for (D170).
+                <EmptyState
+                  art="error"
+                  size="inline"
+                  title="The review desk couldn’t load"
+                  action={<RetryButton />}
+                >
+                  Checks, copy, history and publishing show here once the
+                  service answers.
+                </EmptyState>
+              ) : null}
+            </PanelStack>
           )
         }
       />
@@ -258,7 +274,11 @@ async function Build({
       ? await loadDeskAndPublishing(currentOrg.id, build.id)
       : [null, null];
   if (!desk)
-    return <StaffProvider staff={staff}>{page(false, false)}</StaffProvider>;
+    return (
+      <StaffProvider staff={staff}>
+        {page(false, false, ready && build.report !== null)}
+      </StaffProvider>
+    );
   return (
     <StaffProvider staff={staff}>
       <DeskProvider buildId={build.id} meId={user.id} initial={desk}>

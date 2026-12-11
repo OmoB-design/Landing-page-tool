@@ -153,6 +153,7 @@ const STATES: {
   samples?: Sample[];
   tab?: NotificationTab;
   loading?: boolean;
+  failed?: boolean;
 }[] = [
   {
     label: "1 · Every group, some unread, two failures",
@@ -193,7 +194,13 @@ const STATES: {
     loading: true,
   },
   {
-    label: "8 · Many",
+    label: "8 · Couldn't load",
+    when: "The list failed to arrive and nothing is cached (offline, or the server is down). Try again asks again; the bell keeps polling.",
+    loading: true,
+    failed: true,
+  },
+  {
+    label: "9 · Many",
     when: "The list scrolls inside the tray (440 px), with the fade at the bottom while there's more.",
     samples: MANY,
   },
@@ -216,6 +223,7 @@ export function NotificationStates() {
                   state.loading ? undefined : toNotes(state.samples ?? [], now)
                 }
                 tab={state.tab}
+                failed={state.failed}
               />
             </div>
           ))}
@@ -229,9 +237,11 @@ export function NotificationStates() {
 function SampleTray({
   initial,
   tab,
+  failed = false,
 }: {
   initial: Notification[] | undefined;
   tab?: NotificationTab;
+  failed?: boolean;
 }) {
   const [notes, setNotes] = useState(initial);
   const unread = (notes ?? []).filter(
@@ -243,6 +253,8 @@ function SampleTray({
     <div className={TRAY_SHELL}>
       <NotificationsPanel
         notifications={notes}
+        failed={failed}
+        onRetry={() => {}}
         unread={unread}
         initialTab={tab}
         onOpen={(opened) =>

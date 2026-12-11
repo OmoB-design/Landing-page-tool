@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { SkeletonStatus } from "@/components/app/skeletons";
 import { CloneFlow } from "@/components/features/templates/clone-flow";
-import { AlertIcon, TemplatesIcon } from "@/components/ui/icons";
+import { TemplatesIcon } from "@/components/ui/icons";
 import { getCloneTerms } from "@/lib/api/worker";
 import { getSessionContext } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -41,7 +41,7 @@ async function Clone() {
     : null;
   if (!terms) {
     return (
-      <EmptyState icon={AlertIcon} title="Cloning isn’t available right now">
+      <EmptyState art="error" title="Cloning isn’t available right now">
         The service that clones pages isn’t reachable. Try again in a minute.
       </EmptyState>
     );

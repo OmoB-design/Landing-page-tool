@@ -41,7 +41,7 @@ async function ConnectionsContent() {
     loadIntegrations(currentOrg.id),
     getOrgBrands(currentOrg.id),
   ]);
-  if (!state) return <Unreachable />;
+  if (!state) return <Unreachable title="Connections" />;
   return (
     <Connections
       initial={state}

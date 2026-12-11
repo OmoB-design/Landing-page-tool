@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { EmptyState } from "@/components/app/empty-state";
 import { IconAction } from "@/components/app/icon-action";
 import {
   type DragHandleProps,
@@ -86,6 +87,13 @@ export function ContentPanel({
         )}
       </Group>
       <Group title={`Whole template · ${sections.length} sections`}>
+        {sections.length === 0 ? (
+          // A clone Lander found no sections in (D170).
+          <EmptyState art="templates" size="inline" title="No sections found">
+            Lander found no sections in this template, so there’s nothing to
+            list or move here.
+          </EmptyState>
+        ) : null}
         <SortableList
           ids={keys}
           label="Sections"

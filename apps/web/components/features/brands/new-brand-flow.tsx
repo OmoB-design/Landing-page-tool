@@ -34,9 +34,19 @@ export const FETCH_STEPS = [
  * /brands/new (Figma: Brands/Enter details and fetch details, light and dark): paste a URL →
  * the logo square shimmers while the 300 px loader ticks through the fetch steps → review the
  * draft → save. Or fill in by hand. A failed fetch keeps the form: Try again, or Fill by hand.
+ *
+ * In the wizard's Add a brand window (D171), `onCreated` takes the new brand instead of opening
+ * its page, and `bare` drops the page's frame and heading (the window has its own).
  */
-export function NewBrandFlow() {
+export function NewBrandFlow({
+  onCreated,
+  bare = false,
+}: {
+  onCreated?: (brandId: string) => void;
+  bare?: boolean;
+} = {}) {
   const router = useRouter();
+  const Frame = bare ? BareFrame : BrandsFrame;
   const startJob = useStartJob();
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -78,7 +88,7 @@ export function NewBrandFlow() {
 
   if (draft || manual) {
     return (
-      <BrandsFrame>
+      <Frame>
         <BrandLogoSlot
           logoUrl={draft ? draftLogo(draft) : null}
           searching={false}
@@ -128,18 +138,19 @@ export function NewBrandFlow() {
             );
             if (result.ok && result.id) {
               if (result.warning) toast(result.warning);
-              router.push(`/brands/${result.id}`);
+              if (onCreated) onCreated(result.id);
+              else router.push(`/brands/${result.id}`);
             }
             return result;
           }}
         />
-      </BrandsFrame>
+      </Frame>
     );
   }
 
   const failed = job?.status === "failed";
   return (
-    <BrandsFrame
+    <Frame
       after={
         job ? (
           <div className="flex justify-center px-6 py-1.5">
@@ -205,7 +216,7 @@ export function NewBrandFlow() {
           </p>
         </div>
       </form>
-    </BrandsFrame>
+    </Frame>
   );
 }
 
@@ -280,6 +291,22 @@ function BrandsFrame({
           </div>
         </div>
       </section>
+      {after}
+    </div>
+  );
+}
+
+/** BrandsFrame without the page's heading and lines, for a window (D171). */
+function BareFrame({
+  children,
+  after,
+}: {
+  children: ReactNode;
+  after?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      {children}
       {after}
     </div>
   );

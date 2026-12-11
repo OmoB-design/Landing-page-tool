@@ -115,7 +115,7 @@ export function AdminWorkspaces({ initial }: { initial: WorkspacesState }) {
   const [limiting, setLimiting] = useState<AdminWorkspace | null>(null);
   const q = useSettled(search.trim());
   const first = filter === "all" && q === "";
-  const { data } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: [...KEY, filter, q],
     queryFn: () =>
       apiFetch(
@@ -242,7 +242,27 @@ export function AdminWorkspaces({ initial }: { initial: WorkspacesState }) {
           </TableCaption>
           <WorkspacesHead />
           <TableBody>
-            {rows.length === 0 ? (
+            {isError && !data ? (
+              // A failed search or filter (D170): say so, rather than showing the first list.
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="py-12 text-center text-heading-05"
+                >
+                  <span className="flex flex-col items-center gap-3">
+                    Couldn’t load these workspaces.
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isFetching}
+                      onClick={() => void refetch()}
+                    >
+                      Try again
+                    </Button>
+                  </span>
+                </TableCell>
+              </TableRow>
+            ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={7}
