@@ -156,13 +156,21 @@ export class WorkerError extends Error {
 
 const UNREACHABLE = "Lander isn't reachable right now. Try again in a moment.";
 
-/** FastAPI error bodies: {detail: string} or {detail: [{msg}]} for validation errors. */
-function detailMessage(body: unknown): string | undefined {
+/**
+ * FastAPI error bodies: {detail: string}, or {detail: [{msg}]} for validation errors. Of those, only
+ * the worker's own words reach people ("Value error, The sale price must be lower than the
+ * price."); pydantic's ("Field required", "Input should be a valid UUID") are logged, and the
+ * caller's plain `failure` is shown instead (B15.7, D173).
+ */
+export function detailMessage(body: unknown): string | undefined {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
     const first = detail[0] as { msg?: unknown } | undefined;
-    if (typeof first?.msg === "string") return first.msg;
+    const msg = typeof first?.msg === "string" ? first.msg : "";
+    const ours = /^Value error, ([\s\S]+)$/.exec(msg)?.[1]?.trim();
+    if (ours) return ours.charAt(0).toUpperCase() + ours.slice(1);
+    console.error("The worker refused the request", detail);
   }
   return undefined;
 }

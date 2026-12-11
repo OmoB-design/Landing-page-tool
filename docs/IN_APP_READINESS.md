@@ -478,7 +478,7 @@ Each is one plan → go → build → report cycle; several pair with a LAUNCH_P
 | B15.5b Dot-art empty states on every empty list, tab, panel and tray; Try again where data couldn't load (part of §3.4) (built 2026-12-11, D170) | G1 | M | — |
 | B15.5c The wizard you never leave: brand, product, offer and your own template made in place (built 2026-12-11, D171) | G1 | S | — |
 | B15.6 Publish anywhere: destination choice, Shopify without Vercel, tracking pixels, the editable-drafts fix (§3.5 G1) (built 2026-12-11 as B15.6a and B15.6b, D172) | G1   | L    | B11.3      |
-| B15.7 Never stranded, never lose typing: error screens, desk unreachable, save status, unload guard, plain errors (§3.4, §3.7 G1) | G1 | M | B10.2 |
+| B15.7 Never stranded, never lose typing: error screens, desk unreachable, save status, unload guard, plain errors (§3.4, §3.7 G1) (built 2026-12-11, D173) | G1 | M | B10.2 |
 | B15.8 Workspace and members: rename, new workspace, per-tab safety, email change, role-aware actions, setup card (§3.1 G2) | G2   | M    | —          |
 | B15.9 Building a page, finished: DNA form, logo, rename, build again, time estimate, wizard cards, clone button (§3.2–3.3 G2) | G2 | M | B11.4 |
 | B15.10 Publishing guidance: Vercel/Shopify steps inline, disconnect confirm, page address, Show me, test warnings, export check, live-page edits (§3.5 G2, §3.4 G2) | G2 | M | — |

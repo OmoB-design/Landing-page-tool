@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -28,6 +29,7 @@ import {
 } from "@/lib/pages/buddy";
 import { useJob } from "@/lib/queries/jobs";
 import { useUsage } from "@/lib/queries/usage";
+import type { SaveStatus } from "@/lib/pages/typing-queue";
 import { addedKey, selectionAfterRemove } from "@/lib/templates/editor";
 import {
   type ImageAiInput,
@@ -52,7 +54,13 @@ import { BuddyPanel, PANEL_WIDTH } from "./buddy/buddy-panel";
 import { BuddyThread } from "./buddy/buddy-thread";
 import { type TurnView, useBuddy } from "./buddy/use-buddy";
 import { BuddyMotionProvider, useBuddyMotion } from "./buddy-motion";
-import { type FlashRequest, PageCanvas, type Viewport } from "./page-canvas";
+import { LeaveDialog } from "./leave-dialog";
+import {
+  type CanvasLeave,
+  type FlashRequest,
+  PageCanvas,
+  type Viewport,
+} from "./page-canvas";
 import { type PartPointer, SectionPanel } from "./section-panel";
 
 /**
@@ -246,8 +254,18 @@ function Editor({
       : null;
 
   const [viewport, setViewport] = useState<Viewport>("desktop");
-  const [saving, setSaving] = useState(false);
+  const [typing, setTyping] = useState<SaveStatus>("saved");
   const [updating, setUpdating] = useState(false);
+  // Back to the page (B15.7): what's typed is saved first; words that can't be saved now ask.
+  const router = useRouter();
+  const leaveRef = useRef<CanvasLeave | null>(null);
+  const [asking, setAsking] = useState(false);
+  const pageHref = `/pages/${build.id}`;
+  const back = async () => {
+    const saved = (await leaveRef.current?.save()) ?? true;
+    if (saved) router.push(pageHref);
+    else setAsking(true);
+  };
   const [zoom, setZoom] = useState(1);
   const [focusSignal, setFocusSignal] = useState(0);
   // The bar's first rise (opening the editor) waits a moment; later rises don't.
@@ -625,13 +643,25 @@ function Editor({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
+      <LeaveDialog
+        open={asking}
+        onStay={() => setAsking(false)}
+        onLeave={() => {
+          leaveRef.current?.discard();
+          setAsking(false);
+          router.push(pageHref);
+        }}
+      />
       <main
         ref={page}
         className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-surface-primary edge"
       >
         <EditorTopBar
           build={build}
-          saving={saving || pending !== null}
+          save={
+            typing !== "saved" ? typing : pending !== null ? "saving" : "saved"
+          }
+          onBack={() => void back()}
           updating={updating}
           zoom={zoom}
           rewriting={desk.redraft !== null}
@@ -785,7 +815,8 @@ function Editor({
                 if (section) askAbout(section.key, part);
               }}
               typeRef={typeRef}
-              onSaving={setSaving}
+              onSaveStatus={setTyping}
+              leaveRef={leaveRef}
               onUpdating={setUpdating}
               onZoom={setZoom}
               onUndo={onUndo}

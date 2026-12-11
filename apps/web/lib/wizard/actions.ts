@@ -19,7 +19,10 @@ export async function loadBriefing(
     .eq("org_id", currentOrg.id)
     .eq("kind", "briefing")
     .maybeSingle();
-  if (error) throw new Error(`Could not load the briefing: ${error.message}`);
+  if (error) {
+    console.error("Couldn't load the briefing", error);
+    throw new Error("Couldn’t load the briefing. Try again.");
+  }
   const parsed = data ? briefingSchema.safeParse(data.data) : null;
   return parsed?.success
     ? { briefing: parsed.data, updatedAt: data?.created_at ?? null }

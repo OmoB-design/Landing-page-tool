@@ -34,6 +34,9 @@ export async function saveTracking(
       { brand_id: brandId, org_id: currentOrg.id, ...parsed.data },
       { onConflict: "brand_id" },
     );
-  if (error) return { error: `Couldn't save the codes: ${error.message}` };
+  if (error) {
+    console.error("Couldn't save the tracking codes", error);
+    return { error: "Couldn’t save the codes. Try again." };
+  }
   return { ok: true };
 }

@@ -2086,3 +2086,56 @@ as new entries.
   - **Hydration warning:** the dev server on :3000 (running since 10 Dec) reported one on the build page, rendering the old Popover Publish button on the server. That is a stale dev cache: the same pass against a production build (`next start` on :3001) had no console errors.
 - **Owner confirmed:** no
 - **Next:** B15.7 (never stranded), plan first.
+
+### B15.7 — Never stranded, never lose typing (D173)
+- **Status:** complete (awaiting owner confirmation)
+- **Date:** 2026-12-11
+- **Summary:** Typing in the page editor that can't be saved (offline, the worker down) is kept and sent again: after 2 s, doubling to 30 s, for as long as the tab is open, and at once when the browser is back online. The top bar says **Not saved · retrying** in red ("Not saved" on phones). A refused save says why and leaves the words on the page. Closing the tab asks first. Back saves first and asks **Leave without saving?** only if it can't. When the worker can't be reached:
+  - the page keeps its header buttons in place, switched off with a reason, and its panel says editing and publishing are unavailable, with Try again;
+  - if only publishing failed to load, Publish stays in place, off;
+  - the editor says "Couldn't open the editor" instead of sending you back without a word.
+
+  Every area (workspace, page editor, section editor, Create new page, admin) has an error screen with Try again, which now really fetches again (Next's `retry`), and a way out. The root error page gains Go home. Server actions show plain errors and log the database's.
+- **Key files:** web:
+  - `lib/pages/typing-queue.ts` (new: the ordered save queue with retry, `through`, `discard`);
+  - `lib/api/client.ts` (`canRetry`);
+  - `components/features/builds/desk-context.tsx` (`saveTyping` → saved / refused / retry);
+  - `components/features/page-editor/{page-canvas, editor-top-bar, page-editor}.tsx`;
+  - `leave-dialog.tsx` and `editor-unavailable.tsx` (new);
+  - `components/features/builds/desk-unavailable.tsx` (new);
+  - `components/app/error-screen.tsx` (new), with `error.tsx` for `(app)` (now on it), `(studio)`, `(editor)`, `(focus)` and `(admin)/admin`;
+  - `app/global-error.tsx`;
+  - `app/(app)/pages/[buildId]/page.tsx`;
+  - `app/(studio)/pages/[buildId]/editor/page.tsx`;
+  - `lib/api/worker.ts` (`detailMessage`);
+  - `lib/{brands,products,offers,templates,wizard,orgs}/actions.ts`, `lib/brands/tracking-actions.ts`, `components/app/org-switcher.tsx`;
+  - `app/api/jobs/[jobId]/route.ts`;
+  - `/dev/build-states` #23.
+
+  The worker didn't change.
+- **Schema changes:** none. **New dependencies:** none.
+- **Decisions:** D173.
+- **Deviations from the plan:**
+  - Also added an error screen for Lander admin (`(admin)/admin`): without one, an admin error fell through to the root page.
+  - The red status hides the page name on phones and drops the zoom readout below 640 px; otherwise "Not saved" ran into Desktop / Phone. The page name already overlapped those controls at 390 px before this build. That is left as it was.
+  - The status is in Highlight/Red-500, not the warning colour, because the normal status is already amber.
+- **Verification:**
+  - **Web:** typecheck, eslint, the token check and Prettier are clean. Vitest: 91 files, 499 passed. After the phone fix, the 26 files touching the editor, builds, API and error screens ran again: 152 passed. New tests cover:
+    - the queue (order; the 2 / 4 / … / 30 s waits; waking on reconnect; refusals; `through`; `discard`; formatting kept in line);
+    - `canRetry`;
+    - `detailMessage`;
+    - `saveTyping` (offline and 503 → retry, quietly; 409 → refused, with its reason);
+    - the top bar (the red status, and Back going through the editor; a cmd-click stays a link);
+    - every area's error screen and the root page's Go home.
+  - **`pnpm e2e`:** passes in 126 s.
+  - **Browser, production build on :3001, its worker behind a switchable proxy** (a throwaway account and page, deleted with their files):
+    - with the worker up, Approve is enabled;
+    - with it down, Approve, Edit page and Client link are off with their tooltip, the panel notice shows, and Try again brings the desk back once it's up;
+    - the editor shows "Couldn't open the editor" at `/editor`, and Try again opens it;
+    - typing while down shows "Not saved · retrying" (rgb 255 37 36); Back asks; Stay keeps the editor; nothing is saved while down; once up, it saves (page version 1 → 2, the words in the stored page);
+    - Leave without saving drops the words, and nothing lands later;
+    - Back with the worker up saves first (one new version);
+    - closing the tab while retrying raised `beforeunload`.
+  - **On the dev server** (saves aborted in the browser): at 390 px the status reads "Not saved" in the page name's place, and the save lands (200) once requests go through. `/dev/build-states` #23 checked in light and dark.
+- **Owner confirmed:** no
+- **Next:** B15.8 (workspace and members, Gate 2), plan first; B15.3 waits on the name and domain.

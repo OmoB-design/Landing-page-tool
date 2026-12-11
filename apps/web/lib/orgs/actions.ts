@@ -6,9 +6,14 @@ import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 
-/** Make another of the user's orgs their current org (profiles.default_org_id). */
-export async function switchOrg(orgId: string): Promise<void> {
-  const targetOrg = z.uuid().parse(orgId);
+/** Make another of the user's orgs their current org (profiles.default_org_id). A failure comes
+ * back as a plain `error` for the switcher to show (B15.7: a throw took the whole screen down). */
+export async function switchOrg(
+  orgId: string,
+): Promise<{ error: string } | undefined> {
+  const parsed = z.uuid().safeParse(orgId);
+  if (!parsed.success) return { error: "That workspace isn’t available." };
+  const targetOrg = parsed.data;
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -23,15 +28,20 @@ export async function switchOrg(orgId: string): Promise<void> {
     .eq("org_id", targetOrg)
     .eq("user_id", userId)
     .maybeSingle();
-  if (membershipError)
-    throw new Error(`Could not check membership: ${membershipError.message}`);
-  if (!membership) throw new Error("You are not a member of that workspace.");
+  if (membershipError) {
+    console.error("Couldn't check the membership", membershipError);
+    return { error: "Couldn’t switch workspace. Try again." };
+  }
+  if (!membership) return { error: "You’re not a member of that workspace." };
 
   const { error } = await supabase
     .from("profiles")
     .update({ default_org_id: targetOrg })
     .eq("user_id", userId);
-  if (error) throw new Error(`Could not switch workspace: ${error.message}`);
+  if (error) {
+    console.error("Couldn't switch workspace", error);
+    return { error: "Couldn’t switch workspace. Try again." };
+  }
 
   refresh();
 }

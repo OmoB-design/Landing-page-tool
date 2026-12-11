@@ -887,6 +887,15 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* the owner wants a page to go wherever the brand sells, without Vercel standing in the way of Shopify, and without leaving the window to connect an account. Ads need the brand's pixels on every live page, kept in one place per brand rather than pasted into each page. Adding them when the site deploys means a change of codes reaches every live page in one step and never leaks into previews or Shopify themes.
 
+**D173: Never stranded, never lose typing (B15.7).** Locked (owner, 2026-12-11: "go, all your recommendations" on the B15.7 plan).
+- **Typing that can't be saved is kept and sent again:** a typing save that doesn't get through (offline; the worker unreachable or erroring, 5xx; 429) is sent again after 2 s, doubling to 30 s, for as long as the tab is open, and at once when the browser comes back online. Saves stay in order: the ones after it wait. The top bar says **Not saved · retrying** in red (on phones, "Not saved"). A save that's refused (4xx: changed elsewhere, not valid) says why in a toast and leaves the words on the page. The queue is `lib/pages/typing-queue.ts`; `canRetry` (`lib/api/client.ts`) tells the two apart.
+- **Leaving asks first:** closing or reloading the tab while anything isn't saved shows the browser's own prompt. The editor's Back saves first; if that can't go through, it asks **Leave without saving?** (Stay keeps trying; Leave drops what isn't saved and stops).
+- **The page when the service is down:** the header keeps its buttons in place, switched off, each with a tooltip saying why; the panel says editing and publishing are unavailable, with Try again. If only publishing failed to load, Publish stays in place, off. The editor says "Couldn't open the editor" with Try again and Back to the page instead of sending you back without a word.
+- **An error screen everywhere:** the workspace, the page editor, the section editor, Create new page and Lander admin each have one, with Try again (Next's `retry`, which fetches the screen again; `reset` didn't) and a way out. The root error page gains Go home (a plain link).
+- **Plain errors:** the server actions (brands, products, offers, templates, tracking codes, the briefing, switching workspace) log the database's message and show "Couldn't save the X. Try again."; switching workspace returns its error as a toast instead of throwing. The worker's validation messages reach people only when they're the worker's own words ("Value error, …"); pydantic's own ("Field required") are logged and the caller's plain text shows.
+
+*Why:* the app was built on a reliable laptop. With outside users, a worker deploy or a dropped connection must not lose a sentence someone just typed, leave a screen with no way out, or show a database error.
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

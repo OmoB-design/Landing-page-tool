@@ -15,8 +15,9 @@ import {
 } from "react";
 
 import { toast } from "@/components/app/toaster";
-import { ApiError, apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch, canRetry } from "@/lib/api/client";
 import { pickDesk } from "@/lib/builds/desk";
+import type { TypingSave } from "@/lib/pages/typing-queue";
 import { isActive } from "@/lib/jobs/progress";
 import { useJob } from "@/lib/queries/jobs";
 import type { JobDetail } from "@/lib/validators/jobs";
@@ -90,12 +91,13 @@ type DeskContextValue = {
   /** Moves, copies or removes a section (the page editor, B3.1a). */
   editSections: (action: SectionAction) => Promise<boolean>;
   /** Saves a line typed on the page (the page editor, D104) without refreshing the route: saves
-   * of one line share an undo step. Resolves to the new desk, or null when it was refused. */
+   * of one line share an undo step. Resolves to "saved"; "refused" (why was shown); or "retry"
+   * (B15.7: it didn't get through, nothing was shown, send it again later). */
   saveTyping: (
     block: number,
     original: string,
     text: string,
-  ) => Promise<DeskState | null>;
+  ) => Promise<TypingSave>;
   restore: (seq: number) => void;
   /** The page version the editor's canvas should show: changes but this tab's typing (which the
    * canvas already shows, so loading it again would lose your place). */
@@ -290,7 +292,8 @@ export function DeskProvider({
       action: "copy" | "format",
       payload: Record<string, unknown>,
       failure: string,
-    ): Promise<DeskState | null> => {
+      retry: boolean,
+    ): Promise<DeskState | null | "retry"> => {
       try {
         const next = await apiFetch(
           `/api/builds/${buildId}/desk/${action}`,
@@ -301,7 +304,10 @@ export function DeskProvider({
         setLocal(next);
         return next;
       } catch (error) {
-        const message = error instanceof Error ? error.message : failure;
+        // Typing that didn't get through is sent again; the top bar says so, not a toast each time.
+        if (retry && canRetry(error)) return "retry";
+        const message =
+          error instanceof ApiError ? error.message : `${failure} Try again.`;
         if (error instanceof ApiError && error.status === 409) {
           toast.error(message, {
             action: {
@@ -325,7 +331,8 @@ export function DeskProvider({
       action: "copy" | "format",
       body: Record<string, unknown>,
       failure: string,
-    ): Promise<DeskState | null> => {
+      retry = false,
+    ): Promise<DeskState | null | "retry"> => {
       const payload = {
         base_version: Math.max(typedVersion.current, desk.build.page_version),
         ...body,
@@ -334,7 +341,7 @@ export function DeskProvider({
         onChange(action, payload);
         return Promise.resolve(null);
       }
-      const saving = save(action, payload, failure);
+      const saving = save(action, payload, failure, retry);
       settling.current = saving;
       void saving.finally(() => {
         if (settling.current === saving) settling.current = null;
@@ -344,12 +351,19 @@ export function DeskProvider({
     [desk.build.page_version, onChange, save],
   );
   const saveTyping = useCallback(
-    (block: number, original: string, text: string) =>
-      saveInPlace(
+    async (
+      block: number,
+      original: string,
+      text: string,
+    ): Promise<TypingSave> => {
+      const next = await saveInPlace(
         "copy",
         { edits: [{ block, original, text }], typing: true },
         "Couldn’t save the line.",
-      ),
+        true,
+      );
+      return next === "retry" ? "retry" : next ? "saved" : "refused";
+    },
     [saveInPlace],
   );
   const format = useCallback(
@@ -359,7 +373,7 @@ export function DeskProvider({
         { ranges, format: change },
         "Couldn’t format the text.",
       );
-      return next ? (next.lines ?? []) : null;
+      return next && next !== "retry" ? (next.lines ?? []) : null;
     },
     [saveInPlace],
   );

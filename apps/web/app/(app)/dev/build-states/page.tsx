@@ -17,6 +17,11 @@ import {
   BuildStepsCard,
 } from "@/components/features/builds/build-steps";
 import { BuildWorkspace } from "@/components/features/builds/build-workspace";
+import {
+  DeskUnavailable,
+  DeskUnavailableActions,
+} from "@/components/features/builds/desk-unavailable";
+import { EditorUnavailable } from "@/components/features/page-editor/editor-unavailable";
 import { PageMenu } from "@/components/features/builds/page-menu";
 import {
   ConflictToastButton,
@@ -26,7 +31,10 @@ import {
   SampleFailedPreview,
   SampleInksCard,
   SampleConnections,
+  SampleLeaveDialog,
   SamplePublish,
+  SamplePublishUnavailable,
+  SampleSaveStatus,
   SampleStatusActions,
   SampleUnwrittenReminder,
 } from "@/components/features/dev/build-states";
@@ -887,6 +895,60 @@ export default function BuildStatesPage() {
                 done={frame.done}
               />
             ))}
+          </div>
+        </State>
+
+        <State
+          number={23}
+          title="When Lander’s service can’t be reached"
+          when="The website is up but the worker behind it isn’t answering (a deploy, an outage, a lost connection) when a page opens, the editor opens, or a line is typed (B15.7, D173)."
+          shows={[
+            "The page: its header buttons stay in their places but are switched off (Approve, or Publish once approved; Edit page; Client link), each with a tooltip saying why. The panel says editing and publishing are unavailable, with Try again.",
+            "Publishing alone didn’t load: the desk works and Publish stays in place, off, with its reason.",
+            "The editor: “Couldn’t open the editor” with Try again and Back to the page, instead of a silent trip back.",
+            "Typing that can’t be saved: the top bar says “Not saved · retrying” in red (on a phone, “Not saved” in the page name’s place) and keeps sending it, 2 s then doubling up to 30 s, at once when the browser is back online. Closing the tab asks first. Back saves first and asks “Leave without saving?” only if it can’t.",
+            "A save that’s refused (changed elsewhere, not valid) says why in a toast and leaves the words on the page.",
+          ]}
+          design={[
+            "The red save status, and whether phones need it shorter",
+            "The leave question’s words and buttons",
+            "Whether the switched-off buttons want a different look from disabled",
+          ]}
+        >
+          <div className="flex flex-col gap-6">
+            <Labeled label="Page header: needs review">
+              <div className="flex items-center gap-2.5">
+                <DeskUnavailableActions status="needs_review" />
+              </div>
+            </Labeled>
+            <Labeled label="Page header: approved">
+              <div className="flex items-center gap-2.5">
+                <DeskUnavailableActions status="approved" />
+              </div>
+            </Labeled>
+            <Labeled label="Publishing alone didn’t load">
+              <SamplePublishUnavailable />
+            </Labeled>
+            <Labeled label="The panel">
+              <PanelFrame>
+                <DeskUnavailable />
+              </PanelFrame>
+            </Labeled>
+            <Labeled label="The editor couldn’t open">
+              <div className="flex h-120 w-260 rounded-panel bg-dashboard p-1.5">
+                <EditorUnavailable buildId="sample" />
+              </div>
+            </Labeled>
+            <Labeled label="Editor top bar: saving, saved, not saved">
+              <div className="flex flex-col gap-3">
+                <SampleSaveStatus save="saving" />
+                <SampleSaveStatus save="saved" />
+                <SampleSaveStatus save="retrying" />
+              </div>
+            </Labeled>
+            <Labeled label="Back, when typing can’t be saved">
+              <SampleLeaveDialog />
+            </Labeled>
           </div>
         </State>
       </div>

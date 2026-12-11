@@ -18,6 +18,7 @@ import { switchOrg } from "@/lib/orgs/actions";
 import { cn } from "@/lib/utils";
 
 import { WorkspaceMark } from "./mark";
+import { toast } from "./toaster";
 
 // Figma: Sidebar Account Option — 4 px padding, 4 px corners, 12 px medium heading-02,
 // foreground-02 on hover and keyboard focus.
@@ -74,7 +75,8 @@ export function OrgSwitcher({
                 onSelect={() => {
                   if (org.id === currentOrg.id) return;
                   startTransition(async () => {
-                    await switchOrg(org.id);
+                    const result = await switchOrg(org.id);
+                    if (result?.error) toast.error(result.error);
                   });
                 }}
               >

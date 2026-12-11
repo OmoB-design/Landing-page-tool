@@ -17,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import type { SaveStatus } from "@/lib/pages/typing-queue";
 import { cn } from "@/lib/utils";
 
 import { DESKTOP_WIDTH, type Viewport } from "./page-canvas";
@@ -31,11 +32,14 @@ import { DESKTOP_WIDTH, type Viewport } from "./page-canvas";
  * middle stays centred. The save status morphs (torph) between "Saving…", "Updating the page…"
  * (the canvas loading the newer page behind the one shown) and "Saved" (no version number since
  * B3.1j: it counted every save and meant nothing; going back is Undo, or History on the review
- * desk).
+ * desk). B15.7 (D173): "Not saved · retrying" in red while typing that didn't get through is being
+ * sent again, on phones too ("Not saved", in the page name's place); Back (`onBack`) saves first
+ * and asks before leaving words behind.
  */
 export function EditorTopBar({
   build,
-  saving,
+  save,
+  onBack,
   updating,
   zoom,
   rewriting,
@@ -49,7 +53,9 @@ export function EditorTopBar({
   onRedo,
 }: {
   build: { id: string; key: string; title: string };
-  saving: boolean;
+  save: SaveStatus;
+  /** Back to the page: the editor saves what's typed first (B15.7). Without it, a plain link. */
+  onBack?: () => void;
   updating: boolean;
   /** How far the page is zoomed out to fit (1 when it isn't). */
   zoom: number;
@@ -63,14 +69,32 @@ export function EditorTopBar({
   onUndo: () => void;
   onRedo: () => void;
 }) {
-  const status = saving ? "saving" : updating ? "updating" : "saved";
+  const status =
+    save !== "saved" ? save : updating ? "updating" : ("saved" as const);
+  const failing = status === "retrying";
   return (
     <header className="flex h-topbar shrink-0 items-center gap-3 bg-surface-primary px-3 divider-b-half sm:px-4">
       <div className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon-sm" asChild>
-              <Link href={`/pages/${build.id}`} aria-label="Back to the page">
+              <Link
+                href={`/pages/${build.id}`}
+                aria-label="Back to the page"
+                onClick={(event) => {
+                  // A plain click goes through the editor (it saves first); a new tab is a link.
+                  if (
+                    !onBack ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  onBack();
+                }}
+              >
                 <ExitIcon aria-hidden className="text-icon-nav-active" />
               </Link>
             </Button>
@@ -101,31 +125,57 @@ export function EditorTopBar({
         </p>
       </div>
       <div className="flex min-w-0 shrink items-center gap-2">
-        <PageFileIcon aria-hidden className="shrink-0 text-icon-nav-active" />
-        <TruncatedTitle className="max-w-40 text-type-body-small font-medium xl:max-w-48">
+        {/* On a phone, "Not saved" takes the page name's place (there's no room for both). */}
+        <PageFileIcon
+          aria-hidden
+          className={cn(
+            "shrink-0 text-icon-nav-active",
+            failing && "max-sm:hidden",
+          )}
+        />
+        <TruncatedTitle
+          className={cn(
+            "max-w-40 text-type-body-small font-medium xl:max-w-48",
+            failing && "max-sm:hidden",
+          )}
+        >
           {build.title}
         </TruncatedTitle>
         <span aria-hidden className="hidden header-divider sm:block" />
         <p
           role="status"
-          className="hidden shrink-0 items-center gap-1.5 text-type-caption-1 text-highlight-yellow-500 sm:flex"
+          className={cn(
+            "shrink-0 items-center gap-1.5 text-type-caption-1 transition-colors duration-200 ease-out",
+            failing
+              ? "flex text-highlight-red-500"
+              : "hidden text-highlight-yellow-500 sm:flex",
+          )}
         >
           <span
             aria-hidden
             className={cn(
-              "size-1.5 rounded-full bg-highlight-yellow-500 transition-opacity duration-300",
+              "size-1.5 rounded-full transition-colors duration-200 ease-out",
+              failing ? "bg-highlight-red-500" : "bg-highlight-yellow-500",
               status !== "saved" &&
                 "animate-live-pulse motion-reduce:animate-none",
             )}
           />
           <span className="relative inline-grid">
-            <MorphText className="whitespace-nowrap">
-              {status === "saving"
-                ? "Saving…"
-                : status === "updating"
-                  ? "Updating the page…"
-                  : "Saved"}
-            </MorphText>
+            {failing ? (
+              <span className="whitespace-nowrap sm:hidden">Not saved</span>
+            ) : null}
+            {/* torph sets its own display, so the phone's short label hides its wrapper. */}
+            <span className={cn("inline-grid", failing && "max-sm:hidden")}>
+              <MorphText className="whitespace-nowrap">
+                {status === "retrying"
+                  ? "Not saved · retrying"
+                  : status === "saving"
+                    ? "Saving…"
+                    : status === "updating"
+                      ? "Updating the page…"
+                      : "Saved"}
+              </MorphText>
+            </span>
           </span>
         </p>
       </div>
@@ -136,7 +186,8 @@ export function EditorTopBar({
             <TooltipTrigger asChild>
               <span
                 tabIndex={0}
-                className="rounded-sm px-1 text-type-caption-1 text-sub-text tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                // Off on phones: the bar has no room for it beside the save status (B15.7).
+                className="rounded-sm px-1 text-type-caption-1 text-sub-text tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden"
               >
                 <MorphText>{`${Math.round(zoom * 100)}%`}</MorphText>
               </span>

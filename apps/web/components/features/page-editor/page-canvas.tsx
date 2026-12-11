@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/components/app/toaster";
 import type { Viewport } from "@/components/app/viewport-switch";
 import { TYPING_PAUSE_MS, textToSave } from "@/lib/pages/editor";
+import { type SaveStatus, createTypingQueue } from "@/lib/pages/typing-queue";
 import { cn } from "@/lib/utils";
 import type { FormatRange, MapPart, TextFormat } from "@/lib/validators/desk";
 
@@ -46,6 +47,9 @@ function versionOf(address: string): number {
 /** A line being typed: its number, what was saved last, and what's on the page now. */
 type Line = { block: number; saved: string; text: string };
 
+/** What leaving the editor uses (B15.7); see `leaveRef`. */
+export type CanvasLeave = { save: () => Promise<boolean>; discard: () => void };
+
 function highlight(): string {
   return getComputedStyle(document.documentElement)
     .getPropertyValue("--color-highlight-yellow-500")
@@ -59,7 +63,12 @@ function highlight(): string {
  * did), and a line's saves share one undo step. Lines filled from data say so instead. Clicking a
  * section selects it, and selecting one elsewhere scrolls to it. The frame loads the page again
  * after any change but your own typing (which it already shows), keeping your place. While a
- * redraft runs, typing waits. `onSaving` tells the top bar a save is under way.
+ * redraft runs, typing waits. `onSaveStatus` tells the top bar a save is under way.
+ *
+ * B15.7 (D173): a save that doesn't get through (offline, Lander unreachable) keeps the words and
+ * is sent again until it lands ("Not saved · retrying" in the top bar); one that's refused says
+ * why and leaves the words on the page. Closing or reloading the tab asks first while anything
+ * isn't saved.
  *
  * B3.1b (D105): the canvas fills the editor (Desktop / Phone moved to the top bar); while Buddy
  * rewrites, its lines breathe (`busyLines`), and Show on page flashes a change's lines (`flash`),
@@ -83,7 +92,8 @@ export function PageCanvas({
   names,
   onAsk,
   typeRef,
-  onSaving,
+  onSaveStatus,
+  leaveRef,
   onUpdating,
   onZoom,
   onUndo,
@@ -127,7 +137,13 @@ export function PageCanvas({
     | ((line: number, text: string, done: boolean, original: string) => void)
     | null
   >;
-  onSaving: (saving: boolean) => void;
+  /** How typing's saves stand, for the top bar: all saved, saving, or not through and being sent
+   * again (B15.7). */
+  onSaveStatus: (status: SaveStatus) => void;
+  /** Set to what leaving the editor needs (B15.7): `save` saves the line being typed and resolves
+   * true once everything is saved, or false when something can't be saved now (Lander isn't
+   * reachable, or a save was refused); `discard` drops what isn't saved and stops trying. */
+  leaveRef?: React.RefObject<CanvasLeave | null>;
   /** A newer page is loading behind the one shown (the top bar says so). */
   onUpdating: (updating: boolean) => void;
   /** How far the page is zoomed out to fit (1 when it isn't), for the top bar. */
@@ -310,11 +326,20 @@ export function PageCanvas({
   // Typing: one line at a time, saved in order (each save carries the version the last returned).
   const line = useRef<Line | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const queue = useRef<Promise<void>>(Promise.resolve());
   const desks = useRef(desk);
   useEffect(() => {
     desks.current = desk;
   }, [desk]);
+  // Typing's saves, in order; one that doesn't get through is sent again until it lands (B15.7).
+  const [typing] = useState(createTypingQueue);
+  useEffect(() => typing.listen(onSaveStatus), [onSaveStatus, typing]);
+  const unsaved = useCallback(() => {
+    const current = line.current;
+    return (
+      typing.busy() ||
+      (current !== null && textToSave(current.saved, current.text) !== null)
+    );
+  }, [typing]);
   const flush = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -324,13 +349,27 @@ export function PageCanvas({
     if (text === null) return;
     const original = current.saved;
     current.saved = text;
-    onSaving(true);
-    queue.current = queue.current.then(async () => {
-      const next = await saveTyping(current.block, original, text);
-      if (!next) current.saved = original; // refused: the next pause tries from the old text
-      onSaving(false);
-    });
-  }, [onSaving, saveTyping]);
+    typing.add(
+      () => saveTyping(current.block, original, text),
+      // Refused: the words stay on the page, and the next pause tries from the old text.
+      () => {
+        current.saved = original;
+      },
+    );
+  }, [saveTyping, typing]);
+  useEffect(() => {
+    const again = () => typing.wake();
+    // Closing or reloading the tab asks first while anything isn't saved (the browser's own prompt).
+    const warn = (event: BeforeUnloadEvent) => {
+      if (unsaved()) event.preventDefault();
+    };
+    window.addEventListener("online", again);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("online", again);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [typing, unsaved]);
 
   // Formatting shows at once (owner, 2026-11-06: "like Figma"): the page styles the selection
   // straight away, the change is saved after any typing before it, and the lines as saved take
@@ -343,7 +382,7 @@ export function PageCanvas({
       flush();
       const state = formatting.current;
       state.pending += 1;
-      queue.current = queue.current.then(async () => {
+      typing.after(async () => {
         const lines = await format(current.ranges, change);
         if (lines) for (const l of lines) state.lines.set(l.block, l.html);
         else state.failed = true;
@@ -358,7 +397,7 @@ export function PageCanvas({
         state.failed = false;
       });
     },
-    [flush, format, paused, post],
+    [flush, format, paused, post, typing],
   );
   const applyRef = useRef(applyFormat);
   useEffect(() => {
@@ -711,9 +750,28 @@ export function PageCanvas({
   useEffect(() => {
     settleRef.current = async () => {
       flush();
-      await queue.current;
+      await typing.settled();
     };
-  }, [flush, settleRef]);
+  }, [flush, settleRef, typing]);
+  useEffect(() => {
+    if (!leaveRef) return;
+    leaveRef.current = {
+      save: async () => {
+        flush();
+        if (!unsaved()) return true;
+        return (await typing.through()) && !unsaved();
+      },
+      discard: () => {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        line.current = null;
+        typing.discard();
+      },
+    };
+    return () => {
+      leaveRef.current = null;
+    };
+  }, [flush, leaveRef, typing, unsaved]);
   // Leaving the editor mid-line still saves it.
   useEffect(() => () => flush(), [flush]);
 

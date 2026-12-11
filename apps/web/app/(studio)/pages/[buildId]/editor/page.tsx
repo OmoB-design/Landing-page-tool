@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { DeskProvider } from "@/components/features/builds/desk-context";
+import { EditorUnavailable } from "@/components/features/page-editor/editor-unavailable";
 import { PageEditor } from "@/components/features/page-editor/page-editor";
 import { PageEditorSkeleton } from "@/components/features/page-editor/page-editor-skeleton";
 import { getBuildDesk } from "@/lib/api/worker";
@@ -13,7 +14,8 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Edit page" };
 
 /** The page editor (BUILD_SPEC §11.2, B3.1a), full screen. A page that isn't built yet (or
- * failed) has nothing to edit: it goes back to its build page. */
+ * failed) has nothing to edit: it goes back to its build page. When Lander's service can't be
+ * reached, the editor says so (B15.7). */
 export default function PageEditorPage({
   params,
 }: PageProps<"/pages/[buildId]/editor">) {
@@ -41,7 +43,8 @@ async function Editor({ params }: { params: Promise<{ buildId: string }> }) {
         () => null,
       )
     : null;
-  if (!desk) redirect(`/pages/${buildId}`);
+  // Lander's service didn't answer: say so here, with Try again (B15.7), not a silent trip back.
+  if (!desk) return <EditorUnavailable buildId={build.id} />;
   return (
     <DeskProvider
       buildId={build.id}

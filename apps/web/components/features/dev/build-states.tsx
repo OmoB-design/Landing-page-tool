@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { toast } from "@/components/app/toaster";
 import { BuildPreview } from "@/components/features/builds/build-preview";
 import {
@@ -8,7 +10,10 @@ import {
 } from "@/components/features/builds/desk-context";
 import { Reminders } from "@/components/features/builds/build-report";
 import { DeskPanel } from "@/components/features/builds/desk-panel";
+import { PublishUnavailable } from "@/components/features/builds/desk-unavailable";
 import { InksCard } from "@/components/features/builds/inks-card";
+import { EditorTopBar } from "@/components/features/page-editor/editor-top-bar";
+import { LeaveDialog } from "@/components/features/page-editor/leave-dialog";
 import { PublishProvider } from "@/components/features/builds/publish-context";
 import {
   LiveButton,
@@ -25,6 +30,7 @@ import {
   SAMPLE_DESK_COLORS,
   SAMPLE_LIVE_URL,
 } from "@/lib/builds/sample-colors";
+import type { SaveStatus } from "@/lib/pages/typing-queue";
 import type { PublishingState } from "@/lib/validators/publishing";
 import type { DeskState } from "@/lib/validators/desk";
 
@@ -596,5 +602,71 @@ export function SampleConnections({ connected }: { connected: boolean }) {
         role: "owner",
       }}
     />
+  );
+}
+
+/** /dev/build-states: Publish when the page's publishing couldn't load (B15.7). */
+export function SamplePublishUnavailable() {
+  return (
+    <DeskProvider
+      buildId="sample"
+      meId="me"
+      initial={{
+        ...SAMPLE_DESK,
+        build: { ...SAMPLE_DESK.build, status: "approved" },
+      }}
+      onChange={sampleChange}
+    >
+      <div className="flex items-center gap-2.5">
+        <DeskStatusChip />
+        <PublishUnavailable />
+      </div>
+    </DeskProvider>
+  );
+}
+
+/** /dev/build-states: the page editor's top bar in each save state (B15.7), "Not saved ·
+ * retrying" last. Back and the other buttons do nothing here. */
+export function SampleSaveStatus({ save }: { save: SaveStatus }) {
+  return (
+    <div className="w-260 overflow-hidden rounded-panel bg-surface-primary edge">
+      <EditorTopBar
+        build={{ id: "sample", key: "LP-12", title: "Spring offer" }}
+        save={save}
+        onBack={() => toast("Back saves first; it asks if it can’t.")}
+        updating={false}
+        zoom={1}
+        rewriting={false}
+        sectionsOpen={false}
+        onToggleSections={() => undefined}
+        viewport="desktop"
+        onViewport={() => undefined}
+        canUndo
+        canRedo={false}
+        onUndo={() => undefined}
+        onRedo={() => undefined}
+      />
+    </div>
+  );
+}
+
+/** /dev/build-states: the question Back asks when typing can't be saved (B15.7). */
+export function SampleLeaveDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-sm px-2 py-1 text-type-caption-1 font-medium text-text-link outline-none hover:bg-foreground-01 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Show “Leave without saving?”
+      </button>
+      <LeaveDialog
+        open={open}
+        onStay={() => setOpen(false)}
+        onLeave={() => setOpen(false)}
+      />
+    </>
   );
 }

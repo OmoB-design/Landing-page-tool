@@ -10,6 +10,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A failure worth trying again (B15.7, D173): the request didn't get through (offline, the
+ * connection dropped, Lander's worker down or busy), as against a refusal (4xx: changed
+ * elsewhere, not allowed, not valid), which says why and isn't sent again.
+ */
+export function canRetry(error: unknown): boolean {
+  if (error instanceof ApiError)
+    return error.status >= 500 || error.status === 429;
+  // fetch itself throws a TypeError when the request can't be made at all.
+  return error instanceof TypeError;
+}
+
 /** Browser fetch for our /api routes: parses the response with `schema`; throws the route's
  * `{error}` message on failure. */
 export async function apiFetch<T extends z.ZodType>(

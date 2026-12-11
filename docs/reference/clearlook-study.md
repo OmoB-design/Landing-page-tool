@@ -1183,3 +1183,144 @@ Key frames: [`19-dot-art-signin-light.png`](clearlook/19-dot-art-signin-light.pn
 **Scenes, by name** (the default titles in brackets where the code has them): activity, addtile ("Add your first item"), broken, chart, dashboard, duplicate, envelope, error500, fingerprint, funnel, hourglass, invite, key (the sign-in), kpi, linechart, loading, lock, members, noresults ("Nothing matches that search"), notfound, org, people, radar, report, satellite, search, segment, shredder, streak. Each is one object, chunky enough to read at 112 × 88, built from three to six solids.
 
 **For Lander** (see D170 when it's decided): the structure, sizes, timing and the pointer field port directly. The scenes are Lander's own, drawn on Hairline's camera and rounded solids with the same face-tone lighting; the colours are Lander's blues; the entrance stays under 300 ms.
+
+---
+
+## 12. The website tag (`w.js`), read from the code (2026-12-11)
+
+Read from the public script itself, version 0.4.2 (`https://app.clearlook.dev/s/latest/w.js`, 30.6 KB, 11.8 KB compressed), and from Clearlook's public docs (`docs.clearlook.dev/llms-full.txt`), the trust and privacy pages. Nothing was sent to Clearlook and no account was used. The server side isn't public: where this section says what the server does, it is the docs' word, not code. The bundle names itself `@platform/web` and also answers to `window.platform` and `platformq`, so Clearlook looks like one brand on a white-label "platform" codebase.
+
+### 12.1 Installing it
+
+- **One tag in `<head>`, on every page:** `<script defer src="https://app.clearlook.dev/s/0.3.3/w.js" integrity="sha384-…" crossorigin="anonymous" data-key="pk_live_…" data-release="COMMIT_SHA">`.
+- **The key is public.** It starts `pk_`, and it can only send data in.
+- **Pinned versions with Subresource Integrity:** the app hands out a tag that names one version and its SHA-384 hash, so the browser refuses the file if a byte differs. The app says when a newer version is out. `/s/latest/w.js` exists too, and Clearlook's own homepage uses it, without `integrity`. Old versions stay up (`/s/0.3.3/w.js` still answers).
+- **Serving:** Cloudflare, `Cache-Control: public, max-age=14400` (4 hours), `Access-Control-Allow-Origin: *`, and an `ETag` that is the file's SRI hash.
+- **Options are `data-` attributes**, read from `document.currentScript`. All are off by default unless marked:
+  - `data-pageviews` (on) and `data-contacts` (on);
+  - `data-outbound`, `data-downloads` and `data-forms`;
+  - `data-replay`, which can only switch replay off: the dashboard turns it on;
+  - `data-flags`, which the app adds itself when the site has active flags;
+  - `data-release`;
+  - `data-host`, for a self-hosted server; the default is the script's own origin.
+- **Other ways in:**
+  - **AI setup:** "Set up Clearlook in this app by following `https://app.clearlook.dev/setup.md`". The agent signs in through the browser, picks the project, adds the tag, sends a test event and waits for it.
+  - **Ready-made installs:** a WordPress plugin that skips signed-in admins, and a Vercel Marketplace integration.
+  - **Changing one URL:** existing posthog-js, Plausible or Sentry code points at Clearlook instead ("Switch by changing one URL").
+- **Calls before the script loads** go into `window.clearlookq` (or `platformq`) as `['capture', 'Signed up', {...}]` arrays, then play back in order. After loading, `push` runs them straight away.
+- **Content-Security-Policy:** sites that set one need `https://app.clearlook.dev` in `script-src` and `connect-src`.
+
+### 12.2 Identity and consent: two modes
+
+- **`consent_free` (the default):** no ids at all. No device, session or user id is sent, nothing is written to the device, and no cookies are set. The docs say the server counts visits "without cookies, as Plausible does". Plausible does that with a hash of a daily salt, the site, the IP address and the user agent; that this is Clearlook's method is inferred.
+- **`identified`:** entered only when the site calls `clearlook.setConsent('granted')`, from the site's own consent banner. Then three `localStorage` keys are used, never cookies:
+  - `_pf_d`, a device id (a UUIDv7 made in the browser);
+  - `_pf_s`, `{id, last}` for the session, which starts again after 30 minutes idle;
+  - `_pf_u`, the user id from `identify()`.
+- **Later page loads:** a visitor who already has `_pf_d` starts identified, unless the browser sends Global Privacy Control (`navigator.globalPrivacyControl`), which always means consent-free.
+- **What consent changes:**
+  - `identify()` without consent is refused, with `onError({code: 'consent_required'})`.
+  - `setConsent('denied')` and `reset()` clear all three keys.
+- **Opting out:**
+  - `#clearlook-optout` (or `#clearlook-optin`) on any page's address, or `clearlook.optOut()`, sets `clearlook_optout=1` in `localStorage`. After that, nothing is sent.
+  - Do Not Track switches off replay only.
+  - Settings › Privacy has the opt-out link and a notice for the site's own policy.
+- **On the server:** the IP address is used once for country, region and city, then dropped. Browser and device come from the user agent. Full detail is kept 30 days, and daily totals 13 months.
+
+### 12.3 What every event carries
+
+`{id (UUIDv7), event, timestamp, device_id?, session_id?, user_id?, groups?, properties}`. The properties are:
+
+- `$current_url`, `$pathname`, `$host`;
+- `$title`, cut at 200 characters;
+- `$referrer`;
+- `$screen_width`, `$screen_height`, `$viewport_width`;
+- `$language`, `$timezone`;
+- `$gpc`, when Global Privacy Control is on;
+- `$release`, plus any `properties` set in `init`.
+
+Before an address is sent, the query parameters that could hold secrets are removed: `token, access_token, auth, password, pass, email, code, state, session, key, secret, jwt`, plus any the site adds with `stripParams`.
+
+**Events it sends without being asked:**
+
+| Event | When | Extra |
+|---|---|---|
+| `$pageview` | Each page load, and each route change in a single-page app (it patches `history.pushState` and `replaceState`, and listens for `popstate`; the same path and query twice counts once) | `$status` when the page's own response was 400 or more (Navigation Timing `responseStatus`) |
+| `$pageleave` | `pagehide`, or the tab hidden; once per page | `$scroll_depth` 0–100, `$engaged_ms` (time visible, at most one hour) |
+| `$contact` | A tap on a `tel:`, `sms:`, `mailto:`, `whatsapp:`, `viber:` or `tg:` link; on wa.me or WhatsApp, t.me, m.me or Messenger, ig.me; an Instagram, X or Twitter DM link; or a form sent that has an email, phone or textarea field | `channel`, `link_host`, `form`. Never the number, address or message. Sent at once |
+| `$web_vitals` | The page hidden; once | `$lcp`, `$inp`, `$fcp`, `$ttfb`, `$cls`, and `$fps` (frames counted over 5 seconds after load) |
+| `outbound_link`, `file_download`, `form_submit` | Only when the tag turns them on | the cleaned URL, the file extension, the form's id, name or action |
+
+### 12.4 Sending
+
+- **Batching:** events queue in memory and are sent after 2 seconds, or at once when 20 are waiting. One request carries at most 1,000.
+- **The request:** `POST {host}/v1/b?key=pk_…`.
+  - The body is JSON sent as `text/plain`, a "simple" request, so the browser makes no CORS preflight.
+  - It is sent with `credentials: 'omit'`, and `keepalive` when under 60 KB.
+  - On `pagehide` or when the tab is hidden, it uses `navigator.sendBeacon` instead.
+- **Retries:** 429, 503 and 5xx responses put the batch back. The wait doubles each time between 1 and 60 seconds, with ±20 % jitter, and honours `Retry-After`. The queue is capped at 1,000.
+- **Kill switch:** a 503 with `{code: 'intake_paused'}`, or remote config `{off: true}`, stops the script for the page and drops the queue.
+- **Remote config:** `GET {host}/v1/c?key=…`, fetched once per page and shared. It switches on the features the dashboard controls: replay (with its rules), heatmaps, script inventory, the payment survey, and `off`. Turning a feature on needs no change to the site's tag.
+- **It never breaks the page:** every entry point is wrapped in `try/catch`, and errors go only to an optional `onError`. The docs say never to block or delay checkout when Clearlook isn't loaded.
+
+### 12.5 Revenue: how a payment finds its visit
+
+The idea: **the browser only links a checkout to a visit, and the amount always comes from the payment provider's signed webhook.** Amounts seen on the page show as "seen on your pages, not yet confirmed". Clearlook asks only for a webhook signing secret (`whsec_…`), never an API key, and refuses an API key pasted by mistake.
+
+- **Paystack**, with no code:
+  - **Popup:** it watches `postMessage` from `checkout.paystack.com`. "success" sends `$payment` with the reference; "close" or "cancel" sends `$payment_abandoned`.
+  - **Redirect:** a return to the site with `?trxref=&reference=` sends `$payment`.
+  - **Metadata:** it wraps `PaystackPop` (through a setter, if Paystack loads later), so `newTransaction`, `checkout` and `setup` get `metadata.clearlook_vid` and `clearlook_uid`. Paystack's own signed event then says who paid.
+- **Stripe Payment Links** (`buy.stripe.com`): on click, `client_reference_id` is set to the device id. A return page with `?session_id=cs_live_…` sends `$payment`.
+- **Lemon Squeezy:** buy and checkout links get `checkout[custom][clearlook_vid]`.
+- **Paddle:** `Paddle.Checkout.open` is wrapped so `customData` carries the ids. If Paddle isn't there yet, it retries every 1.5 seconds, 20 times.
+- **Plain forms:** a form marked `data-clearlook-checkout` gets hidden `clearlook_vid` and `clearlook_uid` inputs.
+- **Server-started checkouts:** `clearlook.checkout()` returns the ids to pass along. Without consent there is no device id, so it makes a one-time `ct_…` reference and sends it as a `$checkout` event, which links the payment to that visit anyway.
+- **Attribution:** a payment is credited to a visit from the 90 days before it. Both "Found you" (first source) and "Closed the sale" (last source) are shown. A payment with no source is "Unknown", never "Direct" ("often WhatsApp or DMs").
+- **"Where did you hear about us?":** one question right after paying, once per browser (`cl_said`). It is drawn in a closed shadow DOM so the site's CSS can't reach it, follows the system's light or dark setting and reduced motion, and closes by itself after 30 seconds. The answer is sent as `$payment_survey`.
+- **Leads:** a form marked `data-clearlook-lead` sends its fields to `POST /v1/lead`: up to 20 fields of 2,000 characters, named by `data-clearlook-label`, then the `<label>`, `aria-label`, name, id or placeholder. It always skips passwords, hidden fields, files, `cc-*` autocomplete fields, one-time codes, unchecked boxes and anything marked `data-clearlook-skip`. A `$lead` event carries the reference.
+
+### 12.6 What loads only when switched on
+
+- **Replay** (`/s/0.4.2/r.js`, 28 KB compressed): loaded with `integrity`, and only when every one of these holds:
+  - the visitor is identified;
+  - the dashboard has turned replay on;
+  - the address passes the URL triggers and block list (`*` wildcards);
+  - the session is sampled in (an FNV-1a hash of the session id is under `sample_rate`, so a session stays in or out on every page);
+  - Do Not Track is off.
+
+  Every reason it doesn't start is sent as `replay_health`, so the dashboard can say why there's no recording. All text and inputs are masked by default.
+- **Heatmaps** (switched on in remote config, no extra file):
+  - **Clicks:** the x position as a fraction of page width (4 decimals), the y position in pixels, and a short CSS selector (`data-testid`, else an id without long numbers, else up to four `tag:nth-of-type` steps). Also the label (`data-heat-label` or `aria-label`, never the text of an input), the dialog it was in, and the position inside a scrolling panel.
+  - **Reading:** the page split into 20 bands, with a count of how many seconds each was on screen.
+  - **Layout:** once per page and screen class (phone under 768 px, tablet under 1280, desktop), up to 600 element boxes by kind (heading, button, field, image, link, text, block), so the heatmap is drawn on the page's shape and not on a screenshot.
+  - **Sending:** `POST /v1/h` on hide, or every 50 clicks.
+- **Feature flags** (`/s/0.4.2/f.js`, 3.3 KB, with `integrity`): only with `data-flags="true"`. Rules are fetched with `If-None-Match` and worked out in the browser, so reading a flag makes no request. They are worked out again after `identify`, `group` or `reset`. `flag(key, fallback)` returns the fallback until the rules arrive, and `flagsReady(ms)` waits up to 2 seconds.
+- **Script inventory** (`$script_inventory`): when the browser is idle after load, it lists every script on the page (its address, or a SHA-256 of inline code, whether it has `integrity`), plus every iframe and every origin the page talks to. It sends this again if scripts are added (watched for 30 seconds) or the route changes, and only when the list changed. This lets an investigation say "a new third-party script appeared on /checkout".
+- **Sentry:** if the page uses Sentry, its errors are tagged with Clearlook's session id.
+
+### 12.7 The browser API
+
+`window.clearlook` (also `window.platform`) offers:
+
+- **Events and pages:** `capture`, `pageview`.
+- **People and accounts:** `identify`, `group`, `setConsent`, `reset`, `sessionId`.
+- **Opting out:** `optOut`, `optIn`, `optedOut`.
+- **Checkout and errors:** `checkout`, `linkSentry`.
+- **Flags:** `flag`, `flagPayload`, `allFlags`, `flagsReady`, `onFlags`, `refreshFlags`.
+- **Also:** `init`, for npm-style use without the tag, and `uuidv7`.
+
+### 12.8 For Lander
+
+Lander's B15.6b codes are the opposite approach: other companies' pixels (Meta, Google, TikTok), pasted per brand and added at deploy. Lander's own small tag already exists: the split-test counter (D151). It sends views and the first store click to `/_lp/e` on the brand's own site, which Vercel forwards to the worker's `POST /t`.
+
+Because that endpoint is on the brand's own domain, it is harder for ad blockers to stop than Clearlook's call to `app.clearlook.dev`; Clearlook's FAQ admits some blockers stop theirs. What Clearlook does that a future Lander analytics build could borrow:
+
+- No ids without consent; GPC respected; an opt-out link.
+- Query parameters that could hold secrets removed before sending.
+- `text/plain` bodies (no preflight), `sendBeacon` on hide, batching with backoff, and a server-side kill switch.
+- `$pageleave` with scroll depth and time on page, web vitals, and **contact taps** (WhatsApp, phone, DMs) as conversions.
+- The checkout gets the visit, and the amount comes only from the provider's webhook. Lander already does the Shopify version of this in split tests: the version rides on the buy links, and orders are read with `read_orders`.
+- One remote config instead of re-tagging pages.
+
+One point to check: Lander's split test sets a 90-day first-party cookie (the version letter) with no consent step, while Clearlook keeps every id behind `setConsent`. Whether that cookie needs consent for EU and UK visitors is a legal question, not settled here.

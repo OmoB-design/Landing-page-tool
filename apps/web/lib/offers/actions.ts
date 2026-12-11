@@ -52,7 +52,10 @@ export async function createOffer(
     })
     .select("id")
     .single();
-  if (error) return { error: `Couldn't save the offer: ${error.message}` };
+  if (error) {
+    console.error("Couldn't save the offer", error);
+    return { error: "Couldn’t save the offer. Try again." };
+  }
   if (parsed.data.is_default && current !== null) {
     const made = await supabase.rpc("make_default_offer", { target: data.id });
     if (made.error)
@@ -90,7 +93,10 @@ export async function updateOffer(
     .is("archived_at", null)
     .select("id, is_default, brand_id")
     .maybeSingle();
-  if (error) return { error: `Couldn't save the offer: ${error.message}` };
+  if (error) {
+    console.error("Couldn't save the offer", error);
+    return { error: "Couldn’t save the offer. Try again." };
+  }
   if (!data) return { error: "That offer isn't available." };
   // The pages it leaves out of date, so the Offers tab can offer to update them (B7.4).
   const usage = await supabase.rpc("brand_offer_usage", {

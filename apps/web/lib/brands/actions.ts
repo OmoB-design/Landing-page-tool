@@ -57,7 +57,8 @@ export async function createBrand(
     .single();
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return prefixTaken(parsed.data.prefix);
-    return { error: `Couldn't save the brand: ${error.message}` };
+    console.error("Couldn't save the brand", error);
+    return { error: "Couldn’t save the brand. Try again." };
   }
 
   const found = parsedAssets?.success ? parsedAssets.data : null;
@@ -105,7 +106,8 @@ export async function updateBrand(
     .maybeSingle();
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return prefixTaken(parsed.data.prefix);
-    return { error: `Couldn't save the brand: ${error.message}` };
+    console.error("Couldn't save the brand", error);
+    return { error: "Couldn’t save the brand. Try again." };
   }
   if (!data) return { error: "That brand no longer exists." };
   return { ok: true, id: data.id };

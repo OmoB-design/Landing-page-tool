@@ -3,9 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { RetryButton } from "@/components/app/retry-button";
 import { StaffProvider } from "@/components/app/staff";
 import { SkeletonStatus, SkeletonText } from "@/components/app/skeletons";
 import { BuildDemo } from "@/components/features/builds/build-demo";
@@ -22,6 +20,11 @@ import {
 import { BuildWorkspace } from "@/components/features/builds/build-workspace";
 import { ClientLink } from "@/components/features/builds/client-link";
 import { DeskProvider } from "@/components/features/builds/desk-context";
+import {
+  DeskUnavailable,
+  DeskUnavailableActions,
+  PublishUnavailable,
+} from "@/components/features/builds/desk-unavailable";
 import {
   DeskChoices,
   DeskPanel,
@@ -193,7 +196,7 @@ async function Build({
                       : 0
                   }
                 />
-                {publish ? <PublishButton /> : null}
+                {publish ? <PublishButton /> : <PublishUnavailable />}
                 {/* B3.1a: the page editor, full screen. */}
                 <Button
                   asChild
@@ -208,6 +211,8 @@ async function Build({
                 </Button>
                 <ClientLink />
               </>
+            ) : deskFailed ? (
+              <DeskUnavailableActions status={build.status} />
             ) : null}
             <PageMenu
               buildId={build.id}
@@ -248,16 +253,8 @@ async function Build({
             <PanelStack>
               {overview}
               {deskFailed ? (
-                // The page is built but the review desk couldn't be asked for (D170).
-                <EmptyState
-                  art="error"
-                  size="inline"
-                  title="The review desk couldn’t load"
-                  action={<RetryButton />}
-                >
-                  Checks, copy, history and publishing show here once the
-                  service answers.
-                </EmptyState>
+                // The page is built but the review desk couldn't be asked for (D170, B15.7).
+                <DeskUnavailable />
               ) : null}
             </PanelStack>
           )
@@ -267,8 +264,8 @@ async function Build({
   );
 
   // The review desk, once the page is built (D84), and its publishing (D87), asked of the worker
-  // together. If the worker can't be reached, the page shows without the desk; without publishing
-  // the desk still works.
+  // together. If the worker can't be reached, the page shows without the desk, its buttons in
+  // place but off (B15.7); without publishing the desk still works and Publish says why it's off.
   const [desk, publishing] =
     ready && build.report
       ? await loadDeskAndPublishing(currentOrg.id, build.id)

@@ -34,7 +34,10 @@ export async function updateProduct(
     .is("deleted_at", null)
     .select("id")
     .maybeSingle();
-  if (error) return { error: `Couldn't save the product: ${error.message}` };
+  if (error) {
+    console.error("Couldn't save the product", error);
+    return { error: "Couldn’t save the product. Try again." };
+  }
   if (!data) return { error: "That product no longer exists." };
   return { ok: true };
 }
