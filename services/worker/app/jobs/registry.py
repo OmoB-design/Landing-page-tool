@@ -26,6 +26,7 @@ from app.jobs.kinds import (
     qa,
     redraft,
     shopify_layout_check,
+    site_update,
     split_test_deploy,
     split_test_orders,
     template_analyze,
@@ -226,6 +227,15 @@ KINDS: dict[str, JobKind] = {
             payload_model=split_test_orders.SplitTestOrdersPayload,
             max_attempts=1,
             dedupe=split_test_orders.dedupe_key,
+        ),
+        # Started by POST /brands/{id}/site (B15.6b, D172): Update live pages.
+        JobKind(
+            name="site_update",
+            title="Update live pages",
+            handler=site_update.run,
+            payload_model=site_update.SiteUpdatePayload,
+            max_attempts=1,
+            dedupe=site_update.dedupe_key,
         ),
         JobKind(
             name="split_test_deploy",

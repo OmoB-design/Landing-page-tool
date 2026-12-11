@@ -164,3 +164,42 @@ class ThemeFile(BaseModel):
 
 class ShopifyTemplate(BaseModel):
     files: list[ThemeFile]
+
+
+# ── A brand's site (B15.6b, D172) ─────────────────────────────────────────────
+
+
+class LivePage(BaseModel):
+    """A page of the brand live on its Vercel site."""
+
+    build_id: UUID
+    key: str
+    url: str
+
+
+class SiteUpdate(BaseModel):
+    """The newest Update live pages that finished."""
+
+    status: Literal["succeeded", "failed", "cancelled"]
+    finished_at: datetime
+    error: str | None = None
+
+
+class SiteState(BaseModel):
+    """A brand's site on Vercel, for its Tracking tab: its live pages, an update running, and the
+    last one that finished."""
+
+    brand_id: UUID
+    vercel_connected: bool
+    live: list[LivePage]
+    job_id: UUID | None = None
+    last_update: SiteUpdate | None = None
+    # When the site last went out (a publish, an unpublish or an update): codes saved after this
+    # aren't on the live pages yet.
+    deployed_at: datetime | None = None
+
+
+class SiteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    org_id: UUID

@@ -558,15 +558,19 @@ export default function BuildStatesPage() {
 
         <State
           number={16}
-          title="Publish: asking first"
-          when="On an approved (or published) page, Publish sits after Approve in the header. A card asks first: where the page goes (the brand’s Vercel project), then anything that blocks it."
+          title="Publish: where the page goes"
+          when="On an approved (or published) page, Publish sits after Approve in the header. It opens the Publish window (B15.6a, D172): anything that holds the page back, once, then a row per destination. The page can go to Vercel, Shopify or both."
           shows={[
-            "Ready: a line saying the page goes live at its own address, then Cancel / Publish.",
-            "Blocked by reasons that can be passed (claims marked Fix, copy in the template’s words, placeholder images with the testing switch on): each listed, and “Publish anyway”, recorded with your name.",
-            "Blocked by placeholder images with the testing switch off: Publish stays off, with where to allow it.",
-            "Vercel not connected: a link to Settings.",
+            "Ready: Vercel and Shopify rows; Vercel says the page gets its own address, Shopify names the store (or Connect Shopify).",
+            "Reasons that can be passed (claims marked Fix, copy in the template’s words, placeholder images with the testing switch on): listed once at the top, with “Publish anyway” (recorded with your name); every row’s Publish waits for it.",
+            "Placeholder images with the testing switch off: every Publish stays off, with where to allow it.",
+            "Vercel not connected: Connect Vercel opens the connect form on the window; back on the row, Publish takes the focus. Shopify doesn’t need Vercel.",
+            "A member (owners and admins connect): no Connect buttons, a line saying who connects in Settings → Connections.",
           ]}
-          design={["The Publish button and the asking card in its four states"]}
+          design={[
+            "The Publish window in its five states",
+            "Connect Vercel stacked on it",
+          ]}
         >
           <div className="flex flex-wrap items-start gap-6">
             <Labeled label="Ready">
@@ -581,6 +585,12 @@ export default function BuildStatesPage() {
             <Labeled label="Vercel not connected">
               <SamplePublish state="unconnected" />
             </Labeled>
+            <Labeled label="Shopify only">
+              <SamplePublish state="shopify-only" />
+            </Labeled>
+            <Labeled label="A member">
+              <SamplePublish state="member" />
+            </Labeled>
           </div>
         </State>
 
@@ -589,7 +599,7 @@ export default function BuildStatesPage() {
           title="Publishing"
           when="While the page is being published (packing it, setting up the brand’s project, uploading, Vercel deploying, checking the address opens): usually under a minute."
           shows={[
-            "The button turns to “Publishing…” with a spinner; hovering it shows the current step.",
+            "The button turns to “Publishing…” with a spinner; hovering it shows the current step, and it opens the Publish window again (a Shopify publish shows its progress in its row).",
             "If it fails, an error toast says why (for example, Vercel refused the token).",
           ]}
           design={["The publishing button", "The failure toast"]}
@@ -605,7 +615,7 @@ export default function BuildStatesPage() {
             "A success header: Your page is live, when, by whom and how fast (or that the live page is an older version).",
             "The live page itself in a browser frame with a Desktop / Phone switch; it scrolls (scripts stay off).",
             "The address with Copy.",
-            "Where it’s published: Vercel (Live, the project, Unpublish, which asks first and then takes the page down while the brand’s other pages stay up) and Shopify (not connected: Connect Shopify opens the connect modal for this brand; connected: Publish to Shopify, which asks first when there are reasons to pass; publishing: a spinner; a draft: Open in admin and Update draft).",
+            "Where it’s published: Vercel (Live, the project, Unpublish, which asks first and then takes the page down while the brand’s other pages stay up) and Shopify (not connected: Connect Shopify opens the connect modal for this brand; connected: Publish to Shopify, which asks first when there are reasons to pass; publishing: a spinner; a draft: Open in admin and Update draft). A Shopify draft only says so in a toast; this modal is for the live page.",
             "The page’s details on one line; Done and Open page.",
             "The Overview lists every publish and unpublish.",
           ]}

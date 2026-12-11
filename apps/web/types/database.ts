@@ -126,6 +126,58 @@ export type Database = {
           },
         ]
       }
+      brand_tracking: {
+        Row: {
+          brand_id: string
+          ga4_id: string | null
+          gtm_id: string | null
+          head_code: string | null
+          meta_pixel_id: string | null
+          org_id: string
+          tiktok_pixel_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id: string
+          ga4_id?: string | null
+          gtm_id?: string | null
+          head_code?: string | null
+          meta_pixel_id?: string | null
+          org_id: string
+          tiktok_pixel_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          brand_id?: string
+          ga4_id?: string | null
+          gtm_id?: string | null
+          head_code?: string | null
+          meta_pixel_id?: string | null
+          org_id?: string
+          tiktok_pixel_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_tracking_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: true
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brand_tracking_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           audience: string | null

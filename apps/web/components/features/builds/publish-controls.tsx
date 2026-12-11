@@ -1,7 +1,6 @@
 "use client";
 
 import { formatDistanceToNowStrict } from "date-fns";
-import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { toast } from "@/components/app/toaster";
@@ -15,11 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   LaptopFigmaIcon,
   PhoneFigmaIcon,
   ShopifyLogo,
@@ -29,8 +23,10 @@ import {
 import { ModalStack, useModalStack } from "@/components/ui/modal-stack";
 import { Spinner } from "@/components/ui/spinner";
 import { useHydrated } from "@/lib/use-hydrated";
+import { cn } from "@/lib/utils";
 import type { Publication } from "@/lib/validators/publishing";
 
+import { VercelConnectForm } from "../settings/connections";
 import { ShopifyConnectForm, ShopifyFullWidthSteps } from "../settings/shopify";
 
 import { useDesk } from "./desk-context";
@@ -55,18 +51,15 @@ function hostAndPath(url: string) {
 }
 
 /**
- * Publish (D87; the build page header): asks first in a card naming the destination, then lists
- * what blocks it. Reasons that may be passed need "Publish anyway"; placeholder images pass only
- * with the owner's testing switch. While it runs, the button shows the step it's on; when it
- * finishes, the published modal opens. The header's one filled button once the page is approved
- * (D141); not shown while the live page is the latest version (Live is there instead).
+ * Publish (D87; the build page header; B15.6a, D172): the header's one filled button once the page
+ * is approved (D141). It opens the Publish window, where the page goes to Vercel, Shopify or both.
+ * While a publish runs it says so (with the step in its title) and opens the window again. Not
+ * shown while the live page is the latest version (Live is there instead).
  */
 export function PublishButton() {
   const { desk, pending, redrafting } = useDesk();
-  const { publishing, publish, starting, job } = usePublish();
+  const { publishing, starting, job } = usePublish();
   const [open, setOpen] = useState(false);
-  const [anyway, setAnyway] = useState(false);
-  const anywayId = useId();
   const status = desk.build.status;
   if (status !== "approved" && status !== "published") return null;
   const live = publishing.live;
@@ -76,128 +69,258 @@ export function PublishButton() {
       live.page_version === publishing.page_version);
   if (current && publishing.running?.action !== "publish") return null;
   const running = publishing.running !== null;
+  const step = job?.events.at(-1)?.message;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ink"
+        size="compact"
+        disabled={pending !== null || redrafting !== null}
+        title={running && step ? step : undefined}
+        onClick={() => setOpen(true)}
+        className="px-3"
+      >
+        {running || starting ? (
+          <Spinner className="size-3.5" label="Publishing" />
+        ) : null}
+        <MorphText className="whitespace-nowrap">
+          {running
+            ? "Publishing…"
+            : status === "published"
+              ? "Publish again"
+              : "Publish"}
+        </MorphText>
+      </Button>
+      <PublishWindow open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** What holds the page back, and the "Publish anyway" answer, shared by the window's rows. */
+type GateAnswer = { ready: boolean; override: boolean };
+
+/**
+ * The Publish window (B15.6a, D172): what holds the page back, once, with Publish anyway when
+ * every reason may be passed; then one row per destination. **Vercel** (connect it here; Publish
+ * closes the window and the published modal opens when the page is live) and **Shopify** (connect
+ * the brand's store here; editable sections or one block; drafts are made and removed in the row).
+ * Lander hosting (B11.3) will be a third row.
+ */
+function PublishWindow({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { publishing, page } = usePublish();
+  const [anyway, setAnyway] = useState(false);
+  const anywayId = useId();
   const stuck = publishing.gate.filter((b) => !b.overridable);
   const passable = publishing.gate.filter((b) => b.overridable);
-  const step = job?.events.at(-1)?.message;
-  const ready =
-    publishing.vercel_connected &&
-    stuck.length === 0 &&
-    (passable.length === 0 || anyway);
-
+  const gate: GateAnswer = {
+    ready: stuck.length === 0 && (passable.length === 0 || anyway),
+    override: passable.length > 0,
+  };
   return (
-    <Popover
+    <ModalStack
       open={open}
       onOpenChange={(next) => {
-        setOpen(next);
+        onOpenChange(next);
         if (!next) setAnyway(false);
       }}
+      label="Publish"
+      className="sm:max-w-151.5"
     >
-      <PopoverTrigger asChild>
+      <>
+        <DialogHeader>
+          <DialogTitle>Publish {page.key}</DialogTitle>
+          <DialogDescription>
+            Choose where it goes. It can go to both.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="gap-4 p-0">
+          {publishing.gate.length > 0 ? (
+            <section className="flex flex-col gap-2 px-5 pt-4">
+              <h3 className="text-type-body-small font-medium text-text-help">
+                {stuck.length > 0 ? "What holds it back" : "Check these first"}
+              </h3>
+              <ul className="flex flex-col gap-1.5">
+                {publishing.gate.map((blocker) => (
+                  <li
+                    key={blocker.code}
+                    className="rounded-md bg-foreground-01 p-2.5 text-type-body-small font-medium text-heading-02 dark:bg-foreground-02"
+                  >
+                    {blocker.message}
+                    {!blocker.overridable &&
+                    blocker.code === "placeholder_images" ? (
+                      <span className="block font-normal text-text-help">
+                        Real images arrive with fal credits; the owner can allow
+                        publishing them for testing in Settings → General.
+                      </span>
+                    ) : null}
+                    {blocker.code === "template_product_shot" ? (
+                      <span className="block font-normal text-text-help">
+                        Add the product’s photos on its page and build the page
+                        again, or replace the picture in the editor.
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              {stuck.length === 0 ? (
+                <label
+                  htmlFor={anywayId}
+                  className="flex items-start gap-2 text-type-body-small font-medium text-heading-02"
+                >
+                  <input
+                    id={anywayId}
+                    type="checkbox"
+                    checked={anyway}
+                    onChange={(event) => setAnyway(event.target.checked)}
+                    className="mt-0.5 size-3.5 accent-spot-500-blue"
+                  />
+                  Publish anyway. I’ve checked these; this is recorded with my
+                  name.
+                </label>
+              ) : null}
+            </section>
+          ) : null}
+          <section
+            className={cn(
+              "flex flex-col gap-2 px-5 pb-5",
+              publishing.gate.length === 0 && "pt-4",
+            )}
+          >
+            <h3 className="text-type-body-small font-medium text-text-help">
+              Where to publish
+            </h3>
+            <ul className="flex flex-col overflow-hidden rounded-lg edge-hairline">
+              <VercelRow gate={gate} onStarted={() => onOpenChange(false)} />
+              <ShopifyRow gate={gate} />
+            </ul>
+          </section>
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-body hover:bg-foreground-03"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </DialogFooter>
+      </>
+    </ModalStack>
+  );
+}
+
+/**
+ * The Publish window's Vercel row: Connect Vercel (owners and admins; the form opens on the
+ * window), then Publish, or Publish again when an earlier version is live. Publishing closes the
+ * window; the header follows the publish and the published modal opens when the page is live.
+ */
+function VercelRow({
+  gate,
+  onStarted,
+}: {
+  gate: GateAnswer;
+  onStarted: () => void;
+}) {
+  const { publishing, page, publish, starting, refresh } = usePublish();
+  const stack = useModalStack();
+  const publishButton = useRef<HTMLButtonElement>(null);
+  // After connecting, the focus lands on Publish once the row shows it.
+  const [justConnected, setJustConnected] = useState(false);
+  useEffect(() => {
+    if (!justConnected || !publishing.vercel_connected) return;
+    publishButton.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a one-shot flag
+    setJustConnected(false);
+  }, [justConnected, publishing.vercel_connected]);
+  const live = publishing.live;
+  const running = publishing.running?.destination === "vercel";
+  const busy = publishing.running !== null || starting;
+  const connect = () =>
+    stack?.push({
+      key: "vercel-connect",
+      label: "Connect Vercel",
+      render: () => (
+        <VercelConnectForm
+          stacked
+          onCancel={() => stack.pop()}
+          onConnected={() => {
+            setJustConnected(true);
+            refresh();
+            stack.pop();
+          }}
+        />
+      ),
+    });
+  let status: ReactNode;
+  if (running)
+    status = (
+      <>
+        <Spinner className="size-3" label="Publishing to Vercel" />
+        Publishing to Vercel…
+      </>
+    );
+  else if (!publishing.vercel_connected) status = "Not connected";
+  else if (live?.url)
+    status = (
+      <span className="truncate">
+        An earlier version is live · {hostAndPath(live.url)}
+      </span>
+    );
+  else
+    status = (
+      <span className="truncate">Its own address on your Vercel account</span>
+    );
+  let action: ReactNode = null;
+  if (!publishing.vercel_connected)
+    action =
+      page.canConnect === false ? null : (
         <Button
           type="button"
-          variant="ink"
-          size="compact"
-          disabled={
-            running || starting || pending !== null || redrafting !== null
-          }
-          title={running && step ? step : undefined}
-          className="px-3"
+          variant="outline"
+          size="sm"
+          className={ROW_ACTION}
+          onClick={connect}
         >
-          {running || starting ? (
-            <Spinner className="size-3.5" label="Publishing" />
-          ) : null}
-          <MorphText className="whitespace-nowrap">
-            {running
-              ? "Publishing…"
-              : status === "published"
-                ? "Publish again"
-                : "Publish"}
-          </MorphText>
+          Connect Vercel
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="flex w-menu-header flex-col gap-2.5 rounded-md bg-surface-primary p-3 text-type-caption-1 font-medium shadow-float edge-hairline"
+      );
+  else
+    action = (
+      <Button
+        ref={publishButton}
+        type="button"
+        size="sm"
+        className={ROW_ACTION}
+        disabled={!gate.ready || busy}
+        onClick={async () => {
+          if (await publish(gate.override, "vercel")) onStarted();
+        }}
       >
-        <p className="text-heading-01">Publish to Vercel</p>
-        {!publishing.vercel_connected ? (
-          <p className="text-text-help">
-            Connect your Vercel account first, in{" "}
-            <Link
-              href="/settings/connections"
-              className="text-text-link hover:underline"
-            >
-              Settings → Connections
-            </Link>
-            .
-          </p>
-        ) : (
-          <p className="text-text-help">
-            The page goes live at its own address on the brand’s Vercel project.
-          </p>
-        )}
-        {publishing.gate.length > 0 ? (
-          <ul className="flex flex-col gap-1">
-            {publishing.gate.map((blocker) => (
-              <li
-                key={blocker.code}
-                className="rounded-md bg-foreground-01 p-1.5 text-heading-02"
-              >
-                {blocker.message}
-                {!blocker.overridable &&
-                blocker.code === "placeholder_images" ? (
-                  <span className="block text-heading-05">
-                    Real images arrive with fal credits; the owner can allow
-                    publishing them for testing in Settings → General.
-                  </span>
-                ) : null}
-                {blocker.code === "template_product_shot" ? (
-                  <span className="block text-heading-05">
-                    Add the product’s photos on its page and build the page
-                    again, or replace the picture in the editor.
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {stuck.length === 0 && passable.length > 0 ? (
-          <label
-            htmlFor={anywayId}
-            className="flex items-start gap-2 text-heading-02"
-          >
-            <input
-              id={anywayId}
-              type="checkbox"
-              checked={anyway}
-              onChange={(event) => setAnyway(event.target.checked)}
-              className="mt-0.5 size-3.5 accent-spot-500-blue"
-            />
-            Publish anyway. I’ve checked these; this is recorded with my name.
-          </label>
-        ) : null}
-        <div className="flex justify-end gap-1.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="compact"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            size="compact"
-            disabled={!ready}
-            onClick={async () => {
-              if (await publish(passable.length > 0)) setOpen(false);
-            }}
-          >
-            Publish
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        {live ? "Publish again" : "Publish"}
+      </Button>
+    );
+  return (
+    <DestinationRow
+      logo={<VercelLogo className="w-3.5 text-heading-01" />}
+      name="Vercel"
+      status={status}
+      action={action}
+    >
+      {!publishing.vercel_connected && page.canConnect === false ? (
+        <p className="pl-11 text-type-body-small text-text-help">
+          An owner or admin connects Vercel, in Settings → Connections.
+        </p>
+      ) : null}
+    </DestinationRow>
   );
 }
 
@@ -281,9 +404,10 @@ function RowConfirm({ children }: { children: ReactNode }) {
  * back are asked about first), publishing, and a draft (Open in admin, Update draft). With the
  * store's Theme Access password (B4.2, D121), a choice under the row: **Editable sections** (each
  * publish a new draft version, `Edit in Shopify` opens the theme editor on it) or **One block**
- * (the draft page as before).
+ * (the draft page as before). In the Publish window (B15.6a, D172) the window has asked about what
+ * holds the page back (`gate`), so Publish sends at once; in the published modal it asks here.
  */
-function ShopifyRow() {
+function ShopifyRow({ gate }: { gate?: GateAnswer }) {
   const { publishing, page, publish, unpublish, starting, refresh } =
     usePublish();
   const stack = useModalStack();
@@ -354,7 +478,11 @@ function ShopifyRow() {
     if (await publish(override, chosen)) setAsking(false);
   };
   const start = () =>
-    publishing.gate.length > 0 ? setAsking(true) : void send(false);
+    gate
+      ? void send(gate.override)
+      : publishing.gate.length > 0
+        ? setAsking(true)
+        : void send(false);
   let status: ReactNode = "Not connected";
   if (removingNow)
     status = (
@@ -391,18 +519,19 @@ function ShopifyRow() {
     );
   let action: ReactNode = null;
   if (!publishing.shopify_domain)
-    action = (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className={ROW_ACTION}
-        disabled={!page.brandId}
-        onClick={connect}
-      >
-        Connect Shopify
-      </Button>
-    );
+    action =
+      page.canConnect === false ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={ROW_ACTION}
+          disabled={!page.brandId}
+          onClick={connect}
+        >
+          Connect Shopify
+        </Button>
+      );
   else if (!asking && !removing)
     action = (
       <div className="flex gap-1.5">
@@ -438,7 +567,11 @@ function ShopifyRow() {
           variant="outline"
           size="sm"
           className={ROW_ACTION}
-          disabled={running || starting}
+          disabled={
+            publishing.running !== null ||
+            starting ||
+            (gate !== undefined && !gate.ready)
+          }
           onClick={start}
         >
           {editableMode
@@ -458,6 +591,12 @@ function ShopifyRow() {
       status={status}
       action={action}
     >
+      {!publishing.shopify_domain && page.canConnect === false ? (
+        <p className="pl-11 text-type-body-small text-text-help">
+          An owner or admin connects the brand’s store, in Settings →
+          Connections.
+        </p>
+      ) : null}
       {publishing.shopify_theme_access && !asking && !removing ? (
         <div className="flex items-center gap-2 pl-11 text-type-body-small text-text-help">
           <span>As</span>
@@ -877,7 +1016,9 @@ function PublicationRow({
   mine: boolean;
   hydrated: boolean;
 }) {
-  const shopify = p.destination === "shopify_page";
+  // A one-block draft or editable drafts (B5.1): both are Shopify (B15.6a).
+  const editable = p.destination === "shopify_editable";
+  const shopify = p.destination === "shopify_page" || editable;
   const label =
     p.status === "unpublished"
       ? shopify
@@ -903,8 +1044,8 @@ function PublicationRow({
         {p.url ? (
           <a
             href={
-              shopify && p.admin_url && p.action !== "unpublish"
-                ? p.admin_url
+              shopify && p.action !== "unpublish"
+                ? (p.editor_url ?? p.admin_url ?? p.url)
                 : p.url
             }
             target="_blank"
@@ -912,7 +1053,7 @@ function PublicationRow({
             className="min-w-0 flex-1 truncate text-text-link hover:underline"
           >
             {shopify
-              ? `${p.action === "unpublish" ? "Removed from Shopify" : "Shopify draft"} · ${hostAndPath(p.url)}`
+              ? `${p.action === "unpublish" ? "Removed from Shopify" : editable ? `Editable draft${p.version ? ` v${p.version}` : ""}` : "Shopify draft"} · ${hostAndPath(p.url)}`
               : hostAndPath(p.url)}
           </a>
         ) : (

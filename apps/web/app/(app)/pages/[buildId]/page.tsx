@@ -293,6 +293,8 @@ async function Build({
               brand: build.brand?.name ?? null,
               product: build.product?.name ?? null,
               template: build.report?.template.name ?? null,
+              canConnect:
+                currentOrg.role === "owner" || currentOrg.role === "admin",
             }}
           >
             {page(true, true)}

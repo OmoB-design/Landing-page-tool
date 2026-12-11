@@ -485,17 +485,50 @@ export function VercelConnectDialog({
   onOpenChange: (open: boolean) => void;
   replacing: boolean;
 }) {
+  // A new form (and an empty token) each time the dialog opens.
+  const [opened, setOpened] = useState(0);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setOpened((n) => n + 1);
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent showCloseButton className="sm:max-w-md">
+        <VercelConnectForm
+          key={opened}
+          replacing={replacing}
+          onCancel={() => onOpenChange(false)}
+          onConnected={() => onOpenChange(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The Connect Vercel form, in its own dialog (Settings → Connections) or `stacked` on another
+ * window (the Publish window, B15.6a, D172): there a back arrow returns to it and the row says it
+ * worked, so there's no toast.
+ */
+export function VercelConnectForm({
+  replacing = false,
+  stacked = false,
+  onCancel,
+  onConnected,
+}: {
+  replacing?: boolean;
+  stacked?: boolean;
+  onCancel: () => void;
+  onConnected: () => void;
+}) {
   const save = useSetIntegrations();
   const tokenId = useId();
   const teamId = useId();
   const [token, setToken] = useState("");
   const [team, setTeam] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const reset = () => {
-    setToken("");
-    setTeam("");
-    setError(null);
-  };
   const connect = useMutation({
     mutationFn: () =>
       apiFetch("/api/integrations/vercel", integrationsStateSchema, {
@@ -507,9 +540,9 @@ export function VercelConnectDialog({
       }),
     onSuccess: (next) => {
       save(next);
-      onOpenChange(false);
-      reset();
-      toast.success(replacing ? "Vercel token replaced" : "Vercel connected");
+      if (!stacked)
+        toast.success(replacing ? "Vercel token replaced" : "Vercel connected");
+      onConnected();
     },
     onError: (failure) =>
       setError(
@@ -519,105 +552,87 @@ export function VercelConnectDialog({
       ),
   });
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !connect.isPending) reset();
-        onOpenChange(next);
+    <form
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(null);
+        if (token.trim().length >= 10) connect.mutate();
+        else setError("Paste the whole token.");
       }}
     >
-      <DialogContent showCloseButton className="sm:max-w-md">
-        <form
-          className="contents"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setError(null);
-            if (token.trim().length >= 10) connect.mutate();
-            else setError("Paste the whole token.");
-          }}
+      <DialogBody className="gap-0 p-0">
+        {/* I4: what connecting does, in place of the logo tile. */}
+        <DialogHero
+          onBack={stacked ? onCancel : undefined}
+          picture={<ConnectScene service="vercel" />}
+          title={replacing ? "Replace the Vercel token" : "Connect Vercel"}
         >
-          <DialogBody className="gap-0 p-0">
-            {/* I4: what connecting does, in place of the logo tile. */}
-            <DialogHero
-              picture={<ConnectScene service="vercel" />}
-              title={replacing ? "Replace the Vercel token" : "Connect Vercel"}
-            >
-              Pages are published to this account, one project per brand.
-            </DialogHero>
-            <div className="flex flex-col gap-5 px-6 pb-6">
-              <DialogField
-                htmlFor={tokenId}
-                label="Access token"
-                hint={
-                  <>
-                    Make one in{" "}
-                    <a
-                      href={TOKENS_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium text-text-link hover:underline"
-                    >
-                      Vercel → Account Settings → Tokens
-                    </a>
-                    . It’s checked with Vercel, then kept encrypted.
-                  </>
-                }
-              >
-                <Input
-                  id={tokenId}
-                  type="password"
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  value={token}
-                  onChange={(event) => setToken(event.target.value)}
-                  placeholder="Paste your token"
-                  aria-invalid={error ? true : undefined}
-                  className="h-8 px-2.5 font-mono"
-                />
-              </DialogField>
-              <DialogField
-                htmlFor={teamId}
-                label={
-                  <>
-                    Team{" "}
-                    <span className="font-normal text-text-help">
-                      (optional)
-                    </span>
-                  </>
-                }
-                hint="Found from the token on its own. Fill it in only if the token reaches several teams (the team’s id or its slug)."
-              >
-                <Input
-                  id={teamId}
-                  spellCheck={false}
-                  value={team}
-                  onChange={(event) => setTeam(event.target.value)}
-                  placeholder="team_… or your-team-slug"
-                  className="h-8 px-2.5 font-mono"
-                />
-              </DialogField>
-              {error ? <DialogNote>{error}</DialogNote> : null}
-            </div>
-          </DialogBody>
-          <DialogFooter>
-            <DialogCancel
-              disabled={connect.isPending}
-              onClick={() => onOpenChange(false)}
+          Pages are published to this account, one project per brand.
+        </DialogHero>
+        <div className="flex flex-col gap-5 px-6 pb-6">
+          <DialogField
+            htmlFor={tokenId}
+            label="Access token"
+            hint={
+              <>
+                Make one in{" "}
+                <a
+                  href={TOKENS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-text-link hover:underline"
+                >
+                  Vercel → Account Settings → Tokens
+                </a>
+                . It’s checked with Vercel, then kept encrypted.
+              </>
+            }
+          >
+            <Input
+              id={tokenId}
+              type="password"
+              autoComplete="new-password"
+              spellCheck={false}
+              value={token}
+              onChange={(event) => setToken(event.target.value)}
+              placeholder="Paste your token"
+              aria-invalid={error ? true : undefined}
+              className="h-8 px-2.5 font-mono"
             />
-            <Button type="submit" size="sm" disabled={connect.isPending}>
-              {connect.isPending ? (
-                <Spinner className="size-3.5" label="Checking" />
-              ) : null}
-              {connect.isPending
-                ? "Checking…"
-                : replacing
-                  ? "Replace"
-                  : "Connect"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </DialogField>
+          <DialogField
+            htmlFor={teamId}
+            label={
+              <>
+                Team{" "}
+                <span className="font-normal text-text-help">(optional)</span>
+              </>
+            }
+            hint="Found from the token on its own. Fill it in only if the token reaches several teams (the team’s id or its slug)."
+          >
+            <Input
+              id={teamId}
+              spellCheck={false}
+              value={team}
+              onChange={(event) => setTeam(event.target.value)}
+              placeholder="team_… or your-team-slug"
+              className="h-8 px-2.5 font-mono"
+            />
+          </DialogField>
+          {error ? <DialogNote>{error}</DialogNote> : null}
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel disabled={connect.isPending} onClick={onCancel} />
+        <Button type="submit" size="sm" disabled={connect.isPending}>
+          {connect.isPending ? (
+            <Spinner className="size-3.5" label="Checking" />
+          ) : null}
+          {connect.isPending ? "Checking…" : replacing ? "Replace" : "Connect"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
 

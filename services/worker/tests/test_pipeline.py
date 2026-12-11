@@ -433,7 +433,9 @@ def test_export_writes_one_self_contained_file(
     srcs = [img["src"] for img in parse(exported).find_all("img")]
     assert photo_url not in srcs  # inlined (share-image tags keep the URL on purpose)
     assert exported.count("data:image/png;base64,") >= 2  # logo and product photo
-    assert job["result"]["inlined"] >= 3 and job["result"]["failed"] == []
+    # The brand's Google Fonts stylesheet stays a link (D168); everything else is inlined.
+    assert job["result"]["inlined"] >= 3
+    assert all(url.startswith("https://fonts.googleapis.com/") for url in job["result"]["failed"])
     storage.remove("builds", [build["working_html_path"], build["export_html_path"]])
 
 

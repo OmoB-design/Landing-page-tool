@@ -237,6 +237,10 @@ uv run python -m app.cli.smoke_build --email <you> --brand <name> [--product <na
 # restarted or retried build resumes after its last finished node. Page revisions go to the
 # `builds` bucket and only working.html is kept once a build finishes.
 # Worker tests use the database in DATABASE_URL (the cloud dev project; skipped when unreachable).
+# Tracking codes (B15.6b, D172): per brand in `brand_tracking`, added to every page of the brand's Vercel
+# site when it deploys (publish/site.py → engines/tracking.py) and to exports; never to previews or Shopify.
+# Stored pages stay clean, so changed codes reach live pages through the brand's Tracking tab → Update live
+# pages (job `site_update`). A worker on older code doesn't know that kind: run the job loop locally to try it.
 
 # empty states (D170): dot art in apps/web/components/ui/dot-art (20 scenes in scenes/). Review every scene
 # and the empty states in place at http://localhost:3000/dev/empty-states (development only, no sign-in;

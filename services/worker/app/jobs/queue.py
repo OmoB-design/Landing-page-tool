@@ -31,6 +31,7 @@ LIMIT_GROUPS: dict[str, tuple[tuple[str, ...], str]] = {
             "publish_shopify_editable",
             "unpublish_vercel",
             "unpublish_shopify_page",
+            "site_update",
         ),
         "publishes",
     ),

@@ -17,7 +17,7 @@ from uuid import UUID
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
-from app import publishing, split_tests, vault
+from app import brand_tracking, publishing, split_tests, vault
 from app.db import transaction
 from app.engines import split
 from app.jobs.context import JobContext
@@ -115,7 +115,8 @@ def _deploy(ctx: JobContext, org_id: UUID, test_id: UUID) -> dict[str, Any]:
                 {"m": Jsonb(meta), "o": org_id},
             )
             tests = split_tests.site_tests(conn, org_id, test["brand_id"])
-        files = site.files(pages, tests, events)
+            codes = brand_tracking.load(conn, org_id, test["brand_id"])
+        files = site.files(pages, tests, events, codes)
         uploads = [client.upload(path, data) for path, data in files.items()]
         deployment = client.deploy(project, uploads)
         ctx.progress("Deploying the brand's site on Vercel", data={"step": 2, "total": TOTAL})

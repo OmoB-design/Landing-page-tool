@@ -82,7 +82,7 @@ export function ViewTabs<T extends string>({
               if (event.detail > 0) event.currentTarget.blur();
             }}
             className={cn(
-              "relative flex h-full items-center gap-1 text-type-body-small font-medium text-heading-01 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "relative flex h-full shrink-0 items-center gap-1 text-type-body-small font-medium whitespace-nowrap text-heading-01 outline-none focus-visible:ring-2 focus-visible:ring-ring",
               muted && !isCurrent && "text-heading-04 hover:text-heading-01",
             )}
           >

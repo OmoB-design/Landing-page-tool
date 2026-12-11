@@ -33,6 +33,8 @@ export type PublishedPage = {
   brand: string | null;
   product: string | null;
   template: string | null;
+  /** Whether you may connect Vercel or the brand's store here (owners and admins; B15.6a). */
+  canConnect?: boolean;
 };
 
 type PublishContextValue = {
@@ -167,11 +169,11 @@ export function PublishProvider({
     watching.current = null;
     const done = publishing.publications.find((p) => p.id === id);
     void desk?.reload();
+    // A Shopify draft says so where you are; the published modal is for the live page (B15.6a).
     if (
       done?.status === "succeeded" &&
       done.destination === "shopify_editable"
     ) {
-      setModalOpen(true);
       toast.success(`Editable draft v${done.version ?? ""} saved in Shopify`, {
         action: done.editor_url
           ? {
@@ -184,7 +186,6 @@ export function PublishProvider({
       done?.status === "succeeded" &&
       done.destination === "shopify_page"
     ) {
-      setModalOpen(true);
       toast.success("Draft saved in Shopify", {
         action: done.admin_url
           ? {
@@ -199,6 +200,12 @@ export function PublishProvider({
       done.destination === "shopify_page"
     )
       toast.success("Draft removed from Shopify");
+    // Removing editable drafts (B5.1) leaves the page live wherever else it is (B15.6a).
+    else if (
+      done?.status === "unpublished" &&
+      done.destination === "shopify_editable"
+    )
+      toast.success("Editable drafts removed from Shopify");
     else if (done?.status === "unpublished") {
       setModalOpen(false);
       toast.success(`${page.key} is unpublished`, {
@@ -210,7 +217,9 @@ export function PublishProvider({
           (done.action === "unpublish"
             ? done.destination === "shopify_page"
               ? "Removing the draft didn’t finish."
-              : "Unpublishing didn’t finish."
+              : done.destination === "shopify_editable"
+                ? "Removing the editable drafts didn’t finish."
+                : "Unpublishing didn’t finish."
             : "Publishing didn’t finish."),
       );
   }, [publishing, desk, page.key]);

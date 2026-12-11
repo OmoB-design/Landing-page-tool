@@ -460,6 +460,8 @@ export function SamplePublish({
     | "gated"
     | "blocked"
     | "unconnected"
+    | "shopify-only"
+    | "member"
     | "running"
     | "live"
     | "live-shopify"
@@ -479,7 +481,8 @@ export function SamplePublish({
   };
   const publishing: PublishingState = {
     ...SAMPLE_PUBLISHING,
-    vercel_connected: state !== "unconnected",
+    vercel_connected:
+      state !== "unconnected" && state !== "shopify-only" && state !== "member",
     gate:
       state === "gated"
         ? [
@@ -515,7 +518,10 @@ export function SamplePublish({
         : live
           ? [SAMPLE_PUBLICATION]
           : [],
-    shopify_domain: state === "live" ? null : "lume.myshopify.com",
+    shopify_domain:
+      state === "live" || state === "unconnected" || state === "member"
+        ? null
+        : "lume.myshopify.com",
     shopify_draft: state === "live-draft" ? draft : null,
   };
   return (
@@ -533,7 +539,7 @@ export function SamplePublish({
     >
       <PublishProvider
         buildId="sample"
-        page={SAMPLE_PAGE}
+        page={{ ...SAMPLE_PAGE, canConnect: state !== "member" }}
         initial={publishing}
         onPublish={() => toast("Sample only: nothing was published.")}
         onUnpublish={() => toast("Sample only: nothing was unpublished.")}

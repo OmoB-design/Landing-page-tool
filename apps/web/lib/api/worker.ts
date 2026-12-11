@@ -28,6 +28,7 @@ import {
 } from "@/lib/validators/analytics";
 import { type FontFamily, fontListSchema } from "@/lib/validators/fonts";
 import { type Usage, usageSchema } from "@/lib/validators/usage";
+import { type SiteState, siteStateSchema } from "@/lib/validators/tracking";
 import {
   type ManualProductRequest,
   manualProductCreatedSchema,
@@ -1372,6 +1373,37 @@ export function startUnpublish(
     { org_id: orgId, destination },
     publishingStateSchema,
     "Could not start unpublishing.",
+  );
+}
+
+/** The brand's pages live on Vercel and its last Update live pages (B15.6b, D172). */
+export function getBrandSite(
+  accessToken: string,
+  orgId: string,
+  brandId: string,
+): Promise<SiteState> {
+  return callWorker(
+    "GET",
+    `/brands/${encodeURIComponent(brandId)}/site?org_id=${encodeURIComponent(orgId)}`,
+    accessToken,
+    undefined,
+    siteStateSchema,
+    "Could not load the brand's live pages.",
+  );
+}
+
+/** Update live pages: the brand's site deployed again with its tracking codes as they are now. */
+export function updateBrandSite(
+  accessToken: string,
+  orgId: string,
+  brandId: string,
+): Promise<SiteState> {
+  return postToWorker(
+    `/brands/${encodeURIComponent(brandId)}/site`,
+    accessToken,
+    { org_id: orgId },
+    siteStateSchema,
+    "Could not start updating the live pages.",
   );
 }
 

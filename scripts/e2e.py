@@ -1,6 +1,6 @@
 """End-to-end check of M1's acceptance (B1.6c, BUILD_SPEC §16, MILESTONES B1.6): a new user signs
 up, creates a brand, builds a page from a library template, edits a line, approves, exports, and
-reaches Publish (which asks for Vercel), in a real browser against a production build.
+reaches Publish (Vercel and Shopify, each asking to be connected), in a real browser against a production build.
 
     pnpm e2e                      # starts its own servers, runs, stops them (a few minutes)
     pnpm e2e --reuse              # use servers you started (web :3001, worker :8001, mock mode)
@@ -235,8 +235,14 @@ def export(page: Page, key: str) -> None:
 
 def reach_publish(page: Page) -> None:
     page.get_by_role("button", name="Publish").click()
-    expect(page.get_by_text("Connect your Vercel account first", exact=False)).to_be_visible()
-    step("Publish asks to connect Vercel first (the workspace has no connection)")
+    window = page.get_by_role("dialog")
+    expect(window.get_by_text("Where to publish")).to_be_visible()
+    # The workspace has no connections: each destination offers its own Connect (D172).
+    expect(window.get_by_role("button", name="Connect Vercel")).to_be_visible()
+    expect(window.get_by_role("button", name="Connect Shopify")).to_be_visible()
+    window.get_by_role("button", name="Connect Vercel").click()
+    expect(page.get_by_role("button", name="Back to Publish")).to_be_visible()
+    step("Publish offers Vercel and Shopify, each with Connect (no connection yet)")
 
 
 def run(headed: bool) -> None:

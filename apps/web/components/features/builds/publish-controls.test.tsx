@@ -9,12 +9,18 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@/components/app/toaster";
 import type { DeskState } from "@/lib/validators/desk";
 import type { PublishingState } from "@/lib/validators/publishing";
 
 import { DeskProvider } from "./desk-context";
 import { PublishProvider } from "./publish-context";
-import { LiveButton, PublishButton, PublishedModal } from "./publish-controls";
+import {
+  LiveButton,
+  PublishButton,
+  PublishedModal,
+  Publications,
+} from "./publish-controls";
 import { ApproveAction, DeskStatusChip } from "./status-actions";
 
 vi.mock("next/navigation", () => ({
@@ -76,6 +82,7 @@ function renderPublish(
   onPublish = vi.fn(),
   status = "approved",
   onUnpublish = vi.fn(),
+  canConnect = true,
 ) {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -97,6 +104,7 @@ function renderPublish(
             brand: "Lumé",
             product: "Serum",
             template: "Advertorial",
+            canConnect,
           }}
         >
           <DeskStatusChip />
@@ -501,6 +509,187 @@ describe("Publish", () => {
   it("keeps the status chip while the page isn't live", () => {
     renderPublish(BASE);
     expect(screen.getByText("Approved")).toBeTruthy();
+  });
+});
+
+describe("The Publish window (B15.6a, D172)", () => {
+  const SHOPIFY_ONLY: PublishingState = {
+    ...BASE,
+    vercel_connected: false,
+    shopify_domain: "lume.myshopify.com",
+  };
+
+  it("sends the page to Shopify without Vercel", () => {
+    const onPublish = renderPublish(SHOPIFY_ONLY);
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(screen.getByText("Publish LUM-1")).toBeTruthy();
+    expect(screen.getByText("Not connected")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect Vercel" })).toBeTruthy();
+    expect(
+      screen.getByText("Not published yet · lume.myshopify.com"),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Publish to Shopify" }));
+    expect(onPublish).toHaveBeenCalledWith(false, "shopify_page");
+  });
+
+  it("asks about what holds the page back once, for every destination", () => {
+    const onPublish = renderPublish({
+      ...SHOPIFY_ONLY,
+      vercel_connected: true,
+      gate: [
+        {
+          code: "claims",
+          message: "1 claim is marked Fix in the claim check.",
+          overridable: true,
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    const shopify = screen.getByRole("button", { name: "Publish to Shopify" });
+    const vercel = screen.getAllByRole("button", { name: "Publish" }).at(-1)!;
+    expect((shopify as HTMLButtonElement).disabled).toBe(true);
+    expect((vercel as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(/Publish anyway/));
+    fireEvent.click(shopify);
+    // No second question in the row: the window asked.
+    expect(screen.queryByRole("button", { name: "Send anyway" })).toBeNull();
+    expect(onPublish).toHaveBeenCalledWith(true, "shopify_page");
+  });
+
+  it("connects Vercel on the window and comes back to it", () => {
+    renderPublish(SHOPIFY_ONLY);
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Vercel" }));
+    expect(screen.getByLabelText("Access token")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Publish" }));
+    expect(screen.getByText("Where to publish")).toBeTruthy();
+  });
+
+  it("tells a member who connects, without Connect buttons", () => {
+    renderPublish(
+      { ...BASE, vercel_connected: false },
+      vi.fn(),
+      "approved",
+      vi.fn(),
+      false,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(screen.queryByRole("button", { name: "Connect Vercel" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Connect Shopify" }),
+    ).toBeNull();
+    expect(screen.getByText(/An owner or admin connects Vercel/)).toBeTruthy();
+    expect(
+      screen.getByText(/An owner or admin connects the brand’s store/),
+    ).toBeTruthy();
+  });
+
+  it("labels editable drafts as Shopify in the history", () => {
+    const removed = {
+      ...LIVE,
+      id: "p4",
+      destination: "shopify_editable",
+      action: "unpublish" as const,
+      status: "unpublished" as const,
+      url: "https://lume.myshopify.com/pages/lum-1-v2",
+      project: null,
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DeskProvider buildId="b1" meId="me" initial={DESK} onChange={vi.fn()}>
+          <PublishProvider
+            buildId="b1"
+            initial={{ ...PUBLISHED, publications: [removed, LIVE] }}
+            onPublish={vi.fn()}
+            page={{
+              brandId: "brand-1",
+              key: "LUM-1",
+              title: "Calm skin",
+              brand: "Lumé",
+              product: "Serum",
+              template: "Advertorial",
+            }}
+          >
+            <Publications />
+          </PublishProvider>
+        </DeskProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Published \(2\)/ }));
+    expect(screen.getByText("Removed")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Removed from Shopify · lume.myshopify.com/pages/lum-1-v2",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("Removing editable drafts (B15.6a)", () => {
+  it("says the drafts are gone and keeps the live page's modal open", async () => {
+    const success = vi.spyOn(toast, "success");
+    const editable = {
+      ...LIVE,
+      id: "p3",
+      destination: "shopify_editable",
+      url: "https://lume.myshopify.com/pages/lum-1-v2",
+      editor_url: "https://admin.shopify.com/store/lume/themes/1/editor",
+      version: 2,
+      project: null,
+    };
+    const removing = {
+      ...editable,
+      id: "p5",
+      action: "unpublish" as const,
+      status: "pending" as const,
+    };
+    const live: PublishingState = {
+      ...PUBLISHED,
+      publications: [editable, LIVE],
+      shopify_domain: "lume.myshopify.com",
+      shopify_theme_access: true,
+      shopify_editable: editable,
+    };
+    let now: PublishingState = live;
+    serve({
+      "POST /api/builds/b1/unpublish": () =>
+        (now = {
+          ...live,
+          running: removing,
+          job_id: null,
+          publications: [removing, editable, LIVE],
+        }),
+      "GET /api/builds/b1/publishing": () =>
+        (now = now.running
+          ? {
+              ...live,
+              shopify_editable: null,
+              publications: [
+                { ...removing, status: "unpublished" as const },
+                editable,
+                LIVE,
+              ],
+            }
+          : now),
+      "GET /api/builds/b1/desk": () => ({
+        ...DESK,
+        build: { ...DESK.build, status: "published" },
+      }),
+    });
+    renderLive(live, "published");
+    fireEvent.click(screen.getByRole("button", { name: "Live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove drafts" }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Remove drafts" }).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Editable drafts removed from Shopify",
+      ),
+    );
+    expect(screen.getByText("Your page is live")).toBeTruthy();
+    expect(screen.queryByText(/is unpublished/)).toBeNull();
+    success.mockRestore();
   });
 });
 

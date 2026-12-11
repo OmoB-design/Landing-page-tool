@@ -117,6 +117,8 @@ from app.models.publishing import (
     PublishRequest,
     ShopifyConnectRequest,
     ShopifyTemplate,
+    SiteRequest,
+    SiteState,
     TestingSwitchRequest,
     ThemeAccessRequest,
     ThemeFile,
@@ -1324,6 +1326,33 @@ def unpublish_build(build_id: UUID, body: UnpublishRequest, user: CurrentUser) -
     state: PublishingState = _publish_call(
         publishing.start_unpublish, body.org_id, build_id, user.id, body.destination
     )
+    return state
+
+
+# ── A brand's site (B15.6b, D172) ──────────────────────────────────────────────
+
+
+def _site_call(fn: Any, *args: Any) -> Any:
+    try:
+        return _publish_call(fn, *args)
+    except publishing.SiteNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That brand isn't available.") from exc
+
+
+@app.get("/brands/{brand_id}/site")
+def brand_site(brand_id: UUID, org_id: UUID, user: CurrentUser) -> SiteState:
+    """The brand's pages live on Vercel and its last Update live pages (the Tracking tab)."""
+    require_org_member(user, org_id)
+    state: SiteState = _site_call(publishing.site_state, org_id, brand_id)
+    return state
+
+
+@app.post("/brands/{brand_id}/site")
+def update_brand_site(brand_id: UUID, body: SiteRequest, user: CurrentUser) -> SiteState:
+    """Update live pages: deploys the brand's site again so its tracking codes reach every live
+    page now (members may, as they may publish, D160)."""
+    require_org_member(user, body.org_id)
+    state: SiteState = _site_call(publishing.start_site_update, body.org_id, brand_id, user.id)
     return state
 
 

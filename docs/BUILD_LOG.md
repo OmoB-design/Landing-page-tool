@@ -2007,7 +2007,7 @@ as new entries.
 - **Next:** B15.5 (template → page), plan first.
 
 ### B15.5 — A library template starts a page; Templates opens on Yours (D169)
-- **Status:** complete (awaiting owner confirmation; not committed)
+- **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
 - **Date:** 2026-12-11
 - **Summary:** Use Template on a library card now opens the wizard with that template chosen instead of copying it into Yours on every click. Add to my templates sits in the card's ⋯ menu and copies once ("… is already in your templates" after that). Templates opens on Yours; a workspace with none sees "Start with a template" with two choices, as Clearlook greets a new account: Use our templates (to the library) and Add your own (to Clone a page). Top 5 ranking lost "(starter)" and its placeholder description. The wizard's images default to Product photos only until real AI images (B11.5), and Generate says its pictures are placeholders that block publishing. "Desk's pick" is "Buddy's pick".
 - **Key files:** web `components/features/templates/{templates-start.tsx (new), templates-start.test.tsx (new), use-template-button.tsx, template-card-menu.tsx (LibraryCardMenu), template-card.tsx}`, `app/(app)/templates/page.tsx`, `lib/templates/actions.ts`, `lib/api/worker.ts`, `lib/wizard/state.ts` (+ test), `components/features/wizard/{steps,review-step,dossier}.tsx`; worker `app/templates.py` (`use_library_template` returns an existing live copy), `app/main.py` (`TemplateSummary.existing`), `tests/test_template_import.py`; `templates/library/top5-ranking/template.json` (reseeded).
@@ -2020,7 +2020,7 @@ as new entries.
 - **Next:** B15.6 (publish anywhere), plan first.
 
 ### B15.5b — Dot-art empty states everywhere (D170)
-- **Status:** complete (awaiting owner confirmation; not committed)
+- **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
 - **Date:** 2026-12-11
 - **Summary:** Every empty list, tab, card, panel, tray and dialog now shows a small isometric scene drawn in blue dots, after Clearlook's empty states: the pointer scatters the dots and they spring back, and hovering moves the scene to a second pose. `EmptyState` was rebuilt around it at two sizes (page 190 × 150, inline 112 × 88). Twenty scenes cover about 70 empty spots, and "couldn't load" states now have a Try again that reloads the data. Menus, selects and table rows say it in words only. Empty spots with a next step got their button (Members, Connections, Offers, the editor's Images), the sidebar shows "Add a brand" when there are none, and the Templates start is an `EmptyState`. `/dev/empty-states` shows every scene and the empty states in place.
 - **Key files:** web `components/ui/dot-art/{dot-art.tsx, field.ts, iso.ts, kit.ts, noise.ts, scene.ts, scenes/*.ts (20), scenes.test.ts}`, `scripts/gen-blue-noise.mjs`, `components/app/{empty-state.tsx (+ test), retry-button.tsx (new), notifications-tray.tsx (+ test), notifications-button.tsx, sidebar.tsx, sidebar-parts.tsx, select-field.tsx}`, `app/globals.css` (`--color-dot-art-a/-b`), `components/features/dev/empty-states-gallery.tsx`, `app/dev/empty-states/page.tsx`, and the empty branches in analytics, settings (trash, members, connections, Shopify, `unreachable.tsx`), admin, builds (desk panel, preview check, build report, batch view), offers, tests, the template editor, review, the page editor (Buddy's Recents and thread, sections, images), the product briefing, the error and not-found pages, brands, pages, library and templates.
@@ -2032,7 +2032,7 @@ as new entries.
 - **Next:** B15.5c (same report).
 
 ### B15.5c — The wizard you never leave (D171)
-- **Status:** complete (awaiting owner confirmation; not committed)
+- **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
 - **Date:** 2026-12-11
 - **Summary:** Everything a page needs can be made inside the wizard. "Add your first brand" and "Not in the list? Add a brand" open the New brand flow in a window. "Add one" for a product opens a window with From its store page (the default, read as a job with its steps) and By hand. "Add one" for an offer opens the offer window. The template step's empty Yours shows See our templates and, when cloning is on, Add your own (the clone flow in a window). Whatever is made is chosen, and every choice stays in the URL. With no templates the "Build with every template" switch is hidden.
 - **Key files:** web `components/features/wizard/{steps.tsx (ProductStep, OfferPick, TemplateStep, useCloneTerms), create-wizard.tsx, wizard-flows.test.tsx (new), steps.test.tsx}`, `components/features/brands/{add-brand-dialog.tsx (new), new-brand-flow.tsx (bare, onCreated)}`, `components/features/products/{add-product-dialog.tsx (store tab, StorePull), add-product.tsx}`, `components/features/templates/clone-flow.tsx (bare, onCloned, onAnalysed)`, `app/(focus)/pages/new/page.tsx` (the workspace name for the clone terms).
@@ -2042,3 +2042,47 @@ as new entries.
 - **Verification:** web typecheck, eslint, token check, Prettier clean; vitest 84 files, 460 passed (new: 20 scenes × 2, `EmptyState` 2, the wizard's windows 7, the tray's couldn't-load 1). Browser (local, throwaway accounts, deleted with their stored files; no paid calls, the brand and product by hand): every empty page in light and dark (Pages, Library, Brands, Tests, Analytics, Trash, Members, Connections, Templates) and the notification tray, with the right scene and buttons; Tests and Trash at 390 px; reduced motion shows the still frame; the wizard from no brands to brand, product (the store tab's empty-address error, then by hand), offer and template without leaving `/pages/new`, the URL keeping each; See our templates; Add your own opens the clone window with the terms line; no console errors. The first pass missed Add your own because the dev server compiled `/api/clone-terms` after the check; a second probe found it, and the wizard now asks for the terms when it opens.
 - **Owner confirmed:** no
 - **Next:** B15.6 (publish anywhere), plan first.
+
+### B15.6a — Publish anywhere: the Publish window, Shopify without Vercel (D172)
+- **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
+- **Date:** 2026-12-11
+- **Summary:** Publish opens one window: the gate (what holds the page back, with Publish anyway) shown once, then **Where to publish** with a Vercel row and a Shopify row. Each row says where things stand and offers Publish or Publish again. A row that isn't connected has its own Connect, which opens the connect form stacked on top of the window with Back to Publish; once connected, the user is back on that row. Shopify no longer waits for Vercel, so a page can go to either or both. Members see the rows without Connect and a line saying who connects them. History calls an editable Shopify publish "Editable draft vN" and links to the theme editor. Removing editable drafts now says so and leaves the window open.
+- **Key files:** web `components/features/builds/{publish-controls.tsx (PublishWindow, VercelRow, ShopifyRow, PublicationRow), publish-context.tsx (canConnect, the editable-drafts toast), publish-controls.test.tsx}`, `components/features/settings/connections.tsx` (`VercelConnectForm`, usable stacked), `app/(app)/pages/[buildId]/page.tsx` (`canConnect`), `components/features/dev/build-states.tsx` and `app/(app)/dev/build-states/page.tsx` (state 16 "Publish: where the page goes", six samples).
+- **Schema changes:** none. **New dependencies:** none.
+- **Decisions:** D172.
+- **Deviations from the plan:** none.
+- **Verification:** see B15.6b (one pass for both).
+- **Owner confirmed:** no
+- **Next:** B15.6b (same report).
+
+### B15.6b — A brand's tracking codes on its live pages (D172)
+- **Status:** complete (awaiting owner confirmation; pushed 2026-12-11)
+- **Date:** 2026-12-11
+- **Summary:** Each brand has a **Tracking** tab with the Meta Pixel, TikTok Pixel, GA4 and GTM IDs and custom code for the head. They are checked in the form, the server action and the database alike; owners and admins edit, members read. The codes go on every page of the brand's Vercel site each time it deploys, and into exports. They never go into previews, the editor, review links, split-test chooser pages or Shopify pages. In the head they sit right after the charset: custom code first (a consent tool can hold the pixels back), then Meta, GA4, GTM and TikTok. The noscript fallbacks go just inside the body. Stored pages stay clean, so the tab lists the live pages, says when they carry older codes, and offers **Update live pages**: the job `site_update` redeploys the site as it is. The brand tabs now scroll sideways on a phone, since six don't fit.
+- **Key files:** worker `app/engines/tracking.py` (new), `app/brand_tracking.py` (new), `app/jobs/kinds/site_update.py` (new), `app/publish/site.py` (`files(..., codes)`), `app/jobs/kinds/{publish_vercel.py, split_test_deploy.py, export.py}`, `app/publishing.py` (`site_state`, `start_site_update`), `app/main.py` (`GET`/`POST /brands/{id}/site`), `app/models/publishing.py`, `app/jobs/{registry.py, queue.py}`, `tests/{test_tracking.py, test_site_update.py}` (new); web `components/features/brands/tracking-form.tsx` (+ test), `app/(app)/brands/[brandId]/tracking/page.tsx`, `app/api/brands/[brandId]/site/route.ts`, `lib/brands/tracking-actions.ts`, `lib/validators/tracking.ts` (+ test), `lib/api/worker.ts`, `components/app/{brand-tabs.tsx, view-tabs.tsx}`, `lib/jobs/job-titles.json`, `types/database.ts`; `scripts/e2e.py` (the Publish step now checks the window); `supabase/migrations/20261211145945_brand_tracking.sql`, `supabase/tests/database/brand_tracking.test.sql`.
+- **Schema changes:** `brand_tracking` (one row per brand; RLS: members read, owners and admins write; the formats as checks; updated_at/updated_by by trigger). Applied to the cloud dev project; types regenerated. **New dependencies:** none.
+- **Decisions:** D172.
+- **Deviations from the plan:** none in scope. Also fixed: `test_export_writes_one_self_contained_file` had failed since B15.4b, because a brand's Google Fonts stylesheet stays a link by design (D168). The test now allows that. Also formatted `scripts/gen-blue-noise.mjs`: since B15.5b it had failed the repo-wide Prettier check in `pnpm lint`.
+- **Verification:**
+  - **Web:** typecheck, eslint, the token check and Prettier are clean. Vitest: 86 files, 474 passed, and the 27 tests on the files changed after that run pass again.
+  - **Worker:** ruff, format and mypy (251 files) are clean. Pytest: the full suite (609) ran with one failure, the B15.4b test above, which now passes; the tracking tests are 9.
+  - **Database:** pgTAP for `brand_tracking`, 12 passed.
+  - **`pnpm e2e`:** passes against a production build in 165 s; Publish now shows Vercel and Shopify, each with Connect, and Connect Vercel stacks with Back to Publish.
+  - **Browser, local, throwaway accounts** (an owner and a member; deleted with their files):
+    - the Publish window: not connected, the stacked Connect Vercel, connected, a member's view;
+    - the Tracking tab: empty, a wrong GA4 ID refused, saved (the field then shows `G-TEST12345` in capitals), the member's read-only view;
+    - light, dark and 390 px.
+  - **Real Vercel check** (the owner's go; free; one test page on the owner's account with the Vercel token Tanbark Studio holds, published on a private job queue):
+    - the live page had the codes right after `<meta charset>`, custom code first, then Meta and GA4; the Meta noscript was in the body;
+    - after changing GA4 and running Update live pages, the live page had the new ID and not the old one;
+    - the export had the codes;
+    - after unpublishing, the address returned 404, and the Vercel project was deleted (204).
+  - **Fixes from the pass:**
+    - the engine now finds the charset anywhere in the head, not only first (the export writes `<meta charset="utf-8"/>`, and a template may put a comment or title before it);
+    - the form shows the saved values;
+    - "1 page … carries";
+    - one toast when Update live pages finishes, not two;
+    - the brand tabs scroll at 390 px instead of wrapping off screen.
+  - **Hydration warning:** the dev server on :3000 (running since 10 Dec) reported one on the build page, rendering the old Popover Publish button on the server. That is a stale dev cache: the same pass against a production build (`next start` on :3001) had no console errors.
+- **Owner confirmed:** no
+- **Next:** B15.7 (never stranded), plan first.

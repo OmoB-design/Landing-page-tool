@@ -19,9 +19,12 @@ from app.jobs import queue
 from app.models.publishing import (
     GateBlocker,
     IntegrationsState,
+    LivePage,
     Publication,
     PublishingState,
     ShopifyStore,
+    SiteState,
+    SiteUpdate,
     VercelConnection,
     VercelProject,
 )
@@ -687,3 +690,89 @@ def start_unpublish(
             "update publications set job_id = %(j)s where id = %(p)s", {"j": job.id, "p": row["id"]}
         )
     return publishing_state(org_id, build_id)
+
+
+# ── A brand's site (B15.6b, D172) ─────────────────────────────────────────────
+
+
+class SiteNotFoundError(Exception):
+    """No such brand in the org."""
+
+
+def site_state(org_id: UUID, brand_id: UUID) -> SiteState:
+    """The brand's pages live on Vercel, an Update live pages running, and the last one that
+    finished (for the brand's Tracking tab)."""
+    with read() as conn:
+        brand = conn.execute(
+            "select 1 from brands where id = %(b)s and org_id = %(o)s and deleted_at is null",
+            {"b": brand_id, "o": org_id},
+        ).fetchone()
+        if brand is None:
+            raise SiteNotFoundError
+        connected = conn.execute(
+            "select 1 from integrations where org_id = %(o)s and kind = 'vercel'", {"o": org_id}
+        ).fetchone()
+        live = conn.execute(
+            """
+            select * from (
+              select distinct on (p.build_id) p.build_id, b.key, p.status, p.url
+              from publications p join builds b on b.id = p.build_id
+              where p.org_id = %(o)s and b.brand_id = %(b)s and b.deleted_at is null
+                and p.destination = 'vercel' and p.status in ('succeeded', 'unpublished')
+              order by p.build_id, p.created_at desc
+            ) latest where status = 'succeeded' and url is not null order by key
+            """,
+            {"o": org_id, "b": brand_id},
+        ).fetchall()
+        published = conn.execute(
+            """
+            select max(p.created_at) as at from publications p join builds b on b.id = p.build_id
+            where p.org_id = %(o)s and b.brand_id = %(b)s and p.destination = 'vercel'
+              and p.status in ('succeeded', 'unpublished')
+            """,
+            {"o": org_id, "b": brand_id},
+        ).fetchone()
+        jobs = conn.execute(
+            """
+            select id, status, error, finished_at from jobs
+            where org_id = %(o)s and kind = 'site_update' and payload->>'brand_id' = %(b)s
+            order by created_at desc limit 5
+            """,
+            {"o": org_id, "b": str(brand_id)},
+        ).fetchall()
+    running = next((j for j in jobs if j["status"] in ("queued", "running")), None)
+    finished = next((j for j in jobs if j["status"] in ("succeeded", "failed", "cancelled")), None)
+    last = None
+    if finished and finished["finished_at"]:
+        error = (finished["error"] or {}).get("message") if finished["status"] == "failed" else None
+        last = SiteUpdate(
+            status=finished["status"], finished_at=finished["finished_at"], error=error
+        )
+    updated = next((j["finished_at"] for j in jobs if j["status"] == "succeeded"), None)
+    times = [t for t in (published["at"] if published else None, updated) if t is not None]
+    return SiteState(
+        brand_id=brand_id,
+        vercel_connected=connected is not None,
+        live=[LivePage(build_id=r["build_id"], key=r["key"], url=r["url"]) for r in live],
+        job_id=running["id"] if running else None,
+        last_update=last,
+        deployed_at=max(times) if times else None,
+    )
+
+
+def start_site_update(org_id: UUID, brand_id: UUID, user_id: UUID | None) -> SiteState:
+    """Queues Update live pages: the brand's site deployed again with its codes as they are now."""
+    state = site_state(org_id, brand_id)
+    if not state.vercel_connected:
+        raise PublishError("Connect Vercel in Settings first.")
+    if not state.live:
+        raise PublishError("None of this brand's pages is live on Vercel yet.")
+    queue.enqueue(
+        org_id=org_id,
+        kind="site_update",
+        payload={"brand_id": str(brand_id)},
+        created_by=user_id,
+        dedupe_key=f"site:{brand_id}",
+        max_attempts=1,
+    )
+    return site_state(org_id, brand_id)
