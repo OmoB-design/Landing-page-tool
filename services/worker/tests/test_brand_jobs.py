@@ -57,7 +57,7 @@ def test_autofetch_builds_a_draft(
         lambda url: RenderedSignals(
             button_colors=[ColorSample(color="rgb(228, 87, 46)", weight=5000)],
             brand_surface_colors=[ColorSample(color="rgb(228, 87, 46)", weight=800)],
-            heading_font='"Lume Display", serif',
+            heading_font='"fraunces", serif',
             body_font='"Lume Sans", sans-serif',
             lang="en-GB",
         ),
@@ -68,14 +68,16 @@ def test_autofetch_builds_a_draft(
     assert draft["name"] == "Lumé Skin" and draft["prefix"] == "LS"
     assert draft["palette"]["primary"] == "#e4572e"
     assert draft["palette_candidates"][0]["hex"] == "#e4572e"
-    assert draft["fonts"] == {"heading": "Lume Display", "body": "Lume Sans"}
+    # Only fonts on Google Fonts, in its spelling: a page couldn't load Lume Sans (B15.4b).
+    assert draft["fonts"] == {"heading": "Fraunces", "body": None}
+    assert any(w.startswith("The site's fonts (Lume Sans)") for w in draft["warnings"])
     assert draft["logo_url"] == "https://www.lumeskin.test/images/lume-logo.png"
     assert draft["support_email"] == "hello@lumeskin.test"
     assert draft["ai"] == "mock" and draft["voice"].startswith("(mock)")
     # What each step found, shown under it while the fetch runs (I3).
     found = found_by_step(row["id"])
     assert found[2] == {"text": "Lumé Skin", "colors": []}
-    assert found[4]["text"] == "Lume Display · Lume Sans"
+    assert found[4]["text"] == "Fraunces · Lume Sans"
     assert found[4]["colors"][0] == "#e4572e"
     with transaction() as conn:
         ledger = conn.execute(

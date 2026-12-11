@@ -13,6 +13,7 @@ import structlog
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.engines import brand_extract
+from app.engines import fonts as google_fonts
 from app.engines.colors import choose_palette, parse_color, to_hex
 from app.fetch import browser, ladder
 from app.fetch.browser import RenderedSignals
@@ -87,10 +88,26 @@ def run(ctx: JobContext) -> dict[str, Any]:
         theme_color=signals.theme_color,
         css_colors=signals.css_colors,
     )
-    fonts = Fonts(
+    detected = Fonts(
         heading=brand_extract.first_font(rendered.heading_font),
         body=brand_extract.first_font(rendered.body_font),
     )
+    # Only fonts a page can load (Google Fonts, B15.4b): another would show only on computers that
+    # have it, so the field stays empty and the template's font is used.
+    heading = google_fonts.find(detected.heading)
+    body = google_fonts.find(detected.body)
+    fonts = Fonts(heading=heading.family if heading else None, body=body.family if body else None)
+    missing = [
+        name
+        for name, family in ((detected.heading, heading), (detected.body, body))
+        if name and family is None
+    ]
+    if missing:
+        names = " and ".join(dict.fromkeys(missing))
+        warnings.append(
+            f"The site's fonts ({names}) aren't on Google Fonts, so pages can't load them and use"
+            " the template's fonts. You can pick similar ones under Fonts."
+        )
     warnings.extend(palette.notes)
     ctx.progress(
         f"Picked colours ({palette.primary or 'none found'}) and fonts",
@@ -98,13 +115,22 @@ def run(ctx: JobContext) -> dict[str, Any]:
             "step": 4,
             "total": TOTAL,
             "found": found(
-                " · ".join(dict.fromkeys(f for f in (fonts.heading, fonts.body) if f)),
+                " · ".join(
+                    dict.fromkeys(
+                        f
+                        for f in (
+                            fonts.heading or detected.heading,
+                            fonts.body or detected.body,
+                        )
+                        if f
+                    )
+                ),
                 [palette.primary, palette.accent, *(c.hex for c in palette.candidates)],
             ),
         },
     )
 
-    profile = _ai_profile(signals, palette.primary, fonts)
+    profile = _ai_profile(signals, palette.primary, detected)  # what the site really uses
     ai_color = parse_color(profile.primary_color) if profile.primary_color else None
     if ai_color and not palette.primary:
         palette = choose_palette(

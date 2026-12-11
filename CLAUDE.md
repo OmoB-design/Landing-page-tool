@@ -222,6 +222,11 @@ uv run python -m app.cli.editor_map [slug|id ...] [--write]
 uv run python -m app.cli.shopify_check [slug|id ...] [--write]
                                                    # layout check (B4.3, D122): each template's Shopify render vs the
                                                    # page at desktop/tablet/phone, and how it was split; --write keeps it
+uv run python -m app.cli.google_fonts [--write]    # brand fonts (B15.4b, D168): fetch Google Fonts' public list; --write
+                                                   # saves it to app/engines/data/google_fonts.json (the picker and pages use it)
+uv run python -m app.cli.load_brand_fonts [--write]
+                                                   # pages built before B15.4b: the dry run lists what loading the brand
+                                                   # fonts would change; --write saves each as an undo step (run 2026-12-11)
 npm install -g @shopify/cli@4.9.4                  # once per machine, for publishing editable pages to Shopify locally
                                                    # (B4.2, D121; the worker image has it); uses the store's Theme Access password
 uv run python -m app.cli.import_template <url> <slug> --type <type> --name "<name>"

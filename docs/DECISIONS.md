@@ -839,6 +839,15 @@ Lander is being readied for outside users. The work is `docs/LAUNCH_PLAN.md` (ar
 
 *Why:* the old blurred backdrop and the white card with grey edges read flatter and smaller than Clearlook's; the owner liked the Live modal's frame and wanted it everywhere. Larger, darker help text is easier to read.
 
+**D168: Brand fonts come from Google Fonts and are loaded on the page.** Locked (owner, 2026-12-11: "go with your recommendations" on the B15.4b plan: Google Fonts rather than Bunny; a paid or non-Google font is skipped with a warning; the pages already built get the link as an undo step).
+- **The list:** Google Fonts' public list (1,960 families, without the Material icon fonts), kept in the worker as `engines/data/google_fonts.json` with each family's kind, weights, italics and popularity. `uv run python -m app.cli.google_fonts --write` refreshes it; the app reads it from `GET /fonts` (signed in, cached a day).
+- **The picker:** Brand DNA's (and a new brand's) heading and body fonts are a searchable list of those families, most popular first, names starting with the typed text before names containing it. Each row says its kind (Serif, Sans serif, Display, Script, Mono), and the font under the pointer or keys shows a sample line in its own face. The first choice, "Template's font", leaves each template's own. A saved font that isn't on Google Fonts (typed before, or read from the brand's site) says so in amber: pages use the template's font.
+- **On the page:** recolouring writes the brand fonts into the page's tokens under their Google spelling and adds one `<link id="lp-brand-fonts">` to Google Fonts css2 (weights 300–800 the family has, one italic, `display=swap`). A font Google Fonts doesn't have is left out, so the template's font shows. The export, Shopify page and Shopify theme carry the link as they carry other stylesheet links.
+- **Reading a brand's site:** a detected font that Google Fonts has is kept in its Google spelling. One it doesn't have is dropped, with the warning "The site's fonts (…) aren't on Google Fonts, so pages can't load them and use the template's fonts. You can pick similar ones under Fonts."
+- **Pages built before:** `uv run python -m app.cli.load_brand_fonts [--write]` brings them up to date as an undo step ("Loaded the brand's fonts"). An approved or published page stays so: the change only makes the page load the fonts its brand already named, and the live copy changes only when it is published again. Run on 2026-12-11: 30 of the 36 pages changed (17 load their brand's fonts; 13 dropped PP Eiko, PP Fragment or Geograph), 6 had no brand fonts.
+
+*Why:* brand fonts were written into the page's styles but never loaded, so most visitors saw a fallback (IN_APP_READINESS §3.2). Google Fonts is free, needs no key, and every family on it can be loaded by any visitor's browser; a free-text field let brands name fonts no page could load.
+
 ## Open (ask the owner when the related build starts)
 
 - O1 — Product logo. The name is settled: Lander, with Buddy as its assistant (D162); the sign-in frame shows Buddy in the mark's tile until there is a logo.

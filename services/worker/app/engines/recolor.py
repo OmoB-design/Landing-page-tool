@@ -9,6 +9,10 @@
    brand hue, keeping their lightness. Greys, slate text colours, near-white and near-black stay,
    and there is no sweep when the source primary is itself a grey (it has no hue to follow).
 
+Brand fonts (B15.4b, D168) are used only when they're on Google Fonts: the page then loads them
+with one `<link id="lp-brand-fonts">` (`engines/fonts.py`). A font no page can load is left out,
+so the page keeps the template's own font, and `fonts_skipped` says which.
+
 The four colours put on the page are recorded on
 `<html data-lp-palette="primary:#…;dark:#…;tint:#…;accent:#…">`, so the review desk can recolour
 the page again from what is really on it (`page_palette`); the export strips it with the other
@@ -19,8 +23,9 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from bs4 import Tag
+from bs4 import BeautifulSoup, Tag
 
+from app.engines import fonts as font_list
 from app.engines.colors import (
     RGB,
     derive_dark,
@@ -47,6 +52,7 @@ _ROOT_VAR = re.compile(r"(--lp-[a-z-]+)\s*:\s*([^;}]+)")
 TOKENS_ID = "lp-brand-tokens"
 PALETTE_ATTR = "data-lp-palette"
 ROLES = ("primary", "dark", "tint", "accent")
+FONT_VARS = {"heading": "--lp-heading-font", "body": "--lp-body-font"}
 VAR_FOR_ROLE = {
     "primary": "--lp-primary",
     "dark": "--lp-primary-dark",
@@ -198,7 +204,14 @@ def recolor(
     colour changes what uses that variable and nothing else."""
     brand = brand_colors(brand_palette)
     fonts: list[str] = []
-    stats: dict[str, object] = {"vars_set": [], "exact": 0, "hue_shifted": 0, "fonts": fonts}
+    skipped: list[str] = []
+    stats: dict[str, object] = {
+        "vars_set": [],
+        "exact": 0,
+        "hue_shifted": 0,
+        "fonts": fonts,
+        "fonts_skipped": skipped,
+    }
     if brand is None:
         stats["skipped"] = "The brand has no primary colour."
         return html, stats
@@ -237,11 +250,18 @@ def recolor(
     ):
         if var in declared:
             tokens[var] = readable_on(getattr(brand, role))
-    for kind, var in (("heading", "--lp-heading-font"), ("body", "--lp-body-font")):
-        font = (brand_fonts.get(kind) or "").strip().replace('"', "")
-        if font and var in declared:
-            tokens[var] = f'"{font}", {declared[var].strip()}'
-            fonts.append(font)
+    for kind, var in FONT_VARS.items():
+        name = font_list.clean(brand_fonts.get(kind))
+        if not name or var not in declared:
+            continue
+        family = font_list.find(name)
+        if family is None:
+            # Not on Google Fonts: no visitor could see it, so the template's font stays.
+            if name not in skipped:
+                skipped.append(name)
+            continue
+        tokens[var] = f'"{family.family}", {declared[var].strip()}'
+        fonts.append(family.family)
     if tokens:
         existing = soup.find("style", id=TOKENS_ID)
         block = existing if isinstance(existing, Tag) else soup.new_tag("style", id=TOKENS_ID)
@@ -250,6 +270,7 @@ def recolor(
         block.string = ":root { " + " ".join(f"{k}: {v.strip()};" for k, v in merged.items()) + " }"
         if not isinstance(existing, Tag):
             ensure_head(soup).append(block)
+    _sync_fonts(soup, declared, skipped)
     root = soup.find("html")
     if isinstance(root, Tag):
         root[PALETTE_ATTR] = ";".join(f"{k}:{v}" for k, v in palette_of(brand).items())
@@ -257,6 +278,63 @@ def recolor(
     stats["exact"] = worker.exact_count
     stats["hue_shifted"] = worker.hue_count
     return serialize(soup), stats
+
+
+def _sync_fonts(soup: BeautifulSoup, declared: Mapping[str, str], skipped: list[str]) -> bool:
+    """Makes the page load the brand fonts its tokens name: a font that Google Fonts has goes in
+    the `<link id="lp-brand-fonts">`; one it doesn't (a page built before B15.4b) is taken out
+    of the tokens, so the template's own font shows. Returns whether anything changed."""
+    block = soup.find("style", id=TOKENS_ID)
+    tokens = dict(_ROOT_VAR.findall(style_text(block))) if isinstance(block, Tag) else {}
+    loaded: list[font_list.Family] = []
+    dropped = False
+    for var in FONT_VARS.values():
+        value = tokens.get(var, "").strip()
+        own = declared.get(var, "").strip()
+        if not value or value == own:
+            continue  # the template's own fonts: the template loads them
+        first = font_list.clean(value.split(",")[0])
+        family = font_list.find(first)
+        if family is None:
+            del tokens[var]
+            dropped = True
+            if first and first not in skipped:
+                skipped.append(first)
+        else:
+            loaded.append(family)
+    if dropped and isinstance(block, Tag):
+        if tokens:
+            block.string = (
+                ":root { " + " ".join(f"{k}: {v.strip()};" for k, v in tokens.items()) + " }"
+            )
+        else:
+            block.decompose()
+    before = font_list.link_href(soup)
+    after = font_list.set_link(soup, loaded)
+    return dropped or before != after
+
+
+def load_fonts(html: str) -> tuple[str, dict[str, object]]:
+    """A page built before B15.4b, brought up to date: its brand fonts loaded from Google Fonts,
+    or left out when Google Fonts doesn't have them. `changed` says whether the page differs."""
+    soup = parse(html)
+    declared = dict(
+        _ROOT_VAR.findall(
+            " ".join(
+                style_text(s)
+                for s in soup.find_all("style")
+                if isinstance(s, Tag) and s.get("id") != TOKENS_ID
+            )
+        )
+    )
+    skipped: list[str] = []
+    changed = _sync_fonts(soup, declared, skipped)
+    stats: dict[str, object] = {
+        "changed": changed,
+        "link": font_list.link_href(soup),
+        "fonts_skipped": skipped,
+    }
+    return (serialize(soup) if changed else html), stats
 
 
 def has_tokens(html: str) -> bool:

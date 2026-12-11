@@ -106,15 +106,21 @@ def tokens(html: str) -> str:
 def test_recolour_sets_brand_tokens_and_readable_text_colours() -> None:
     out, stats = recolor.recolor(
         PAGE, source_palette=MANIFEST["source_palette"], brand_palette=GRAZA,
-        brand_fonts={"heading": "ITC Garamond", "body": None},
+        brand_fonts={"heading": "eb garamond", "body": None},
     )  # fmt: skip
     block = tokens(out)
     assert "--lp-primary: #d1e030" in block and "--lp-accent: #0b3d2e" in block
     assert "--lp-on-primary: #111111" in block  # lime needs dark text
     assert "--lp-on-accent: #ffffff" in block  # dark green needs light text
-    assert '--lp-heading-font: "ITC Garamond", Georgia' in block
+    assert '--lp-heading-font: "EB Garamond", Georgia' in block  # Google Fonts' own spelling
     assert "--lp-body-font" not in block  # no body font: the template's stays
-    assert stats["fonts"] == ["ITC Garamond"]
+    assert stats["fonts"] == ["EB Garamond"]
+    link = parse(out).find("link", id="lp-brand-fonts")
+    assert link is not None and link["rel"] == ["stylesheet"]
+    assert link["href"] == (
+        "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400"
+        "&display=swap"
+    )
 
 
 def test_recolour_maps_exact_colours_keeping_alpha_and_shifts_the_hue_family() -> None:
@@ -140,7 +146,7 @@ def test_recolour_records_the_colours_it_put_on_the_page() -> None:
 
 
 def test_recolouring_again_starts_from_the_page_and_keeps_its_fonts() -> None:
-    fonts = {"heading": "ITC Garamond", "body": None}
+    fonts = {"heading": "EB Garamond", "body": None}
     once, _ = recolor.recolor(
         PAGE, source_palette=MANIFEST["source_palette"], brand_palette=GRAZA, brand_fonts=fonts
     )
@@ -151,10 +157,49 @@ def test_recolouring_again_starts_from_the_page_and_keeps_its_fonts() -> None:
     block = tokens(twice)
     assert "#d1e030" not in twice.lower()  # the first brand's primary is gone everywhere
     assert "--lp-primary: #7a2e8f" in block
-    assert '--lp-heading-font: "ITC Garamond", Georgia' in block  # kept, and not nested
-    assert block.count("ITC Garamond") == 1
+    assert '--lp-heading-font: "EB Garamond", Georgia' in block  # kept, and not nested
+    assert block.count("EB Garamond") == 1
+    assert len(parse(twice).find_all("link", id="lp-brand-fonts")) == 1  # still loaded, once
     assert int(stats["exact"]) > 5  # type: ignore[call-overload]
     assert (recolor.page_palette(twice) or {})["primary"] == "#7a2e8f"
+
+
+def test_a_brand_font_not_on_google_fonts_leaves_the_templates_font() -> None:
+    out, stats = recolor.recolor(
+        PAGE, source_palette=MANIFEST["source_palette"], brand_palette=GRAZA,
+        brand_fonts={"heading": "PP Eiko", "body": "Inter"},
+    )  # fmt: skip
+    block = tokens(out)
+    assert "PP Eiko" not in out and "--lp-heading-font" not in block
+    assert '--lp-body-font: "Inter",' in block
+    assert stats["fonts"] == ["Inter"] and stats["fonts_skipped"] == ["PP Eiko"]
+    link = parse(out).find("link", id="lp-brand-fonts")
+    assert link is not None and "family=Inter:" in str(link["href"])
+    assert "Eiko" not in str(link["href"])
+
+
+def test_load_fonts_brings_an_older_page_up_to_date() -> None:
+    # Built before B15.4b: both brand fonts written, neither loaded.
+    old, _ = recolor.recolor(
+        PAGE, source_palette=MANIFEST["source_palette"], brand_palette=GRAZA, brand_fonts={}
+    )
+    soup = parse(old)
+    block = soup.find("style", id="lp-brand-tokens")
+    assert block is not None
+    block.string = block.get_text().replace(
+        " }", ' --lp-heading-font: "Geograph", Georgia; --lp-body-font: "DM Sans", Arial; }'
+    )
+    old = serialize(soup)
+    new, stats = recolor.load_fonts(old)
+    assert stats["changed"] is True and stats["fonts_skipped"] == ["Geograph"]
+    assert "Geograph" not in new  # the template's heading font shows again
+    assert '--lp-body-font: "DM Sans", Arial' in tokens(new)
+    assert "family=DM+Sans:" in str(stats["link"])
+    again, stats = recolor.load_fonts(new)
+    assert stats["changed"] is False and again == new  # nothing more to do
+    # A page with no brand fonts gets no link.
+    plain, stats = recolor.load_fonts(PAGE)
+    assert stats["changed"] is False and plain == PAGE
 
 
 def test_a_colour_shared_by_two_roles_follows_the_primary() -> None:

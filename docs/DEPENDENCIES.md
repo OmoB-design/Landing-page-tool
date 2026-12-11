@@ -91,6 +91,7 @@
 | Web host | Next.js | when deploying | Vercel is natural |
 | Residential proxy | clone fetch fallback | M2, optional, off by default | only if the owner decides to use it |
 | Figma (+ MCP) | design source | Phase 2 | files and frame links |
+| Google Fonts | brand fonts on pages (`fonts.googleapis.com` css2 link) and the font list (`fonts.google.com/metadata/fonts`, saved in the worker) | B15.4b (D168) | nothing: free, no key. Visitors' browsers load the fonts from Google |
 
 ---
 

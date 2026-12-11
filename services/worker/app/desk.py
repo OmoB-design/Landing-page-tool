@@ -498,6 +498,7 @@ def _change(
     merge_key: str | None = None,
     keep_redo: bool = False,
     offer: dict[str, Any] | None = None,
+    keep_approval: bool = False,
 ) -> list[str]:
     """Saves a change: the current page becomes the newest snapshot (`reason` says what the change
     does), the build points at the new page (`html` to store, or an existing `html_path`), its
@@ -510,7 +511,10 @@ def _change(
     within a minute joins that undo step instead of taking a new snapshot.
 
     `offer`: the page's offer record before a change that changes its offer (B7.4, D149), kept on
-    the undo step so Undo puts it back with the page."""
+    the undo step so Undo puts it back with the page.
+
+    `keep_approval`: an approved or published page stays so, for a change made for everyone that
+    no one needs to review again (the brand fonts a page always meant to load, B15.4b)."""
     version = build["page_version"] + 1
     if html is not None:
         html_path = f"{build['org_id']}/{build['id']}/pages/v{version}.html"
@@ -582,17 +586,17 @@ def _change(
         """
         update builds set working_html_path = %(path)s, page_version = %(v)s, report = %(report)s,
                export_html_path = null,
-               status = case when status in ('approved', 'published')
+               status = case when status in ('approved', 'published') and not %(keep)s
                              then 'needs_review'::build_status else status end,
-               approved_at = case when status in ('approved', 'published') then null
-                             else approved_at end,
-               approved_by = case when status in ('approved', 'published') then null
-                             else approved_by end
+               approved_at = case when status in ('approved', 'published') and not %(keep)s
+                             then null else approved_at end,
+               approved_by = case when status in ('approved', 'published') and not %(keep)s
+                             then null else approved_by end
         where id = %(b)s and org_id = %(o)s
         """,
         {
             "path": html_path, "v": version, "report": Jsonb(report), "b": build["id"],
-            "o": build["org_id"],
+            "o": build["org_id"], "keep": keep_approval,
         },
     )  # fmt: skip
     if merged:

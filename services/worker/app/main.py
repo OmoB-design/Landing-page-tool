@@ -38,6 +38,7 @@ from app import (
 )
 from app.auth import CurrentUser, StaffUser, is_staff, require_org_member
 from app.config import get_settings
+from app.engines import fonts as google_fonts
 from app.jobs import queue
 from app.jobs.models import Job
 from app.jobs.registry import KINDS
@@ -1342,6 +1343,21 @@ def get_usage(org_id: UUID, user: CurrentUser) -> Usage:
     """Pages made this month and Buddy requests left this hour (B15.2, D164)."""
     require_org_member(user, org_id)
     return usage.usage(org_id)
+
+
+class FontFamily(BaseModel):
+    family: str
+    category: str
+
+
+@app.get("/fonts")
+def get_fonts(_user: CurrentUser, response: Response) -> list[FontFamily]:
+    """The Google Fonts families a brand font is picked from (B15.4b, D168), most popular first."""
+    response.headers["Cache-Control"] = "private, max-age=86400"
+    return [
+        FontFamily(family=f.family, category=f.category)
+        for f in sorted(google_fonts.catalog().values(), key=lambda f: f.popularity or 10**6)
+    ]
 
 
 # ── The admin page (B10.2a, D165) ────────────────────────────────────────────

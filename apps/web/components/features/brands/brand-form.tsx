@@ -23,6 +23,8 @@ import { EMPTY_BRAND_FORM } from "@/lib/brands/form";
 import { EMPTY_SWATCH, deriveDark, deriveTint } from "@/lib/brands/palette";
 import { type BrandFormValues, brandFormSchema } from "@/lib/validators/brand";
 
+import { FontField } from "./font-field";
+
 type FieldName = keyof BrandFormValues;
 
 /**
@@ -162,8 +164,8 @@ export function BrandForm({
             <ColorField form={form} name="palette_tint" label="Tint" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField form={form} name="font_heading" label="Heading font" />
-            <TextField form={form} name="font_body" label="Body font" />
+            <FontPicker form={form} name="font_heading" label="Heading font" />
+            <FontPicker form={form} name="font_body" label="Body font" />
           </div>
         </Section>
 
@@ -306,6 +308,27 @@ function TextField({
       ) : description ? (
         <FieldDescription id={hintId}>{description}</FieldDescription>
       ) : null}
+    </Field>
+  );
+}
+
+/** A brand font from Google Fonts (B15.4b, D168); empty means each template's own font. */
+function FontPicker({ form, name, label }: FieldProps) {
+  const id = `brand-${name}`;
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FontField
+        id={id}
+        label={label}
+        value={form.watch(name) ?? ""}
+        onChange={(value) =>
+          form.setValue(name, value, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+      />
     </Field>
   );
 }

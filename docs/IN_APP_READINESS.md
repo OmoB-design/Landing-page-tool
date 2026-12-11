@@ -151,7 +151,7 @@ A stranger could therefore run unlimited Buddy requests on the owner's Anthropic
    - The top bar says "Saved" after a save was refused (`page-canvas.tsx:328`).
    - Nothing warns before closing the tab with an unsaved line; there is no `beforeunload` anywhere.
 9. **G1: Pages look wrong in two quiet ways.**
-   - Brand fonts are written into the page's styles but never loaded (`engines/recolor.py:240`), so most visitors see a fallback font.
+   - Brand fonts are written into the page's styles but never loaded (`engines/recolor.py:240`), so most visitors see a fallback font. *Fixed in B15.4b (D168, 2026-12-11): fonts come from Google Fonts and pages load them.*
    - The wizard defaults to "Generate images", and pictures are placeholders until fal is live. So by default every build is blocked from publishing.
 10. **G2: Analytics is about our costs, not their results.**
     - Clearlook's core is "how is my site doing". Lander's Analytics shows AI spend.
@@ -209,7 +209,7 @@ Each finding gives the gate, the gap, a key reference and the fix.
   - Offer it whenever a pull fails.
   - Return to the wizard after saving; today "Add one" leaves the wizard for good.
 - **Product images:** manage them (add, remove, reorder). Warn in the wizard, and block publishing while the product shot is still the template's.
-- **Brand fonts:** load them on the page (Google Fonts), or limit the picker to fonts that can be loaded.
+- **Brand fonts:** load them on the page (Google Fonts), or limit the picker to fonts that can be loaded. *Done in B15.4b (D168): both; a font picker of Google Fonts, pages load the link, the 30 older pages brought up to date.*
 
 **G2**
 
@@ -473,7 +473,7 @@ Each is one plan → go → build → report cycle; several pair with a LAUNCH_P
 | B15.1 Copy and naming sweep (§3.9, §2.4), tab titles, hide Search (built 2026-12-10, D162)                                 | G1   | M    | —          |
 | B15.2 Costs out of sight, usage in pages (§3.10) (built 2026-12-10, D164)                                                 | G1   | M    | B11.2      |
 | B15.3 Account essentials: forgot password, terms acceptance, signed-out dialog, `next`, local sign-out, email links, resend (§3.1 G1) | G1 | M | B11.1 |
-| B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1; B15.4a products, photos and the guard built 2026-12-10, D166; B15.4b fonts next) | G1   | M    | —          |
+| B15.4 Products and brands by hand: product entry and images, fonts loaded, publish guard on demo product shot (§3.2 G1; B15.4a products, photos and the guard built 2026-12-10, D166; B15.4b fonts built 2026-12-11, D168) | G1   | M    | —          |
 | B15.5 Template to page: library Use → wizard, Top 5 starter, images default, batch text (§3.3 G1)                         | G1   | S    | B11.5      |
 | B15.6 Publish anywhere: destination choice, Shopify without Vercel, tracking pixels, the editable-drafts fix (§3.5 G1)     | G1   | L    | B11.3      |
 | B15.7 Never stranded, never lose typing: error screens, desk unreachable, save status, unload guard, plain errors (§3.4, §3.7 G1) | G1 | M | B10.2 |

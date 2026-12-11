@@ -26,6 +26,7 @@ import {
   type AnalyticsRange,
   analyticsSchema,
 } from "@/lib/validators/analytics";
+import { type FontFamily, fontListSchema } from "@/lib/validators/fonts";
 import { type Usage, usageSchema } from "@/lib/validators/usage";
 import {
   type ManualProductRequest,
@@ -1528,6 +1529,20 @@ export function getUsage(accessToken: string, orgId: string): Promise<Usage> {
     undefined,
     usageSchema,
     "Could not load usage.",
+  );
+}
+
+// ── Fonts (B15.4b, D168) ─────────────────────────────────────────────────────
+
+/** The Google Fonts families a brand font is picked from, most popular first. */
+export function getFonts(accessToken: string): Promise<FontFamily[]> {
+  return callWorker(
+    "GET",
+    "/fonts",
+    accessToken,
+    undefined,
+    fontListSchema,
+    "Could not load the fonts.",
   );
 }
 

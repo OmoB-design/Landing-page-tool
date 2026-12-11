@@ -6,6 +6,9 @@ import { BrandForm } from "@/components/features/brands/brand-form";
 import { EMPTY_BRAND_FORM } from "@/lib/brands/form";
 
 vi.mock("@/lib/brands/actions", () => ({}));
+vi.mock("@/lib/queries/fonts", () => ({
+  useFonts: () => ({ data: undefined, isPending: true, isSuccess: false }),
+}));
 
 describe("BrandForm", () => {
   it("checks required fields in the browser before saving", async () => {

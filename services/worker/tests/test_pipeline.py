@@ -82,7 +82,7 @@ def brand_and_product(user: DbUser) -> Iterator[tuple[uuid.UUID, uuid.UUID, str,
             insert into brands (org_id, name, prefix, url, palette, fonts, logo_asset_id,
                                 support_email, language)
             values (%(o)s, 'Graza Test', 'GRT', 'https://www.graza.test',
-                    '{"primary": "#d1e030", "accent": "#0b3d2e"}', '{"heading": "Alpina"}',
+                    '{"primary": "#d1e030", "accent": "#0b3d2e"}', '{"heading": "Fraunces"}',
                     %(logo)s, 'hello@graza.test', 'en-US')
             returning id
             """,
@@ -210,7 +210,9 @@ def test_an_owned_build_produces_the_branded_page_and_report(
         "1 Bottle",
         "2 Bottles",
     ]
-    assert "--lp-primary: #d1e030" in html and '"Alpina"' in html
+    assert "--lp-primary: #d1e030" in html and '"Fraunces"' in html
+    fonts_link = soup.select_one("link#lp-brand-fonts")  # the brand font loads (B15.4b)
+    assert fonts_link is not None and "family=Fraunces:" in str(fonts_link["href"])
     assert "Sample Labs" not in html and "mailto:hello@graza.test" in html
     assert "[mock] For years my mornings" in html  # copy pass ran (mock)
     assert "[mock]" not in soup.select_one("[data-lp-product-name]").get_text()  # type: ignore[union-attr]
